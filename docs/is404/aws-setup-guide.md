@@ -32,7 +32,19 @@ Use **one Region for everything**. This guide assumes `us-west-2` (Oregon), the 
 3. **CloudShell check:** click the `>_` icon in the top bar. If it opens, you are fine. If it still says "account verification in progress", see "If CloudShell Still Does Not Work" at the end.
 4. Leave your old lab resources alone (the `cougarcalc-vpc`, roles, saved configurations). Do not reuse the lab VPC. If the lab Aurora cluster is still running, stop it to save money once the INTEX environment works.
 
-## 2. Create the VPC
+## 2. Create the VPC (Preferred: From the CloudFormation Template)
+
+**Preferred, and worth one extra credit point:** build sections 2 and 3 in one step from `infra/srca-network.yaml`. It creates exactly what those two sections describe, and building the real network from it proves the template works.
+
+1. Console search bar, type **CloudFormation**, open it, and check the Region says **us-west-2**.
+2. **Create stack**, **With new resources (standard)**. **Choose an existing template**, **Upload a template file**, choose `infra/srca-network.yaml` from the repo. **Next**.
+3. Stack name: **srca-network**. Leave every parameter at its default (the VPC is `10.20.0.0/16`). **Next**, **Next**, tick nothing special (the template creates no IAM resources), **Submit**.
+4. Wait for **CREATE_COMPLETE** (a minute or two). Open the **Events** tab and **screenshot it** (evidence for the extra credit), then open the **Outputs** tab and copy the VPC ID, subnet IDs, and security group IDs into your notes.
+5. If it ends in **ROLLBACK_COMPLETE**, open **Events**, read the first red `CREATE_FAILED` line, fix that, delete the failed stack, and try again.
+6. **Skip the rest of section 2 and all of section 3**, which are the same thing done by hand. Keep them as the fallback.
+
+### Manual Steps (Fallback)
+
 
 1. Console search bar, type **VPC**, open it. Click **Create VPC**.
 2. Choose **VPC and more**.
