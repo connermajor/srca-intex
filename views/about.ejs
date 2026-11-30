@@ -1,0 +1,45 @@
+<%# views/about.ejs %>
+<%- include('partials/header') %>
+<section class="page-head">
+  <div class="container">
+    <p class="eyebrow">About</p>
+    <h1>About Solomon Rise &amp; Care</h1>
+    <p class="lead">A charitable association in the Solomon Islands, founded in 2025 by a couple serving a mission there.</p>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container">
+    <div class="page-split">
+      <div class="prose">
+        <h2>Our Mission</h2>
+        <p>To uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p>
+
+        <h2>Who We Serve</h2>
+        <p>Members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the community when Church leaders direct.</p>
+
+        <h2>How We Find Families in Need</h2>
+        <p>Local Church leaders, Relief Society sisters and ministering visits identify the families most in need. People who know a family well, not a form or a stranger, tell us where help is needed.</p>
+
+        <h2>How We Are Run</h2>
+        <p>A local team based in Honiara runs the work. SRCA has been funded mainly by Orchard Charities so far, with plans to widen its base of donors and to earn income from businesses it owns.</p>
+
+        <h2>Three Pillars</h2>
+        <ul>
+          <% pillars.forEach((p) => { %><li><a href="/our-work/<%= p.slug %>"><%= p.title %></a>: <%= p.summary %></li><% }) %>
+        </ul>
+      </div>
+      <aside class="aside-card" aria-labelledby="facts-h">
+        <h2 id="facts-h">At a Glance</h2>
+        <ul>
+          <li>Founded in 2025</li>
+          <li>Based in Honiara, Solomon Islands</li>
+          <li>A local team of more than 100 people</li>
+          <li>Education, clean water and shelter, job creation</li>
+        </ul>
+        <p class="small muted">See the <a href="/accountability">Accountability</a> page for how results are counted.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+<%- include('partials/footer') %>

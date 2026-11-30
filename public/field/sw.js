@@ -8,11 +8,12 @@
 //
 // When you change any file in the shell list: bump CACHE_VERSION so phones fetch the new copies.
 // =====================================================================================================
-const CACHE_VERSION = 'field-v1';
+const CACHE_VERSION = 'field-v2';
 const SHELL = [
   '/field/',
   '/field/app.js', '/field/db.js', '/field/image.js', '/field/sync.js',
-  '/field/field.css', '/field/manifest.webmanifest', '/field/icon.svg',
+  '/field/field.css', '/field/manifest.webmanifest', '/field/icon.svg', '/field/icon-white.svg',
+  '/field/srca-app-icon-192.png', '/field/srca-app-icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {

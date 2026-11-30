@@ -1,0 +1,73 @@
+// tests/a11y/public-pages.e2e.mjs: automated accessibility and weight checks for every public page, in real Chrome.
+//
+// What it checks, per page:
+//   1. axe-core finds no violations of WCAG 2.0/2.1/2.2 level A and AA rules it can test automatically (alt text, labels,
+//      color contrast, headings, landmarks, link names, keyboard focus order hints, and more)
+//   2. the page and everything it loads is under 1 MB (the brief's limit for pages used in the Solomon Islands; we hold the
+//      public pages to it too)
+// Automated checks find roughly a third of accessibility problems. They do NOT replace a keyboard-only walk-through and a screen
+// reader pass; those are on the pre-launch checklist.
+//
+// Needs TEST_DATABASE_URL (a throwaway database: it is wiped, like the other tests) and Chrome. Run: npm run test:a11y
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { chromium } from 'playwright-core';
+
+const require = createRequire(import.meta.url);
+const axeSource = require('axe-core').source;
+const { Pool } = require('pg');
+const { createApp } = require('../../src/createApp');
+const { initDb } = require('../../src/initDb');
+
+if (!process.env.TEST_DATABASE_URL) { console.log('Skipping accessibility tests: set TEST_DATABASE_URL.'); process.exit(0); }
+
+const PAGES = ['/', '/about', '/our-work', '/our-work/education', '/our-work/clean-water-and-shelter', '/our-work/jobs', '/accountability', '/privacy', '/login', '/field/'];
+const quiet = { log() {}, warn() {}, error() {} };
+
+const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+await initDb(pool, { ADMIN_EMAIL: 'a11y@example.com', ADMIN_PASSWORD: 'long-enough-1' }, quiet);
+const app = createApp({ pool, env: { SESSION_SECRET: 'x', MFA_REQUIRED: 'false' } });
+const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
+const base = `http://127.0.0.1:${server.address().port}`;
+
+const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome' }).catch(() => chromium.launch({ channel: 'msedge' }));
+let failures = 0;
+try {
+  // Self-check: prove the checker can fail. A page with an image that has no alt text and a low-contrast link must be flagged.
+  const probe = await (await browser.newContext()).newPage();
+  await probe.setContent('<!doctype html><html lang="en"><title>t</title><main><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><a href="#" style="color:#ccc;background:#fff">faint</a></main>');
+  await probe.evaluate(axeSource);
+  const probed = await probe.evaluate(() => axe.run(document));
+  assert.ok(probed.violations.some((v) => v.id === 'image-alt') && probed.violations.some((v) => v.id === 'color-contrast'), 'axe flags a missing alt and low contrast');
+  console.log('ok   self-check: the checker flags a deliberately bad page');
+
+  for (const viewport of [{ width: 1280, height: 900 }, { width: 360, height: 740 }]) {
+    const context = await browser.newContext({ viewport });
+    for (const path of PAGES) {
+      const page = await context.newPage();
+      let bytes = 0;
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Network.enable');
+      cdp.on('Network.loadingFinished', (e) => { bytes += e.encodedDataLength; });
+      await page.goto(base + path, { waitUntil: 'networkidle' });
+      await page.evaluate(axeSource);
+      const result = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } }));
+      const bad = result.violations;
+      const label = `${String(viewport.width).padStart(4)}px ${path}`;
+      if (bad.length || bytes >= 1024 * 1024) {
+        failures += 1;
+        console.log(`FAIL ${label}  (${(bytes / 1024).toFixed(0)} KB)`);
+        for (const v of bad) console.log(`     ${v.id} (${v.impact}): ${v.help}\n       ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`);
+      } else {
+        console.log(`ok   ${label}  ${(bytes / 1024).toFixed(0)} KB, ${result.passes.length} rules passed`);
+      }
+      await page.close();
+    }
+    await context.close();
+  }
+} finally {
+  await browser.close(); server.close(); await pool.end();
+}
+assert.equal(failures, 0, `${failures} page checks failed`);
+console.log('\nAll public pages passed.');
