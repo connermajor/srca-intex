@@ -6,3 +6,5 @@ INTEX requires a statement of what we used AI for and what we did ourselves. Add
 |---|---|---|---|---|
 | 2026-11-30 | Conner | Claude Code | Planned the project and created the starter repo from an earlier course project's Express/PostgreSQL skeleton | Chose the stack, reviewed the code, ran the tests |
 | 2026-11-30 | Conner | Claude Code | Wrote the staff roles, authenticator-app sign in, recovery codes, audit log, and their tests | Chose the design (two steps, three roles, encrypted secrets), reviewed the code, ran the tests and looked at every screen in Chrome |
+| 2026-11-30 | Conner | Claude Code | Wrote the CloudFormation network template (extra credit) and tests that guard the address-range rule | Chose the design, will deploy it ourselves and confirm it builds the stack, reviewed the code |
+| 2026-11-30 | Conner | Claude Code | Wrote the AWS setup guide (docs/is404) and the DATABASE_INIT=off switch, and found the row-level-security problem with a restricted database role | Chose the architecture, will run every AWS step ourselves, reviewed the code, ran the tests |

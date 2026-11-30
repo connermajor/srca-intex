@@ -24,6 +24,7 @@ A website for Solomon Rise & Care Association (SRCA), a non-profit in the Solomo
 - Treat external API responses as untrusted input. Escape on output (`<%= %>`).
 - Uploads: check magic bytes, not the client-claimed MIME type; save under random names.
 - Multipart forms: order the route as `requireAdmin, upload, csrfProtect, handler`.
+- No row-level security in `database/schema.sql`: on AWS the app connects as a non-owner role, and RLS with no policies would lock it out of every table.
 - Do not use `helmet`'s `upgrade-insecure-requests` or HSTS on localhost (production only).
 
 ## Working Rules

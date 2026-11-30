@@ -213,3 +213,28 @@ test('AUDIT: sign ins, user changes and failures are recorded with who did them'
   const page = (await (async () => { const b = browser(ctx.base); await b.login(); return b.get('/admin/audit'); })()).text;
   assert.match(page, /users created/); assert.doesNotMatch(page, /\$2[aby]\$/, 'no password hashes in the log');
 });
+
+test('DATABASE_INIT=off: a role that cannot create tables can still start the app and create the first admin', async () => {
+  const { initDb } = require('../src/initDb');
+  const admin = await ctx.pool.connect();
+  try {
+    await admin.query('DROP ROLE IF EXISTS srca_app_test');
+    await admin.query('CREATE ROLE srca_app_test NOLOGIN');
+    await admin.query('REVOKE CREATE ON SCHEMA public FROM PUBLIC');
+    await admin.query('GRANT USAGE ON SCHEMA public TO srca_app_test');
+    await admin.query('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO srca_app_test');
+    await admin.query('GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO srca_app_test');
+    await admin.query('DELETE FROM users');
+    await admin.query('SET ROLE srca_app_test');
+    const asApp = { connect: async () => ({ query: admin.query.bind(admin), release() {} }) };
+    const quiet = { log() {}, warn() {}, error() {} };
+    const env = { ADMIN_EMAIL: 'first@example.com', ADMIN_PASSWORD: 'long-enough-1' };
+    await assert.rejects(initDb(asApp, env, quiet), /permission denied/, 'with init on, the restricted role is refused');
+    await initDb(asApp, { ...env, DATABASE_INIT: 'off' }, quiet);
+    assert.equal((await admin.query('SELECT count(*)::int AS n FROM users WHERE user_email = $1', ['first@example.com'])).rows[0].n, 1);
+  } finally {
+    await admin.query('RESET ROLE');
+    await admin.query('GRANT CREATE ON SCHEMA public TO PUBLIC');
+    admin.release();
+  }
+});
