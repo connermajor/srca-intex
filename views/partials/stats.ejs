@@ -1,0 +1,11 @@
+<%# views/partials/stats.ejs: a row of headline numbers. Variables: stats (array from results.js), results (for the as-of line). %>
+<div class="stat-grid">
+  <% stats.forEach((s) => { %>
+    <div class="stat">
+      <p class="stat-value"><%= s.value.toLocaleString('en-US') %><%= s.plus ? '+' : '' %></p>
+      <p class="stat-label"><%= s.label %></p>
+      <p class="stat-detail"><%= s.detail %></p>
+    </div>
+  <% }) %>
+</div>
+<p class="asof">As of <%= results.asOfLabel %>. Source: <%= results.source %>.</p>

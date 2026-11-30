@@ -6,6 +6,8 @@
 | [build-vs-buy.md](build-vs-buy.md) | Build, configure, or buy for the CRM, site management, and email, with a recommendation |
 | [threat-model.md](threat-model.md) | What we protect, who might attack, what we did, and what is still open |
 | [privacy-policy.md](privacy-policy.md) | Draft privacy policy for the public site, with the promises the code must keep |
+| [content-needed.md](content-needed.md) | What we still need from SRCA (names, partners, reports, locations, consent) |
+| [../brand/BRAND.md](../brand/BRAND.md) | The brand guide: logo files and use, colors with contrast ratios, type, photo guidance |
 | [field-api.md](field-api.md) | The contract between the field app on the phone and the server |
 | [is401/faculty-notes-2026-11-30.md](is401/faculty-notes-2026-11-30.md) | Notes from the faculty talk and what they mean for our design |
 | [is404/aws-setup-guide.md](is404/aws-setup-guide.md) | Click-by-click AWS setup: network, database, secrets, Beanstalk, HTTPS, email, backups, cost |

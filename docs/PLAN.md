@@ -41,7 +41,9 @@ Everyone also writes their own lines in `AI-DISCLOSURE.md`, and everyone must be
 | Admin login: roles, authenticator-app sign-in, recovery codes, audit log | Built and merged (PR #4). Please scan the QR code with a real phone once |
 | Build vs. buy, threat model, privacy policy | Drafts, merged (PR #5). Need a read-through by everyone |
 | Data model (IS 402) | Heber, in progress. **Everything below that stores data waits on this** |
-| Logo and brand, public pages, accessibility pass | Not started |
+| Logo and brand (logo files, palette, fonts, photo guidance) | Built, in the open brand PR. **Open question: is the logo on the kickoff title slide official?** |
+| Public pages: Home, About, Our Work (3 pillars), Accountability, Privacy | Built, in the open brand PR. Automated accessibility check passes (WCAG 2.2 AA) on every page |
+| Get Involved, Contact, Our Businesses, Impact Map, University Project Board | Not started (need the schema and content from SRCA, see `docs/content-needed.md`) |
 | Inquiry form and CRM, content editing, AI features, public results, impact map | Not started (need the schema) |
 
 ## What To Build, In Order
@@ -68,7 +70,7 @@ Everyone also writes their own lines in `AI-DISCLOSURE.md`, and everyone must be
 | Problem/solution matrix, daily PNGs | Sharon | Nothing |
 | Trello board, burndown, time tracking | Carlos | Nothing |
 | Research notes: phones and data in Honiara, history, WWII heritage (see `docs/is401/faculty-notes-2026-11-30.md`) | Sharon, Carlos | Nothing |
-| Logo and brand: color, black, and white versions plus an icon, palette, free fonts, photo guidance, SVG and PNG and PDF exports | Whoever is strongest at design | Nothing |
+| Review the brand and the public pages (read `brand/BRAND.md`, look at every page on a phone), and ask the TA the open questions in `docs/content-needed.md` | Sharon, Carlos | Brand PR |
 | Deploy the CloudFormation stack and screenshot it | Conner | Nothing |
 | Build the AWS environment from the guide | Conner | Schema for the final steps |
 | Inquiry form, CRM list, staff notifications | Conner | Schema |
