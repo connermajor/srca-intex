@@ -12,13 +12,14 @@
   <title><%= title.includes('Solomon Rise') ? title : `${title} | SRCA` %></title>
   <% if (typeof description !== 'undefined' && description) { %><meta name="description" content="<%= description %>"><% } %>
   <% if (typeof noindex !== 'undefined' && noindex) { %><meta name="robots" content="noindex"><% } %>
-  <meta name="theme-color" content="#e8590c">
+  <meta name="theme-color" content="#12456f">
   <meta property="og:title" content="<%= title %>">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
-  <!-- Placeholder font (Geist) until the SRCA brand fonts are chosen. If the CDN is unreachable the browser falls back to system fonts. -->
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <%# Headings use one self-hosted font file (21 KB). Everything else uses the phone's own font, so nothing is fetched from another website. %>
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/source-serif-4-latin-600-normal.woff2">
   <link rel="stylesheet" href="/css/site.css">
   <script src="/js/boot.js"></script>
 </head>
@@ -27,7 +28,7 @@
 
   <header class="site-header">
     <div class="container header-row">
-      <a class="brand" href="/" aria-label="SRCA home"><span class="brand-name">Solomon Rise &amp; Care</span></a>
+      <a class="brand" href="/"><img class="brand-logo" src="/img/srca-logo.svg" alt="Solomon Rise &amp; Care Association, home" width="164" height="50"></a>
 
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         <%- icon('menu', 22) %><span class="sr-only">Menu</span>
@@ -35,6 +36,9 @@
 
       <nav id="site-nav" class="site-nav" aria-label="Main">
         <a href="/" <%- path === '/' ? 'aria-current="page"' : '' %>>Home</a>
+        <a href="/about" <%- path.startsWith('/about') ? 'aria-current="page"' : '' %>>About</a>
+        <a href="/our-work" <%- path.startsWith('/our-work') ? 'aria-current="page"' : '' %>>Our Work</a>
+        <a href="/accountability" <%- path.startsWith('/accountability') ? 'aria-current="page"' : '' %>>Accountability</a>
         <% if (user) { %>
           <form class="nav-logout" method="post" action="/logout">
             <input type="hidden" name="_csrf" value="<%= csrfToken() %>">

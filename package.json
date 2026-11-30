@@ -8,7 +8,8 @@
     "test": "node --test --test-concurrency=1 \"tests/*.test.js\"",
     "bundle": "node scripts/bundle.js",
     "dev": "node --env-file=.env server.js",
-    "test:field": "node tests/field/offline.e2e.mjs"
+    "test:field": "node tests/field/offline.e2e.mjs",
+    "test:a11y": "node tests/a11y/public-pages.e2e.mjs"
   },
   "engines": {
     "node": "22.x"
@@ -26,6 +27,7 @@
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "playwright-core": "^1.65.1"
   }
 }

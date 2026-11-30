@@ -1,0 +1,24 @@
+<%# views/our-work/pillar.ejs: one page per pillar. Words come from src/lib/content.js, numbers from src/lib/results.js. %>
+<%- include('../partials/header') %>
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/our-work">Our Work</a> <span aria-hidden="true">/</span> <span><%= pillar.title %></span></nav>
+    <h1><%= pillar.title %></h1>
+    <p class="lead"><%= pillar.lead %></p>
+  </div>
+</section>
+<section class="section tight">
+  <div class="container">
+    <% if (stats.length) { %><%- include('../partials/stats', { stats, results }) %><% } %>
+    <div class="page-split pillar-split">
+      <div class="prose"><%- bodyHtml %></div>
+      <aside class="aside-card" aria-labelledby="more-h">
+        <h2 id="more-h">Our Other Pillars</h2>
+        <ul>
+          <% others.forEach((o) => { %><li><a href="/our-work/<%= o.slug %>"><%= o.title %></a></li><% }) %>
+        </ul>
+      </aside>
+    </div>
+  </div>
+</section>
+<%- include('../partials/footer') %>
