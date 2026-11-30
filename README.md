@@ -6,6 +6,8 @@ Website, admin site and offline field app for **Solomon Rise & Care Association 
 
 ## Run It Locally
 
+Short version below. Step by step, with Windows commands and fixes for common problems: [`docs/LOCAL-DEV.md`](docs/LOCAL-DEV.md).
+
 You need Node 22 and a PostgreSQL database.
 
 ```bash
