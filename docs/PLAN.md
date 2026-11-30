@@ -35,11 +35,11 @@ Everyone also writes their own lines in `AI-DISCLOSURE.md`, and everyone must be
 |---|---|
 | Repo, CI, protected `main`, PR template | Done |
 | Starter app (Express, EJS, PostgreSQL, login, admin screens) | Done |
-| Field app (offline queue, photo shrinking, safe retries, browser test) | Built, in PR #1. Server routes wait on the schema |
-| AWS setup guide and least-privilege database role | In PR #2. Not yet run in AWS |
-| CloudFormation template (extra credit) | In PR #3. Still has to be deployed once as proof |
-| Admin login: roles, authenticator-app sign-in, recovery codes, audit log | Built, in PR #4. Please scan the QR code with a real phone once |
-| Build vs. buy, threat model, privacy policy | Drafts in PR #5 |
+| Field app (offline queue, photo shrinking, safe retries, browser test) | Built and merged (PR #1). Server routes wait on the schema |
+| AWS setup guide and least-privilege database role | Merged (PR #2). Not yet run in AWS |
+| CloudFormation template (extra credit) | Merged (PR #3). Still has to be deployed once as proof |
+| Admin login: roles, authenticator-app sign-in, recovery codes, audit log | Built and merged (PR #4). Please scan the QR code with a real phone once |
+| Build vs. buy, threat model, privacy policy | Drafts, merged (PR #5). Need a read-through by everyone |
 | Data model (IS 402) | Heber, in progress. **Everything below that stores data waits on this** |
 | Logo and brand, public pages, accessibility pass | Not started |
 | Inquiry form and CRM, content editing, AI features, public results, impact map | Not started (need the schema) |
@@ -63,13 +63,13 @@ Everyone also writes their own lines in `AI-DISCLOSURE.md`, and everyone must be
 
 | Task | Who | Needs |
 |---|---|---|
-| Review and approve PRs #1 to #5 | Sharon, Carlos, Heber (any one per PR) | Nothing |
+| Read the merged docs and tell Conner what is wrong or missing; scan the sign-in QR code with your own phone to test it | Sharon, Carlos, Heber | Nothing |
 | Schema v1 | Heber | Nothing. Keep the `users`, `user_role`, `mfa_*` and `audit_log` names from the migration in PR #4, and do not turn row-level security back on |
 | Problem/solution matrix, daily PNGs | Sharon | Nothing |
 | Trello board, burndown, time tracking | Carlos | Nothing |
 | Research notes: phones and data in Honiara, history, WWII heritage (see `docs/is401/faculty-notes-2026-11-30.md`) | Sharon, Carlos | Nothing |
 | Logo and brand: color, black, and white versions plus an icon, palette, free fonts, photo guidance, SVG and PNG and PDF exports | Whoever is strongest at design | Nothing |
-| Deploy the CloudFormation stack and screenshot it | Conner | PR #3 merged |
+| Deploy the CloudFormation stack and screenshot it | Conner | Nothing |
 | Build the AWS environment from the guide | Conner | Schema for the final steps |
 | Inquiry form, CRM list, staff notifications | Conner | Schema |
 | Server routes for the field app (`docs/field-api.md`) | Conner | Schema |

@@ -26,5 +26,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Field app offline test (real Chrome, airplane mode, slow 3G)
+        run: npm run test:field
       - name: Build the Elastic Beanstalk bundle
         run: npm run bundle

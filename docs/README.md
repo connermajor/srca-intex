@@ -10,6 +10,6 @@
 | [is401/faculty-notes-2026-11-30.md](is401/faculty-notes-2026-11-30.md) | Notes from the faculty talk and what they mean for our design |
 | [is404/aws-setup-guide.md](is404/aws-setup-guide.md) | Click-by-click AWS setup: network, database, secrets, Beanstalk, HTTPS, email, backups, cost |
 
-Some of these arrive with pull requests that are not merged yet. The `is402` and `is404` folders are where the course deliverables will be collected.
+The `is402` and `is404` folders are where the course deliverables will be collected.
 
 Also at the top of the repository: `README.md` (how to run it), `CLAUDE.md` (rules for everyone's AI assistant), `AI-DISCLOSURE.md` (the running log behind Thursday's statement).

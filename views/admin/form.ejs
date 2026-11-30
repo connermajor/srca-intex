@@ -55,6 +55,15 @@
         <a class="btn btn-secondary" href="/admin/<%= cfg.key %>">Cancel</a>
       </div>
     </form>
+
+    <% if (cfg.key === 'users' && mode === 'edit') { %>
+      <form class="card form-card wide" method="post" action="/admin/users/<%= rowId %>/reset-mfa" data-confirm="Reset two-step verification for this person? They will set it up again the next time they sign in.">
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <h2 class="card-title">Lost Phone?</h2>
+        <p>Resetting removes this person's authenticator and recovery codes. They set up two-step verification again at their next sign in.</p>
+        <button class="btn btn-secondary" type="submit">Reset Two-Step Verification</button>
+      </form>
+    <% } %>
   </div>
 </section>
 

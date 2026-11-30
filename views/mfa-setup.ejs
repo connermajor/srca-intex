@@ -1,0 +1,29 @@
+<%# views/mfa-setup.ejs: set up two-step verification (shown the first time a person signs in). %>
+<%- include('partials/header', { noindex: true }) %>
+<section class="section">
+  <div class="container narrow">
+    <h1>Set Up Two-Step Verification</h1>
+    <p class="section-lead">Staff accounts hold donor and community information, so every sign in needs a code from your phone as well as your password. This takes about two minutes.</p>
+    <div class="card form-card">
+      <ol>
+        <li><strong>Install an authenticator app</strong> on your phone, such as Google Authenticator, Microsoft Authenticator or Authy.</li>
+        <li><strong>Scan this picture</strong> with the app (choose "Add account", then "Scan QR code").
+          <div class="qr" role="img" aria-label="QR code for your authenticator app"><%- qrSvg %></div>
+        </li>
+        <li>Cannot scan? In the app choose "Enter a setup key" and type this key (spaces do not matter):
+          <p><code id="mfa-secret" data-secret="<%= secret %>"><%= secretSpaced %></code></p>
+        </li>
+        <li><strong>Type the 6-digit code</strong> the app now shows.</li>
+      </ol>
+      <form method="post" action="/account/mfa/setup" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <div class="field">
+          <label for="code">Verification Code</label>
+          <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Turn On Two-Step Verification</button>
+      </form>
+    </div>
+  </div>
+</section>
+<%- include('partials/footer') %>

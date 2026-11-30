@@ -1,0 +1,41 @@
+// =====================================================================================================
+// public/field/sw.js: the service worker. It keeps a copy of the app's few files on the phone so the app
+// opens with NO signal.
+//
+//   * On install it saves the "shell" (the page, scripts and styles listed below) into a cache.
+//   * For anything under /field/ it answers from that cache first and refreshes the copy in the background.
+//   * It never touches /api/ (entries and photos always go straight to the network, see sync.js).
+//
+// When you change any file in the shell list: bump CACHE_VERSION so phones fetch the new copies.
+// =====================================================================================================
+const CACHE_VERSION = 'field-v1';
+const SHELL = [
+  '/field/',
+  '/field/app.js', '/field/db.js', '/field/image.js', '/field/sync.js',
+  '/field/field.css', '/field/manifest.webmanifest', '/field/icon.svg',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE_VERSION).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith('/field/')) return;
+  // /field/index.html and /field/ are the same page.
+  const key = url.pathname === '/field/index.html' ? '/field/' : url.pathname;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_VERSION);
+    const cached = await cache.match(key);
+    const refresh = fetch(event.request).then((response) => { if (response.ok) cache.put(key, response.clone()); return response; });
+    if (cached) { refresh.catch(() => {}); return cached; }   // serve the saved copy; update quietly
+    return refresh;                                           // not saved yet: go to the network
+  })());
+});
