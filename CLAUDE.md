@@ -24,6 +24,7 @@ A website for Solomon Rise & Care Association (SRCA), a non-profit in the Solomo
 - Treat external API responses as untrusted input. Escape on output (`<%= %>`).
 - Uploads: check magic bytes, not the client-claimed MIME type; save under random names.
 - Multipart forms: order the route as `requireAdmin, upload, csrfProtect, handler`.
+- No row-level security in `database/schema.sql`: on AWS the app connects as a non-owner role, and RLS with no policies would lock it out of every table.
 - Do not use `helmet`'s `upgrade-insecure-requests` or HSTS on localhost (production only).
 
 ## Working Rules
@@ -31,6 +32,8 @@ A website for Solomon Rise & Care Association (SRCA), a non-profit in the Solomo
 - **Never commit secrets.** `.env` is gitignored; `.env.example` is committed. Real values live in Beanstalk environment properties and Secrets Manager.
 - Branch per Trello card: `feat/<short-name>`. One PR per card, small, squash-merged into `main`. Put the Trello card link in the PR title or description. No direct pushes to `main`.
 - `database/schema.sql` and `db/migrations/` have **one owner** (the IS 402 lead). Everyone else proposes schema changes in a PR to that owner's files.
+- **Migrations:** `database/schema.sql` plus numbered files in `db/migrations/`. Every migration must be safe to run twice (`IF NOT EXISTS`). The app applies them at startup unless `DATABASE_INIT=off` (AWS), where an admin runs them with `psql`.
+- **Sign in has two steps** (password, then an authenticator code), and roles are `admin`, `editor`, `viewer`. Role rules live in `src/lib/tables.js` (`access`). Add `audit(pool, req, 'action', 'detail')` calls to anything that changes or exports data.
 - Every PR notes any AI use (checkbox in the PR template). Add a line to `AI-DISCLOSURE.md`. The Thursday AI disclosure statement is built from that log.
 - AWS console and credentials are touched only by a human on the team. Assistants write guides and scripts; people run the AWS steps.
 - You own what you submit: read it, run it, test it, and handle bad input.

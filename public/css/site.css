@@ -318,3 +318,9 @@ a.card-more:hover { color: var(--brand-deep); text-decoration: underline; }
   .admin-bar-buttons .btn { flex: 1 1 100%; }
   .actions-col { white-space: normal; }
 }
+
+/* two-step verification screens */
+.qr { margin: .75rem 0; max-width: 220px; }
+.qr svg { width: 100%; height: auto; display: block; background: #fff; }
+.recovery-codes { columns: 2; list-style: none; padding: 0; font-size: 1.1rem; }
+.recovery-codes li { margin: .35rem 0; }

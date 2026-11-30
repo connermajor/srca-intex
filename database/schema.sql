@@ -30,10 +30,6 @@ CREATE TABLE IF NOT EXISTS session (
 );
 CREATE INDEX IF NOT EXISTS session_expire_idx ON session (expire);
 
--- ---- row-level security -----------------------------------------------------------------------------------
--- Some hosts (Supabase) automatically publish every table in the "public" schema through a web API that anyone
--- holding a public key can call. Turning on row-level security with NO policies makes those API users see
--- nothing, so the users table (with its password hashes) can never be read that way. This app is not affected: it
--- connects as the table owner, and owners bypass row-level security. On any other host this is harmless.
-ALTER TABLE users          ENABLE ROW LEVEL SECURITY;
-ALTER TABLE session        ENABLE ROW LEVEL SECURITY;
+-- NOTE: no row-level security here on purpose. It was needed on Supabase, which publishes tables through a public
+-- API. On AWS the database is private and the app connects as a least-privilege role that does NOT own the tables;
+-- row-level security with no policies would block that role completely (login and sessions would stop working).

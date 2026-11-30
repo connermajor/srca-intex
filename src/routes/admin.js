@@ -14,22 +14,46 @@
 // =====================================================================================================
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { TABLES } = require('../lib/tables');
+const { TABLES, accessFor } = require('../lib/tables');
+const { audit } = require('../lib/audit');
 const { validateForm, blankValues } = require('../lib/validate');
 const { requireLogin } = require('../middleware');
 const { BCRYPT_ROUNDS } = require('../initDb');
 
 const notFound = () => Object.assign(new Error('That page could not be found.'), { status: 404 });
+const forbidden = () => Object.assign(new Error('Your role does not allow that. Ask an admin if you need it.'), { status: 403 });
 const UNIQUE_VIOLATION = '23505';   // the PostgreSQL error code for "this value must be unique"
 
 function adminRoutes(pool) {
   const router = express.Router();
   router.use(requireLogin);                         // nothing below works unless someone is signed in
 
+  // Check the person's role in the DATABASE on every admin request, not just at sign in. That way a demoted or deleted
+  // person loses access immediately instead of keeping an 8-hour session with their old role.
+  router.use(async (req, res, next) => {
+    const { rows: [row] } = await pool.query('SELECT user_role FROM users WHERE user_id = $1', [req.session.user.id]);
+    if (!row) {                                     // the account was deleted while they were signed in
+      req.session.destroy(() => res.redirect('/login'));
+      return;
+    }
+    req.session.user.role = row.user_role;
+    res.locals.user = req.session.user;
+    next();
+  });
+
+  // Only an admin may continue (used by the audit log).
+  const requireAdmin = (req, res, next) => (req.session.user.role === 'admin' ? next() : next(forbidden()));
+  // Only a role that may WRITE this table may continue (used by every route that changes data).
+  const requireWrite = (req, res, next) => (req.canWrite ? next() : next(forbidden()));
+
   // Turn ":table" into its description (or a 404 for a table that does not exist).
   router.param('table', (req, res, next, key) => {
     if (!Object.hasOwn(TABLES, key)) return next(notFound());
     req.cfg = TABLES[key];
+    const access = accessFor(req.cfg);
+    if (!access.read.includes(req.session.user.role)) return next(forbidden());
+    req.canWrite = access.write.includes(req.session.user.role);
+    res.locals.canWrite = req.canWrite;
     return next();
   });
   // ":id" must be a plain whole number.
@@ -51,11 +75,21 @@ function adminRoutes(pool) {
   // ---- dashboard ------------------------------------------------------------------------------------
   router.get('/', async (req, res) => {
     const counts = {};
+    const tables = [];
     for (const cfg of Object.values(TABLES)) {
+      const access = accessFor(cfg);
+      if (!access.read.includes(req.session.user.role)) continue;             // only the tables this role may open
       const { rows: [{ n }] } = await pool.query(`SELECT count(*)::int AS n FROM ${cfg.table}`);
       counts[cfg.key] = n;
+      tables.push({ ...cfg, canWrite: access.write.includes(req.session.user.role) });
     }
-    res.render('admin/dashboard', { title: 'Admin', tables: Object.values(TABLES), counts });
+    res.render('admin/dashboard', { title: 'Admin', tables, counts });
+  });
+
+  // ---- the audit log (admins only, read only) ---------------------------------------------------------------
+  router.get('/audit', requireAdmin, async (req, res) => {
+    const { rows } = await pool.query('SELECT audit_id, created_at, actor_email, action, detail, ip FROM audit_log ORDER BY audit_id DESC LIMIT 300');
+    res.render('admin/audit', { title: 'Audit Log', rows });
   });
 
   // ---- READ: the list -------------------------------------------------------------------------------
@@ -73,11 +107,11 @@ function adminRoutes(pool) {
   });
 
   // ---- CREATE: blank form, then save ----------------------------------------------------------------
-  router.get('/:table/new', (req, res) => {
+  router.get('/:table/new', requireWrite, (req, res) => {
     res.render('admin/form', { title: `Add a ${req.cfg.singular}`, cfg: req.cfg, mode: 'new', values: blankValues(req.cfg.fields), errors: {}, rowId: null });
   });
 
-  router.post('/:table', async (req, res) => {
+  router.post('/:table', requireWrite, async (req, res) => {
     const cfg = req.cfg;
     const { values, errors } = validateForm(cfg.fields, req.body, false);
     if (Object.keys(errors).length) return renderForm(res, cfg, 'new', req.body, errors, null, 422);
@@ -94,24 +128,30 @@ function adminRoutes(pool) {
       if (err.code === UNIQUE_VIOLATION) return renderForm(res, cfg, 'new', req.body, { user_email: 'Someone already uses that email.' }, null, 422);
       throw err;
     }
+    await audit(pool, req, `${cfg.key}_created`, `${values[cfg.labelField]}${cfg.key === 'users' ? ` (role ${values.user_role})` : ''}`);
     req.flash('success', `Added the ${cfg.singular} "${values[cfg.labelField]}".`);
     return res.redirect(`/admin/${cfg.key}`);
   });
 
   // ---- UPDATE: form filled with the current values, then save ---------------------------------------
-  router.get('/:table/:id/edit', async (req, res) => {
+  router.get('/:table/:id/edit', requireWrite, async (req, res) => {
     const row = await findRow(req.cfg, req.rowId);
     if (!row) throw notFound();
     res.render('admin/form', { title: `Edit ${req.cfg.singular}`, cfg: req.cfg, mode: 'edit', values: row, errors: {}, rowId: req.rowId });
   });
 
-  router.post('/:table/:id', async (req, res) => {
+  router.post('/:table/:id', requireWrite, async (req, res) => {
     const cfg = req.cfg;
     const existing = await findRow(cfg, req.rowId);
     if (!existing) throw notFound();
 
     const { values, errors } = validateForm(cfg.fields, req.body, true);
     if (Object.keys(errors).length) return renderForm(res, cfg, 'edit', req.body, errors, req.rowId, 422);
+
+    if (cfg.key === 'users' && existing.user_role === 'admin' && values.user_role !== 'admin') {
+      const { rows: [{ n }] } = await pool.query("SELECT count(*)::int AS n FROM users WHERE user_role = 'admin'");
+      if (n <= 1) return renderForm(res, cfg, 'edit', req.body, { user_role: 'You cannot remove the last admin. Make someone else an admin first.' }, req.rowId, 422);
+    }
 
     const toSave = { ...values };
     if (cfg.key === 'users' && values.user_password) toSave.user_password = await bcrypt.hash(values.user_password, BCRYPT_ROUNDS);
@@ -127,14 +167,26 @@ function adminRoutes(pool) {
     }
     // If you edited your own account, keep the name/email shown in the page header up to date.
     if (cfg.key === 'users' && req.rowId === req.session.user.id) {
-      req.session.user = { ...req.session.user, email: values.user_email, name: `${values.user_first_name} ${values.user_last_name}` };
+      req.session.user = { ...req.session.user, email: values.user_email, name: `${values.user_first_name} ${values.user_last_name}`, role: values.user_role };
     }
+    const roleNote = cfg.key === 'users' && existing.user_role !== values.user_role ? `, role ${existing.user_role} to ${values.user_role}` : '';
+    await audit(pool, req, `${cfg.key}_updated`, `${values[cfg.labelField]} (id ${req.rowId})${roleNote}`);
     req.flash('success', `Saved the ${cfg.singular} "${values[cfg.labelField]}".`);
     return res.redirect(`/admin/${cfg.key}`);
   });
 
+  // ---- reset someone's two-step verification (lost phone and no recovery codes) ---------------------------------
+  router.post('/users/:id/reset-mfa', requireAdmin, async (req, res) => {
+    const { rowCount } = await pool.query(
+      "UPDATE users SET mfa_enabled = FALSE, mfa_secret_enc = NULL, mfa_last_step = 0, mfa_recovery_hashes = '[]' WHERE user_id = $1", [req.rowId]);
+    if (!rowCount) throw notFound();
+    await audit(pool, req, 'mfa_reset', `user id ${req.rowId}`);
+    req.flash('success', 'Two-step verification was reset. They will set it up again at their next sign in.');
+    return res.redirect('/admin/users');
+  });
+
   // ---- DELETE ---------------------------------------------------------------------------------------
-  router.post('/:table/:id/delete', async (req, res) => {
+  router.post('/:table/:id/delete', requireWrite, async (req, res) => {
     const cfg = req.cfg;
     const existing = await findRow(cfg, req.rowId);
     if (!existing) throw notFound();
@@ -150,8 +202,16 @@ function adminRoutes(pool) {
         req.flash('error', 'You cannot delete the last user.');
         return res.redirect('/admin/users');
       }
+      if (existing.user_role === 'admin') {
+        const { rows: [{ n: admins }] } = await pool.query("SELECT count(*)::int AS n FROM users WHERE user_role = 'admin'");
+        if (admins <= 1) {
+          req.flash('error', 'You cannot delete the last admin.');
+          return res.redirect('/admin/users');
+        }
+      }
     }
     await pool.query(`DELETE FROM ${cfg.table} WHERE ${cfg.pk} = $1`, [req.rowId]);
+    await audit(pool, req, `${cfg.key}_deleted`, `${existing[cfg.labelField]} (id ${req.rowId})`);
     req.flash('success', `Deleted the ${cfg.singular} "${existing[cfg.labelField]}".`);
     return res.redirect(`/admin/${cfg.key}`);
   });

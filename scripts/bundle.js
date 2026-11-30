@@ -14,7 +14,7 @@ const { version } = require(path.join(root, 'package.json'));
 const out = path.join(root, 'dist', `srca-intex-${version}.zip`);
 
 // Only these files and folders go into the zip.
-const INCLUDE = ['server.js', 'package.json', 'package-lock.json', 'src', 'views', 'public', 'database'];
+const INCLUDE = ['server.js', 'package.json', 'package-lock.json', 'src', 'views', 'public', 'database', 'db'];
 for (const item of INCLUDE) {
   if (!fs.existsSync(path.join(root, item))) throw new Error(`Cannot bundle: "${item}" is missing.`);
 }

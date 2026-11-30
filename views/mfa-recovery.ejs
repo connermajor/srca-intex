@@ -1,0 +1,15 @@
+<%# views/mfa-recovery.ejs: shown ONCE, right after two-step verification is turned on. %>
+<%- include('partials/header', { noindex: true }) %>
+<section class="section">
+  <div class="container narrow">
+    <h1>Save Your Recovery Codes</h1>
+    <p class="section-lead">Two-step verification is on. If you lose your phone, each of these codes lets you sign in once. <strong>This is the only time they are shown.</strong> Save them somewhere safe, such as a password manager.</p>
+    <div class="card form-card">
+      <ul class="recovery-codes">
+        <% codes.forEach((c) => { %><li><code><%= c %></code></li><% }) %>
+      </ul>
+      <p><a class="btn btn-primary" href="/admin">I Saved Them, Continue</a></p>
+    </div>
+  </div>
+</section>
+<%- include('partials/footer') %>
