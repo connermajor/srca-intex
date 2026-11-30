@@ -51,7 +51,8 @@
       <div class="container admin-bar-row">
         <span class="admin-bar-who">Signed in as <strong><%= user.name %></strong></span>
         <div class="admin-bar-buttons">
-          <a class="btn btn-light btn-sm" href="/admin/users">Maintain Users</a>
+          <a class="btn btn-light btn-sm" href="/admin">Admin Home</a>
+          <% if (user.role === 'admin') { %><a class="btn btn-light btn-sm" href="/admin/users">Maintain Users</a><a class="btn btn-light btn-sm" href="/admin/audit">Audit Log</a><% } %>
         </div>
       </div>
     </div>

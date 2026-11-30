@@ -1,0 +1,20 @@
+<%# views/mfa-verify.ejs: the second step of signing in. %>
+<%- include('partials/header', { noindex: true }) %>
+<section class="section">
+  <div class="container narrow">
+    <h1>Two-Step Verification</h1>
+    <p class="section-lead">Open your authenticator app and type the 6-digit code for SRCA. Lost your phone? Type one of your recovery codes instead.</p>
+    <div class="card form-card">
+      <form method="post" action="/login/mfa" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <div class="field">
+          <label for="code">Verification Code</label>
+          <input id="code" name="code" type="text" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" maxlength="20" required autofocus>
+          <p class="hint">Six digits from the app, or a recovery code like ABCDE-FGHIJ.</p>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Verify</button>
+      </form>
+    </div>
+  </div>
+</section>
+<%- include('partials/footer') %>

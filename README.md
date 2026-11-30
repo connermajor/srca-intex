@@ -16,6 +16,10 @@ npm run dev                 # http://localhost:3000
 
 On first start the app creates the tables from `database/schema.sql` and the first admin user from `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 
+## Signing In
+
+Staff sign in with a password and then a 6-digit code from an authenticator app (set up the first time, with recovery codes). Roles: **admin** (everything, including users and the audit log), **editor** (change content), **viewer** (look only). On your own computer you can skip the second step with `MFA_REQUIRED=false` in `.env`. The first admin comes from `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+
 ## Test
 
 ```bash
