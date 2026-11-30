@@ -20,7 +20,8 @@ Use **one Region for everything**. This guide assumes `us-west-2` (Oregon), the 
 |---|---|---|
 | AWS account | Whoever's account has a working CloudShell, or Conner's if it is fixed | CloudShell is needed once, for the final PDF |
 | Database | **RDS for PostgreSQL, `db.t4g.micro`, single instance** (Aurora steps are noted) | About $14/month and no cold start. Aurora Serverless v2 at 0 ACU pauses and the first request after a pause can take many seconds, which is bad in a live demo. Both satisfy the brief |
-| Domain | Ask the TA today whether the course gives us a hostname (as `is404.net` did in Lab 6). If not, buy a cheap domain in Route 53 | Needed for custom DNS, HTTPS, and email authentication |
+| Domain | **Faculty said we may use the IS 404 domain site** (the `is404.net` names from Lab 6) and must not use the default AWS URL. Ask the TA two things: how we request a hostname, and **whether we can add TXT, CNAME and MX records under our name** | Custom DNS and HTTPS only need a CNAME. **Email authentication (section 12) needs us to control DNS records**; if the course domain does not allow that, a cheap domain of our own (about $13 a year) is the fallback |
+| Region | **us-west-2 (Oregon)** for the whole stack, across two Availability Zones | AWS has **no Solomon Islands region**, and an Availability Zone is a data center group inside one region, not a country. Faculty mentioned servers "in the Solomon Islands as well as Utah"; our reading is that they mean low delay for both groups. See `docs/is401/faculty-notes-2026-11-30.md` for the reasoning and the alternatives, and confirm with the TA |
 | Names | Prefix everything with `srca` | Easy to find and delete |
 | Tags on everything | `Course=IS404`, `Application=SRCA` | Cost tracking |
 
@@ -229,7 +230,7 @@ curl -i http://YOUR_HOSTNAME/health/live        # 301 with a Location: https://.
 
 ## 12. Email From SRCA's Domain (SPF, DKIM, DMARC)
 
-Needs a domain whose DNS you control.
+Needs a domain whose DNS records **we** can edit. If the IS 404 domain site only lets us create a CNAME for the web address, we cannot add the DKIM, SPF and DMARC records and need a domain of our own for this section.
 
 1. **Amazon SES**, **Identities**, **Create identity**, **Domain**. Check **Easy DKIM** (RSA 2048). Create. SES shows three CNAME records; add all three to DNS (Route 53 has a one-click option). Wait for **Verified**.
 2. **Custom MAIL FROM domain** (so SPF lines up with your domain): in the identity, set a MAIL FROM subdomain such as `mail.yourdomain`, and add the MX and TXT records SES shows.
