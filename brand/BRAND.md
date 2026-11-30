@@ -1,5 +1,7 @@
 # SRCA Brand Guide
 
+> **Status: the logo is a placeholder (version 1).** The team has agreed it stands in for now and a new logo will be made later. When it is replaced, regenerate or swap the files listed under "Logo Files" (the site reads `public/img/srca-logo.svg`, `public/img/favicon.svg`, and the app icons in `public/field/`), and revisit the palette and "The Idea" below.
+
 The identity for Solomon Rise & Care Association (SRCA): logo, colors, type, and photo guidance. It covers the website, the field app, and printed materials.
 
 **Ownership:** SRCA owns all rights to the logo and this brand. The mark is original artwork drawn for this project (basic shapes only), and the typeface is open source (SIL Open Font License). Nothing here is licensed from a third party.
