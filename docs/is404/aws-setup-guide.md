@@ -133,6 +133,7 @@ No `*` for resources. For IAM secret ARNs, leave off any `:username` or `:passwo
    - `SESSION_SECRET` = a long random string (for example 64 characters from a password manager)
    - `ADMIN_EMAIL` = the first staff login email
    - `ADMIN_PASSWORD` = a strong first password (change it after the first sign-in; remove this key afterwards)
+   - `MFA_ENCRYPTION_KEY` = a different long random string. It encrypts each person's authenticator secret in the database. **Never change it later**, or everyone must set up their authenticator again
    Name: `srca/app/settings`. Copy the ARN.
 3. Add both ARNs to the inline policy on `srca-eb-ec2-role` (section 4).
 
@@ -160,7 +161,15 @@ The database is private, so you reach it from a machine inside the VPC. You used
 psql "host=YOUR_DB_ENDPOINT port=5432 dbname=srca user=srcaadmin sslmode=require" -W -f /var/app/current/database/schema.sql
 ```
 
-6. Create the app role and grant only what it needs. At the `psql` prompt (same connection method, no `-f`):
+6. Apply the **migrations** (roles, two-step verification, audit log, and anything the team adds later). Every file in `db/migrations/` is safe to run twice, so run them all, in order, every time the schema changes:
+
+```bash
+for f in /var/app/current/db/migrations/*.sql; do
+  psql "host=YOUR_DB_ENDPOINT port=5432 dbname=srca user=srcaadmin sslmode=require" -W -f "$f"
+done
+```
+
+7. Create the app role and grant only what it needs. At the `psql` prompt (same connection method, no `-f`):
 
 ```sql
 CREATE ROLE srca_app_role WITH LOGIN;
@@ -175,9 +184,19 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE ON SEQUENCES TO srca_app_r
 
 At `\password` paste the same password you stored in the `srca/database/app-role` secret.
 
-7. **Prove it is least privilege** (also an IS 404 evidence item): connect as `srca_app_role` and run `DELETE FROM users WHERE false;` (works) then `DROP TABLE users;` (must fail with `must be owner of table`). That failure is the success.
+**Order matters:** run `schema.sql`, then the migrations, **then** the `GRANT` lines, so the grants cover the tables the migrations create (`audit_log`). If you add a table later, run the `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES ...` line again (the `ALTER DEFAULT PRIVILEGES` lines usually cover it, but only for tables created by the same admin role).
+
+8. **Prove it is least privilege** (also an IS 404 evidence item): connect as `srca_app_role` and run `DELETE FROM users WHERE false;` (works) then `DROP TABLE users;` (must fail with `must be owner of table`). That failure is the success.
 
 Keep a list of every database role and its grants for the handoff document.
+
+**If every admin loses their phone and recovery codes** (the one case the app cannot fix itself), an admin of the database resets one account by hand, then that person signs in and sets up a new authenticator:
+
+```sql
+UPDATE users SET mfa_enabled = FALSE, mfa_secret_enc = NULL, mfa_last_step = 0, mfa_recovery_hashes = '[]' WHERE user_email = 'admin@example.org';
+```
+
+Put this in the runbook.
 
 ## 10. Create the Elastic Beanstalk Environment
 
@@ -212,6 +231,7 @@ Keep a list of every database role and its grants for the handoff document.
 | `SESSION_SECRET` | **Secrets Manager** | the `srca/app/settings` ARN with `:SESSION_SECRET` |
 | `ADMIN_EMAIL` | **Secrets Manager** | the `srca/app/settings` ARN with `:ADMIN_EMAIL` |
 | `ADMIN_PASSWORD` | **Secrets Manager** | the `srca/app/settings` ARN with `:ADMIN_PASSWORD` |
+| `MFA_ENCRYPTION_KEY` | **Secrets Manager** | the `srca/app/settings` ARN with `:MFA_ENCRYPTION_KEY` |
 | `PHOTO_BUCKET` | Plain text | the bucket name |
 | `AWS_REGION` | Plain text | `us-west-2` |
 
@@ -242,7 +262,7 @@ curl -i http://YOUR_HOSTNAME/health/live        # 301 with a Location: https://.
 
 ## 12. Email From SRCA's Domain (SPF, DKIM, DMARC)
 
-Needs a domain whose DNS records **we** can edit. If the IS 404 domain site only lets us create a CNAME for the web address, we cannot add the DKIM, SPF and DMARC records and need a domain of our own for this section.
+**Option we can use: Conner's own `connermajor.com`,** as was done for the VenueNest project. Use a **subdomain** such as `srca.connermajor.com` as the SES identity, so none of the DKIM, SPF and DMARC records touch the main domain's own mail. Honest limitation: the brief says **SRCA owns all accounts and domains**, so this is for the demo and the handoff must say: "email currently sends from a domain owned by the student team; to take over, SRCA verifies its own domain in SES and changes `EMAIL_FROM`." Needs a domain whose DNS records **we** can edit. If the IS 404 domain site only lets us create a CNAME for the web address, we cannot add the DKIM, SPF and DMARC records and need a domain of our own for this section.
 
 1. **Amazon SES**, **Identities**, **Create identity**, **Domain**. Check **Easy DKIM** (RSA 2048). Create. SES shows three CNAME records; add all three to DNS (Route 53 has a one-click option). Wait for **Verified**.
 2. **Custom MAIL FROM domain** (so SPF lines up with your domain): in the identity, set a MAIL FROM subdomain such as `mail.yourdomain`, and add the MX and TXT records SES shows.
@@ -277,6 +297,8 @@ RDS already takes automated daily backups (7 days). The brief wants **one restor
 | SES email | a few hundred messages | $0 | $1 |
 | AI service (triage and drafts) | depends on the choice; list separately | $0 | $5 |
 | **Total** | | **about $54** | **about $89** |
+
+**What it really costs for this project:** the table is a full month. We only need the environment from about Wednesday until grading ends on Friday, roughly a week, so the real spend is closer to **$10 to $20**. Build it when the code is ready to deploy, and tear it down when grading is over (see Teardown). The budget alert from section 1 is the safety net.
 
 Biggest levers: Aurora instead of RDS adds about $30; a NAT gateway adds about $32; two always-on instances add about $8.
 
