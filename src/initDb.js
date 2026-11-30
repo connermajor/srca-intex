@@ -1,7 +1,7 @@
 // =====================================================================================================
 // src/initDb.js: gets an empty database ready the first time the server starts.
 //
-//   1. Creates the tables (database/schema.sql).
+//   1. Creates the tables (database/schema.sql), unless DATABASE_INIT=off.
 //   2. Creates the first admin user from ADMIN_EMAIL / ADMIN_PASSWORD, ONLY if there are no users yet.
 //
 // It is safe to run on every start: it never overwrites or duplicates anything that already exists.
@@ -20,8 +20,12 @@ async function initDb(pool, env = process.env, log = console) {
     // If two server copies start at the same moment, this lock makes the second one wait, so seed rows are not doubled.
     await client.query('SELECT pg_advisory_xact_lock(40104)');
 
-    // 1. Tables
-    await client.query(fs.readFileSync(path.join(__dirname, '..', 'database', 'schema.sql'), 'utf8'));
+    // 1. Tables. On AWS the app connects as a least-privilege role that may read and write rows but not create tables
+    //    (docs/is404/aws-setup-guide.md). There the schema is applied once by an admin, and the environment property
+    //    DATABASE_INIT=off tells the app to skip this step.
+    if (env.DATABASE_INIT !== 'off') {
+      await client.query(fs.readFileSync(path.join(__dirname, '..', 'database', 'schema.sql'), 'utf8'));
+    }
 
     // 2. The first admin account
     const { rows: [{ n: userCount }] } = await client.query('SELECT count(*)::int AS n FROM users');
