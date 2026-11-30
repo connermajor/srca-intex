@@ -1,0 +1,36 @@
+<%# views/partials/footer.ejs: the bottom of every page, plus the one script file. %>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <p class="footer-brand">Solomon Rise &amp; Care Association</p>
+        <p class="footer-text">Education, clean water and shelter, and job creation in the Solomon Islands.</p>
+      </div>
+    </div>
+    <div class="container footer-base">
+      <span>&copy; <%= new Date().getFullYear() %> SRCA. Built by a BYU Information Systems student team.</span>
+      <%# Bottom right: the admin sign in button. It opens the pop-up below (or goes to /login without JavaScript).
+         Once signed in, the maintain buttons live in the dark bar at the top of every page instead. %>
+      <% if (!user && path !== '/login') { %>
+        <a class="btn btn-secondary btn-sm" href="/login" data-open-signin><%- icon('lock', 16) %> Admin sign in</a>
+      <% } else if (user) { %>
+        <a class="btn btn-secondary btn-sm" href="/admin"><%- icon('lock', 16) %> Admin tools</a>
+      <% } %>
+    </div>
+  </footer>
+
+  <% if (!user && path !== '/login') { %>
+    <dialog class="signin-dialog" id="signin-dialog" aria-labelledby="signin-h">
+      <div class="dialog-head">
+        <h2 id="signin-h">Admin sign in</h2>
+        <button class="dialog-close" type="button" data-close-signin aria-label="Close"><%- icon('x', 20) %></button>
+      </div>
+      <p class="muted">For SRCA staff who maintain this site. Visitors do not need an account.</p>
+      <%- include('signin-form', { idp: 'dlg-' }) %>
+    </dialog>
+  <% } %>
+
+  <script src="/js/site.js" defer></script>
+</body>
+</html>

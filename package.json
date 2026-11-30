@@ -1,0 +1,26 @@
+{
+  "name": "srca-intex",
+  "version": "1.0.0",
+  "description": "Solomon Rise & Care Association (SRCA): public site, admin site and offline field app (Node, Express, EJS, PostgreSQL). BYU INTEX Fall 2026.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test \"tests/*.test.js\"",
+    "bundle": "node scripts/bundle.js",
+    "dev": "node --env-file=.env server.js"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "connect-pg-simple": "^10.0.0",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.0",
+    "pg": "^8.23.1"
+  }
+}

@@ -1,0 +1,68 @@
+<%# ===================================================================================================
+   views/admin/list.ejs: READ. Shows every row of one table, with Edit and Delete on each row and an
+   Add button at the top and the bottom. Delete asks for confirmation (see public/js/site.js).
+   =================================================================================================== %>
+<%- include('../partials/header', { noindex: true }) %>
+
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <span><%= cfg.title %></span></nav>
+    <div class="row-head">
+      <div><h1>Maintain <%= cfg.title %></h1><p class="lead"><%= cfg.blurb %></p></div>
+      <a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= cfg.singular %></a>
+    </div>
+    <form class="filter-bar" method="get" action="/admin/<%= cfg.key %>" role="search">
+      <div class="field grow"><label for="q">Search <%= cfg.title.toLowerCase() %></label><input id="q" name="q" type="search" value="<%= q %>" maxlength="80"></div>
+      <button class="btn btn-secondary" type="submit"><%- icon('search', 18) %> Search</button>
+      <% if (q) { %><a class="btn btn-secondary" href="/admin/<%= cfg.key %>">Clear</a><% } %>
+    </form>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container">
+    <p class="result-count" role="status"><%= rows.length %> <%= rows.length === 1 ? 'record' : 'records' %><%= q ? ` matching "${q}"` : '' %></p>
+
+    <% if (!rows.length) { %>
+      <div class="empty card"><h2>Nothing here yet</h2><p>Use the Add button to create the first <%= cfg.singular %>.</p></div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption class="sr-only"><%= cfg.title %></caption>
+          <thead>
+            <tr>
+              <% cfg.listColumns.forEach((c) => { %><th scope="col"><%= c.label %></th><% }) %>
+              <th scope="col" class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows.forEach((row) => { %>
+              <tr>
+                <% cfg.listColumns.forEach((c) => { %>
+                  <td>
+                    <% if (c.type === 'date') { %><%= fmtDate(row[c.name]) %>
+                    <% } else if (c.type === 'bool') { %><span class="chip <%= row[c.name] ? 'chip-ok' : '' %>"><%= row[c.name] ? 'Yes' : 'No' %></span>
+                    <% } else if (c.clip) { %><%= clip(row[c.name], c.clip) %>
+                    <% } else { %><%= row[c.name] %><% } %>
+                  </td>
+                <% }) %>
+                <td class="actions-col">
+                  <a class="btn btn-secondary btn-sm" href="/admin/<%= cfg.key %>/<%= row[cfg.pk] %>/edit"><%- icon('pencil', 14) %> Edit<span class="sr-only"> <%= row[cfg.labelField] %></span></a>
+                  <%# Delete is a form POST (never a link), so a crawler or a stray click cannot remove data. %>
+                  <form class="inline-form" method="post" action="/admin/<%= cfg.key %>/<%= row[cfg.pk] %>/delete" data-confirm="Delete the <%= cfg.singular %> &quot;<%= row[cfg.labelField] %>&quot;? This cannot be undone.">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                    <button class="btn btn-danger btn-sm" type="submit"><%- icon('trash', 14) %> Delete<span class="sr-only"> <%= row[cfg.labelField] %></span></button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+
+    <p class="list-footer"><a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= cfg.singular %></a></p>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

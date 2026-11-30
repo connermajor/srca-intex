@@ -1,0 +1,10 @@
+# Never commit secrets or installed packages
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+*.zip
+.DS_Store
+.vercel
+.env*

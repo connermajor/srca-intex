@@ -1,0 +1,126 @@
+// =====================================================================================================
+// src/createApp.js: builds the Express application (but does not start listening; server.js does that).
+// Keeping "build the app" separate from "start the server" lets the tests create the app on their own.
+// =====================================================================================================
+const path = require('node:path');
+const express = require('express');
+const helmet = require('helmet');
+const { sessionMiddleware, locals, verifyCsrf } = require('./middleware');
+const { publicRoutes } = require('./routes/public');
+const { authRoutes } = require('./routes/auth');
+const { adminRoutes } = require('./routes/admin');
+const { icon } = require('./lib/icons');
+const { clip, fmtDate } = require('./lib/format');
+
+// Links shown in the footer and available to every template as `links`.
+const LINKS = {
+  source: 'https://github.com/connermajor/srca-intex',
+};
+
+/**
+ * @param pool     the PostgreSQL connection pool
+ * @param env      environment variables (a parameter so tests can pass their own)
+ * @param ensureReady  an async function that resolves once the database is prepared (tables, starter content). The first
+ *                     request waits for it (up to 25 seconds). On a serverless host there is no "startup", so this is
+ *                     how the very first visit gets the database ready. Tests prepare the database themselves.
+ */
+function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter }) {
+  const app = express();
+  const production = env.NODE_ENV === 'production';
+
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(__dirname, '..', 'views'));
+  app.set('trust proxy', 1);          // we sit behind one proxy on AWS (the load balancer), so trust its X-Forwarded-* headers
+  app.disable('x-powered-by');
+  app.locals.icon = icon;             // lets every template call icon('shield')
+  app.locals.clip = clip;
+  app.locals.fmtDate = fmtDate;
+
+  // Security headers. The Content-Security-Policy says exactly where a page may load things from.
+  app.use(helmet({
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", 'https://cdn.jsdelivr.net'],
+        fontSrc: ["'self'", 'https://cdn.jsdelivr.net', 'data:'],
+        imgSrc: ["'self'", 'data:'],
+        connectSrc: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'self'"],
+        objectSrc: ["'none'"],
+      },
+    },
+  }));
+
+  // Health check for AWS (answers even before the database is ready).
+  app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
+
+  // Liveness and readiness probes (same two paths the IS 404 labs used). Live = the process is up. Ready = the database answers.
+  app.get('/health/live', (req, res) => res.json({ status: 'live' }));
+  app.get('/health/ready', async (req, res) => {
+    try { await pool.query('SELECT 1'); res.json({ status: 'ready' }); } catch { res.status(503).json({ status: 'not ready' }); }
+  });
+
+  // Images, CSS and browser JavaScript. Served before sessions so they never touch the database.
+  app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: production ? '1h' : 0 }));
+
+  // Safe defaults for every template, so even an error page that fires BEFORE sessions are ready (for example
+  // when the database is down) can still draw the normal header. The real values replace these further down.
+  app.use((req, res, next) => {
+    Object.assign(res.locals, { user: null, flash: null, links: LINKS, path: req.path, csrfToken: () => '' });
+    next();
+  });
+
+  // Keep-alive: a visit to this URL runs one tiny query, so a free database that pauses after days without activity
+  // stays awake. vercel.json asks Vercel to call it once a day.
+  app.get('/healthz/db', async (req, res) => {
+    try { await pool.query('SELECT 1'); res.type('text/plain').send('ok'); } catch { res.status(503).type('text/plain').send('database unavailable'); }
+  });
+
+  // Every other page needs the database, so wait for it. A database that is waking up can take a while: show a friendly
+  // "starting up" page after 25 seconds, and a "cannot reach the database" page if preparing it failed.
+  app.use(async (req, res, next) => {
+    let timer;
+    try {
+      const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error('still starting'), { starting: true })), 25000); });
+      await Promise.race([ensureReady(), timeout]);
+      return next();
+    } catch (err) {
+      if (!err.starting) console.error('Database is not ready:', err.message);
+      const message = err.starting ? 'The site is starting up. Please refresh in a few seconds.' : 'The site cannot reach its database right now. Please try again in a moment.';
+      return res.status(503).render('error', { status: 503, title: err.starting ? 'Starting up' : 'Temporarily unavailable', message });
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+
+  app.use(express.urlencoded({ extended: false, limit: '100kb' }));   // reads <form> submissions into req.body
+  app.use(sessionMiddleware(pool, env));                               // who is signed in
+  app.use(locals(LINKS));                                              // values every page can use
+  app.use(verifyCsrf);                                                 // every POST must carry the form token
+
+  app.use('/', publicRoutes(pool));
+  app.use('/', authRoutes(pool, limiter));
+  app.use('/admin', adminRoutes(pool));
+
+  // Anything that did not match above is a 404.
+  app.use((req, res, next) => next(Object.assign(new Error('That page could not be found.'), { status: 404 })));
+
+  // The one place every error ends up. Express 5 sends errors from async routes here automatically.
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    const status = err.status && err.status >= 400 && err.status < 600 ? err.status : 500;
+    if (status >= 500) console.error(err);
+    const message = status < 500 ? err.message : 'Something went wrong on our side. Please try again in a moment.';
+    const titles = { 403: 'Please try again', 404: 'Page not found' };
+    if (res.headersSent) return;
+    res.status(status).render('error', { status, title: titles[status] || 'Something went wrong', message });
+  });
+
+  return app;
+}
+
+module.exports = { createApp, LINKS };

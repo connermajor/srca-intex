@@ -1,0 +1,11 @@
+<%# views/index.ejs: placeholder landing page. Replace with the real SRCA home (mission, pillars, headline results from approved field entries). %>
+<%- include('partials/header') %>
+<section class="section">
+  <div class="container narrow">
+    <h1>Solomon Rise &amp; Care Association</h1>
+    <p class="section-lead">Education, clean water and shelter, and jobs for families in the Solomon Islands.</p>
+    <% if (signedOut) { %><p class="flash flash-success" role="status">You have been signed out.</p><% } %>
+    <p class="muted">This is the starter page. The real site is being built for BYU INTEX, Fall 2026.</p>
+  </div>
+</section>
+<%- include('partials/footer') %>

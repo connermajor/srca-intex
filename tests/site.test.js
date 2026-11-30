@@ -1,0 +1,151 @@
+// =====================================================================================================
+// tests/site.test.js: end-to-end tests of the real app against a real (throwaway) PostgreSQL database.
+// Run:  TEST_DATABASE_URL=postgres://postgres@localhost:5432/srca_test npm test
+// The database named in TEST_DATABASE_URL is WIPED at the start, so never point it at real data.
+// =====================================================================================================
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { startApp, browser, ADMIN } = require('./helpers');
+
+if (!process.env.TEST_DATABASE_URL) {
+  console.log('Skipping site tests: set TEST_DATABASE_URL to a throwaway PostgreSQL database to run them.');
+  process.exit(0);
+}
+
+let ctx;
+before(async () => { ctx = await startApp({ loginMax: 4 }); });
+after(async () => { await ctx.close(); });
+
+const count = async (table) => (await ctx.pool.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n;
+
+test('the landing page loads and has the sign-in form; health probes answer', async () => {
+  const b = browser(ctx.base);
+  assert.equal((await b.get('/')).status, 200);
+  const home = (await b.get('/')).text;
+  assert.match(home, /name="user_email"/); assert.match(home, /name="user_password"/);
+  assert.equal((await b.get('/healthz')).text, 'ok');
+  assert.deepEqual(JSON.parse((await b.get('/health/live')).text), { status: 'live' });
+  assert.deepEqual(JSON.parse((await b.get('/health/ready')).text), { status: 'ready' });
+  assert.equal((await b.get('/nope')).status, 404);
+});
+
+test('signed out: no maintain buttons exist in the page, and the admin area redirects to sign in', async () => {
+  const b = browser(ctx.base);
+  const home = (await b.get('/')).text;
+  assert.doesNotMatch(home, /Maintain Users/);
+  for (const path of ['/admin', '/admin/users', '/admin/users/new', '/admin/users/1/edit']) {
+    const r = await b.get(path);
+    assert.equal(r.status, 302, path); assert.equal(r.location, '/login', path);
+  }
+});
+
+test('a wrong password is refused with a message; a correct login shows the maintain buttons', async () => {
+  const b = browser(ctx.base);
+  const bad = await b.login(ADMIN.email, 'wrong-password');
+  assert.equal(bad.status, 302); assert.equal(bad.location, '/login');
+  assert.match((await b.get('/')).text, /Incorrect email or password\./);
+  assert.doesNotMatch((await b.get('/')).text, /Maintain Users/);
+
+  const ok = await b.login();
+  assert.equal(ok.status, 302);
+  const home = (await b.get('/')).text;
+  assert.match(home, /Welcome back/);
+  for (const label of ['Maintain Users', 'Log out']) assert.match(home, new RegExp(label), label);
+  assert.equal((await b.get('/admin')).status, 200);
+});
+
+test('a login with SQL in the email field simply fails', async () => {
+  const b = browser(ctx.base);
+  await b.login("' OR 1=1 --", 'x');
+  assert.match((await b.get('/')).text, /Incorrect email or password\./);
+  assert.equal((await b.get('/admin')).status, 302);
+});
+
+test('forms without the CSRF token are rejected', async () => {
+  const signedIn = browser(ctx.base); await signedIn.login();
+  const before = await count('users');
+  assert.equal((await signedIn.post('/admin/users', { user_email: 'x@example.com' })).status, 403);
+  assert.equal(await count('users'), before, 'nothing was created');
+});
+
+test('anonymous visitors get no cookie, so logging out leaves none behind', async () => {
+  const b = browser(ctx.base);
+  const home = await b.get('/');
+  assert.deepEqual(home.setCookie, [], 'the home page sets no cookie for a signed-out visitor');
+  assert.equal(b.jar.size, 0);
+  await b.login();
+  assert.equal(b.jar.has('srca.sid'), true);
+  await b.submit('/', '/logout', {});
+  await b.get('/'); await b.get('/about');
+  assert.equal(b.jar.size, 0, 'no cookie anywhere after logging out and browsing');
+});
+
+test('USERS: create hashes the password; duplicates, short passwords and self-delete are refused', async () => {
+  const b = browser(ctx.base); await b.login();
+  const make = (extra) => ({ user_first_name: 'Ada', user_last_name: 'Lovelace', user_email: 'Ada@Example.com', user_password: 'longenough1', ...extra });
+
+  let r = await b.submit('/admin/users/new', '/admin/users', make({ user_password: 'short' }));
+  assert.equal(r.status, 422); assert.match(r.text, /at least 8 characters/);
+
+  r = await b.submit('/admin/users/new', '/admin/users', make());
+  assert.equal(r.status, 302);
+  const row = (await ctx.pool.query("SELECT * FROM users WHERE user_email='ada@example.com'")).rows[0];
+  assert.ok(row, 'email is stored lowercase');
+  assert.notEqual(row.user_password, 'longenough1'); assert.match(row.user_password, /^\$2[aby]\$/, 'a bcrypt hash, never the password');
+
+  r = await b.submit('/admin/users/new', '/admin/users', make());
+  assert.equal(r.status, 422); assert.match(r.text, /already uses that email/);
+
+  // The new person can sign in on their own.
+  const ada = browser(ctx.base);
+  await ada.login('ada@example.com', 'longenough1');
+  assert.match((await ada.get('/')).text, /Maintain Users/);
+
+  // Editing with a blank password keeps the old one; the list never shows hashes.
+  await b.submit(`/admin/users/${row.user_id}/edit`, `/admin/users/${row.user_id}`, make({ user_first_name: 'Augusta', user_password: '' }));
+  const ada2 = browser(ctx.base); await ada2.login('ada@example.com', 'longenough1');
+  assert.match((await ada2.get('/')).text, /Maintain Users/, 'old password still works');
+  assert.doesNotMatch((await b.get('/admin/users')).text, /\$2[aby]\$/);
+
+  // You cannot delete yourself.
+  const me = (await ctx.pool.query('SELECT user_id FROM users WHERE user_email=$1', [ADMIN.email])).rows[0].user_id;
+  await b.submit('/admin/users', `/admin/users/${me}/delete`, {});
+  assert.equal(await count('users'), 2);
+  assert.match((await b.get('/admin/users')).text, /cannot delete the account you are signed in with/);
+
+  // Delete Ada: allowed. Then the last remaining user is protected.
+  await b.submit('/admin/users', `/admin/users/${row.user_id}/delete`, {});
+  assert.equal(await count('users'), 1);
+});
+
+test('logout removes the cookie, ends the session and hides the buttons', async () => {
+  const b = browser(ctx.base); await b.login();
+  assert.ok(b.jar.has('srca.sid'), 'a session cookie exists');
+  const out = await b.submit('/', '/logout', {});
+  assert.equal(out.status, 302);
+  assert.ok(out.setCookie.some((c) => c.startsWith('srca.sid=') && /expires=Thu, 01 Jan 1970/i.test(c)), 'the cookie is cleared');
+  assert.equal(b.jar.has('srca.sid'), false);
+  assert.doesNotMatch((await b.get('/')).text, /Maintain Users/);
+  assert.equal((await b.get('/admin/users')).status, 302);
+});
+
+test('too many wrong passwords locks sign-in for that email, even with the right password', async () => {
+  // A separate user, so locking this email does not affect the other tests.
+  const bcrypt = require('bcryptjs');
+  await ctx.pool.query(`INSERT INTO users (user_email, user_password, user_first_name, user_last_name) VALUES ('locky@example.com', $1, 'Lock', 'Test')`, [await bcrypt.hash('right-password', 4)]);
+  const b = browser(ctx.base);
+  for (let i = 0; i < 4; i += 1) await b.login('locky@example.com', 'nope-nope');
+  await b.login('locky@example.com', 'right-password');   // correct, but now blocked
+  assert.match((await b.get('/')).text, /Too many sign-in attempts/);
+  assert.equal((await b.get('/admin')).status, 302);
+  // Another email is not affected.
+  const other = browser(ctx.base); await other.login();
+  assert.equal((await other.get('/admin')).status, 200);
+});
+
+test('searching with % and _ does not break, and unknown tables are 404', async () => {
+  const b = browser(ctx.base); await b.login();
+  assert.equal((await b.get('/admin/users?q=100%25_')).status, 200);
+  assert.equal((await b.get('/admin/secrets')).status, 404);
+  assert.equal((await b.get('/admin/users/abc/edit')).status, 404);
+});

@@ -1,0 +1,30 @@
+<%# views/admin/dashboard.ejs: the admin home. One card per table, each with its "Maintain" button. %>
+<%- include('../partials/header', { noindex: true }) %>
+
+<section class="page-head">
+  <div class="container">
+    <p class="eyebrow">Admin</p>
+    <h1>Maintain your site</h1>
+    <p class="lead">Add, edit and delete the content visitors see. Changes appear on the public pages right away.</p>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container">
+    <div class="card-grid">
+      <% tables.forEach((t) => { %>
+        <article class="card admin-tile">
+          <p class="admin-count"><%= counts[t.key] %></p>
+          <h2 class="card-title"><%= t.title %></h2>
+          <p><%= t.blurb %></p>
+          <div class="admin-tile-actions">
+            <a class="btn btn-primary" href="/admin/<%= t.key %>">Maintain <%= t.title %></a>
+            <a class="btn btn-secondary" href="/admin/<%= t.key %>/new"><%- icon('plus', 16) %> Add</a>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

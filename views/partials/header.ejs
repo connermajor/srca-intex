@@ -1,0 +1,66 @@
+<%# ===================================================================================================
+   views/partials/header.ejs: the top of every page: <head>, the site header, the admin bar (only when
+   signed in), flash messages, and the opening <main>. Pages include this, then their own content,
+   then partials/footer.ejs.
+   Variables: title (required), description (optional), noindex (optional: keep out of search engines)
+   =================================================================================================== %>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title.includes('Solomon Rise') ? title : `${title} | SRCA` %></title>
+  <% if (typeof description !== 'undefined' && description) { %><meta name="description" content="<%= description %>"><% } %>
+  <% if (typeof noindex !== 'undefined' && noindex) { %><meta name="robots" content="noindex"><% } %>
+  <meta name="theme-color" content="#e8590c">
+  <meta property="og:title" content="<%= title %>">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <!-- Placeholder font (Geist) until the SRCA brand fonts are chosen. If the CDN is unreachable the browser falls back to system fonts. -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css">
+  <link rel="stylesheet" href="/css/site.css">
+  <script src="/js/boot.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="brand" href="/" aria-label="SRCA home"><span class="brand-name">Solomon Rise &amp; Care</span></a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        <%- icon('menu', 22) %><span class="sr-only">Menu</span>
+      </button>
+
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <a href="/" <%- path === '/' ? 'aria-current="page"' : '' %>>Home</a>
+        <% if (user) { %>
+          <form class="nav-logout" method="post" action="/logout">
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+            <button class="btn btn-secondary btn-sm" type="submit"><%- icon('logout', 16) %> Log out</button>
+          </form>
+        <% } %>
+      </nav>
+    </div>
+  </header>
+
+  <%# The admin bar. These buttons exist in the page ONLY when someone is signed in. After log out they are gone. %>
+  <% if (user) { %>
+    <div class="admin-bar" role="region" aria-label="Admin tools">
+      <div class="container admin-bar-row">
+        <span class="admin-bar-who">Signed in as <strong><%= user.name %></strong></span>
+        <div class="admin-bar-buttons">
+          <a class="btn btn-light btn-sm" href="/admin/users">Maintain Users</a>
+        </div>
+      </div>
+    </div>
+  <% } %>
+
+  <% if (flash) { %>
+    <div class="container">
+      <div class="flash flash-<%= flash.type %>" role="<%= flash.type === 'error' ? 'alert' : 'status' %>"><%= flash.message %></div>
+    </div>
+  <% } %>
+
+  <main id="main">

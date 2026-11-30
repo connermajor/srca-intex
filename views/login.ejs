@@ -1,0 +1,12 @@
+<%# views/login.ejs: the stand-alone sign-in page (the no-JavaScript version of the footer pop-up). %>
+<%- include('partials/header') %>
+<section class="section">
+  <div class="container narrow">
+    <h1>Admin sign in</h1>
+    <p class="section-lead">SRCA staff sign in here to manage the site. Visitors do not need an account.</p>
+    <div class="card form-card">
+      <%- include('partials/signin-form', { idp: 'page-' }) %>
+    </div>
+  </div>
+</section>
+<%- include('partials/footer') %>
