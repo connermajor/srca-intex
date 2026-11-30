@@ -29,7 +29,7 @@ Use **one Region for everything**. This guide assumes `us-west-2` (Oregon), the 
 
 1. Sign in as your IAM admin user (not root) and set the Region to **US West (Oregon) us-west-2**.
 2. **Budget:** Billing and Cost Management, then Budgets. Check `aws-course-cost-budget` exists. For a team project create one more, `srca-intex-budget`, **monthly cost budget**, **$75**, emailing a monitored address. It only alerts; it does not stop spending. Everyone on the team is collectively responsible for the costs.
-3. **CloudShell check:** click the `>_` icon in the top bar. If it opens, you are fine. If it still says "account verification in progress", see "If CloudShell Still Does Not Work" at the end.
+3. **CloudShell check:** click the `>_` icon in the top bar. It opens (confirmed 2026-11-30). If it ever says "account verification in progress" again, see "If CloudShell Stops Working" at the end.
 4. Leave your old lab resources alone (the `cougarcalc-vpc`, roles, saved configurations). Do not reuse the lab VPC. If the lab Aurora cluster is still running, stop it to save money once the INTEX environment works.
 
 ## 2. Create the VPC (Preferred: From the CloudFormation Template)
@@ -149,7 +149,23 @@ The admin applies the schema once (section 9), and again whenever the schema fil
 
 ## 9. Apply the Schema and Create the App Role
 
-The database is private, so you reach it from a machine inside the VPC. You used VPC CloudShell in Lab 5; if CloudShell is not available, use a **Session Manager shell on a Beanstalk instance** (what you did in Lab 5 Part 2). That needs the environment from section 10 to exist first, so do section 10, then come back here.
+The database is private, so you reach it from a shell inside the VPC. **CloudShell now works on our account, so use a VPC CloudShell** (what you did in Lab 5 Part 2). It already has `psql`, and it needs no instance, so you can do this before or after the Beanstalk environment exists. The Session Manager route below is the fallback.
+
+**Preferred: VPC CloudShell**
+
+1. Open **CloudShell** (the `>_` icon). Click the **+** (Actions menu, **Create VPC environment**). Name `srca-db-admin-shell`. VPC **srca-vpc**. Subnet: one of the **private** subnets (`srca-subnet-private1`). Security group: **srca-db-admin-sg**. Create. (A VPC CloudShell in a private subnet has no internet access, which is fine: it only talks to the database.)
+2. **Get the files into the shell:** CloudShell has no internet here, so **Actions, Upload file**, and upload from your laptop's copy of the repo: `database/schema.sql` and each file in `db/migrations/` (one at a time, or zip them and run `unzip`). Check with `ls`.
+3. Test the network path: `psql --version`, then `nc -vz YOUR_DB_ENDPOINT 5432` (if `nc` is missing, skip to the next step; the `psql` login proves it).
+4. Get the **master** password: Secrets Manager, the `rds!db-...` secret, **Retrieve secret value**. Type it only at the `psql` prompt (`-W`), never in a command line or a screenshot.
+5. Apply the schema:
+
+```bash
+psql "host=YOUR_DB_ENDPOINT port=5432 dbname=srca user=srcaadmin sslmode=require" -W -f schema.sql
+```
+
+Then continue with the migrations and the app role below, using the same connection string. In the commands below, replace the `/var/app/current/...` paths with the file names you uploaded.
+
+**Fallback: Session Manager on a Beanstalk instance** (needs the environment from section 10 first)
 
 1. **EC2**, **Instances**, select the Beanstalk instance, **Connect**, **Session Manager**, **Connect**.
 2. Install the client once: `sudo dnf install -y postgresql16` (or `postgresql15`; any recent client works).
@@ -314,7 +330,9 @@ Biggest levers: Aurora instead of RDS adds about $30; a NAT gateway adds about $
 
 **Traffic path for the handoff:** visitor, DNS (CNAME or alias), Application Load Balancer (terminates HTTPS, redirects HTTP), healthy EC2 target in one of two Availability Zones, nginx, the Node app, then the private database (reachable only from `srca-app-sg`).
 
-## If CloudShell Still Does Not Work
+## If CloudShell Stops Working
+
+*As of 2026-11-30 CloudShell works on the team's account, so this section is a fallback only.*
 
 You only need it for the two `aws ec2 describe-*` commands in the final PDF. In order of preference:
 1. A teammate whose AWS account has a working CloudShell runs them against our VPC, if our resources live in that account. (CloudShell belongs to the account, so a teammate in a different account cannot see our VPC.)
