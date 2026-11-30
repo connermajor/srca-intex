@@ -9,7 +9,7 @@
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <span><%= cfg.title %></span></nav>
     <div class="row-head">
       <div><h1>Maintain <%= cfg.title %></h1><p class="lead"><%= cfg.blurb %></p></div>
-      <a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= cfg.singular %></a>
+      <% if (canWrite) { %><a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= cfg.singular %></a><% } %>
     </div>
     <form class="filter-bar" method="get" action="/admin/<%= cfg.key %>" role="search">
       <div class="field grow"><label for="q">Search <%= cfg.title.toLowerCase() %></label><input id="q" name="q" type="search" value="<%= q %>" maxlength="80"></div>
@@ -24,7 +24,7 @@
     <p class="result-count" role="status"><%= rows.length %> <%= rows.length === 1 ? 'record' : 'records' %><%= q ? ` matching "${q}"` : '' %></p>
 
     <% if (!rows.length) { %>
-      <div class="empty card"><h2>Nothing here yet</h2><p>Use the Add button to create the first <%= cfg.singular %>.</p></div>
+      <div class="empty card"><h2>Nothing here yet</h2><p><%= canWrite ? `Use the Add button to create the first ${cfg.singular}.` : 'Nothing has been added yet.' %></p></div>
     <% } else { %>
       <div class="table-wrap">
         <table class="data-table">
@@ -32,7 +32,7 @@
           <thead>
             <tr>
               <% cfg.listColumns.forEach((c) => { %><th scope="col"><%= c.label %></th><% }) %>
-              <th scope="col" class="actions-col">Actions</th>
+              <% if (canWrite) { %><th scope="col" class="actions-col">Actions</th><% } %>
             </tr>
           </thead>
           <tbody>
@@ -41,19 +41,19 @@
                 <% cfg.listColumns.forEach((c) => { %>
                   <td>
                     <% if (c.type === 'date') { %><%= fmtDate(row[c.name]) %>
-                    <% } else if (c.type === 'bool') { %><span class="chip <%= row[c.name] ? 'chip-ok' : '' %>"><%= row[c.name] ? 'Yes' : 'No' %></span>
+                    <% } else if (c.type === 'bool') { %><%= row[c.name] ? 'Yes' : 'No' %>
                     <% } else if (c.clip) { %><%= clip(row[c.name], c.clip) %>
                     <% } else { %><%= row[c.name] %><% } %>
                   </td>
                 <% }) %>
-                <td class="actions-col">
+                <% if (canWrite) { %><td class="actions-col">
                   <a class="btn btn-secondary btn-sm" href="/admin/<%= cfg.key %>/<%= row[cfg.pk] %>/edit"><%- icon('pencil', 14) %> Edit<span class="sr-only"> <%= row[cfg.labelField] %></span></a>
                   <%# Delete is a form POST (never a link), so a crawler or a stray click cannot remove data. %>
                   <form class="inline-form" method="post" action="/admin/<%= cfg.key %>/<%= row[cfg.pk] %>/delete" data-confirm="Delete the <%= cfg.singular %> &quot;<%= row[cfg.labelField] %>&quot;? This cannot be undone.">
                     <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
                     <button class="btn btn-danger btn-sm" type="submit"><%- icon('trash', 14) %> Delete<span class="sr-only"> <%= row[cfg.labelField] %></span></button>
                   </form>
-                </td>
+                </td><% } %>
               </tr>
             <% }) %>
           </tbody>
@@ -61,7 +61,7 @@
       </div>
     <% } %>
 
-    <p class="list-footer"><a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= cfg.singular %></a></p>
+    <% if (canWrite) { %><p class="list-footer"><a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= cfg.singular %></a></p><% } %>
   </div>
 </section>
 

@@ -82,7 +82,7 @@ test('anonymous visitors get no cookie, so logging out leaves none behind', asyn
 
 test('USERS: create hashes the password; duplicates, short passwords and self-delete are refused', async () => {
   const b = browser(ctx.base); await b.login();
-  const make = (extra) => ({ user_first_name: 'Ada', user_last_name: 'Lovelace', user_email: 'Ada@Example.com', user_password: 'longenough1', ...extra });
+  const make = (extra) => ({ user_first_name: 'Ada', user_last_name: 'Lovelace', user_email: 'Ada@Example.com', user_password: 'longenough1', user_role: 'editor', ...extra });
 
   let r = await b.submit('/admin/users/new', '/admin/users', make({ user_password: 'short' }));
   assert.equal(r.status, 422); assert.match(r.text, /at least 8 characters/);
@@ -99,12 +99,13 @@ test('USERS: create hashes the password; duplicates, short passwords and self-de
   // The new person can sign in on their own.
   const ada = browser(ctx.base);
   await ada.login('ada@example.com', 'longenough1');
-  assert.match((await ada.get('/')).text, /Maintain Users/);
+  const adaHome = (await ada.get('/')).text;
+  assert.match(adaHome, /Signed in as <strong>Ada Lovelace/); assert.doesNotMatch(adaHome, /Maintain Users/, 'an editor does not get the users button');
 
   // Editing with a blank password keeps the old one; the list never shows hashes.
   await b.submit(`/admin/users/${row.user_id}/edit`, `/admin/users/${row.user_id}`, make({ user_first_name: 'Augusta', user_password: '' }));
   const ada2 = browser(ctx.base); await ada2.login('ada@example.com', 'longenough1');
-  assert.match((await ada2.get('/')).text, /Maintain Users/, 'old password still works');
+  assert.match((await ada2.get('/')).text, /Signed in as/, 'old password still works');
   assert.doesNotMatch((await b.get('/admin/users')).text, /\$2[aby]\$/);
 
   // You cannot delete yourself.
@@ -148,6 +149,69 @@ test('searching with % and _ does not break, and unknown tables are 404', async 
   assert.equal((await b.get('/admin/users?q=100%25_')).status, 200);
   assert.equal((await b.get('/admin/secrets')).status, 404);
   assert.equal((await b.get('/admin/users/abc/edit')).status, 404);
+});
+
+// ---- roles --------------------------------------------------------------------------------------------------------
+const bcrypt = require('bcryptjs');
+async function makeUser(role, email) {
+  const hash = bcrypt.hashSync('Passw0rd-test', 4);
+  const { rows: [row] } = await ctx.pool.query(
+    "INSERT INTO users (user_email, user_password, user_first_name, user_last_name, user_role) VALUES ($1, $2, 'Test', $3, $4) RETURNING user_id", [email, hash, role, role]);
+  return { id: row.user_id, email, password: 'Passw0rd-test' };
+}
+
+test('ROLES: viewers and editors cannot open the users page or the audit log; admins can', async () => {
+  const viewer = await makeUser('viewer', 'viewer@example.com');
+  const editor = await makeUser('editor', 'editor@example.com');
+  for (const person of [viewer, editor]) {
+    const b = browser(ctx.base); await b.login(person.email, person.password);
+    assert.equal((await b.get('/admin')).status, 200, 'the dashboard opens');
+    assert.equal((await b.get('/admin/users')).status, 403, `${person.email} is refused the users page`);
+    assert.equal((await b.get('/admin/users/new')).status, 403);
+    assert.equal((await b.get('/admin/audit')).status, 403);
+    const before = await count('users');
+    assert.equal((await b.submit('/', '/admin/users', { user_first_name: 'X', user_last_name: 'Y', user_email: 'x@y.com', user_password: 'longenough1', user_role: 'admin' })).status, 403, 'cannot create users');
+    assert.equal(await count('users'), before);
+    assert.doesNotMatch((await b.get('/')).text, /Maintain Users|Audit Log/, 'the buttons are not in the page');
+  }
+  const admin = browser(ctx.base); await admin.login();
+  assert.equal((await admin.get('/admin/users')).status, 200);
+  assert.equal((await admin.get('/admin/audit')).status, 200);
+});
+
+test('ROLES: a role change takes effect immediately, even for someone already signed in', async () => {
+  const other = await makeUser('admin', 'second-admin@example.com');
+  const second = browser(ctx.base); await second.login(other.email, other.password);
+  assert.equal((await second.get('/admin/users')).status, 200);
+  const first = browser(ctx.base); await first.login();
+  const r = await first.submit(`/admin/users/${other.id}/edit`, `/admin/users/${other.id}`,
+    { user_first_name: 'Test', user_last_name: 'admin', user_email: other.email, user_password: '', user_role: 'viewer' });
+  assert.equal(r.status, 302);
+  assert.equal((await second.get('/admin/users')).status, 403, 'demoted: refused on the very next request');
+  // and being deleted ends the session
+  await first.submit('/admin/users', `/admin/users/${other.id}/delete`, {});
+  assert.equal((await second.get('/admin')).status, 302, 'deleted: sent to sign in');
+});
+
+test('ROLES: the last admin cannot be demoted or deleted', async () => {
+  await ctx.pool.query("DELETE FROM users WHERE user_email <> $1", [ADMIN.email]);
+  const b = browser(ctx.base); await b.login();
+  const me = (await ctx.pool.query('SELECT user_id FROM users WHERE user_email=$1', [ADMIN.email])).rows[0].user_id;
+  const r = await b.submit(`/admin/users/${me}/edit`, `/admin/users/${me}`,
+    { user_first_name: 'Site', user_last_name: 'Admin', user_email: ADMIN.email, user_password: '', user_role: 'viewer' });
+  assert.equal(r.status, 422); assert.match(r.text, /cannot remove the last admin/);
+  assert.equal((await ctx.pool.query('SELECT user_role FROM users WHERE user_id=$1', [me])).rows[0].user_role, 'admin');
+  // a second admin exists, then one of them can be demoted
+  const two = await makeUser('admin', 'two@example.com');
+  assert.equal((await b.submit(`/admin/users/${two.id}/edit`, `/admin/users/${two.id}`,
+    { user_first_name: 'Test', user_last_name: 'admin', user_email: two.email, user_password: '', user_role: 'editor' })).status, 302);
+});
+
+test('AUDIT: sign ins, user changes and failures are recorded with who did them', async () => {
+  const actions = (await ctx.pool.query('SELECT DISTINCT action FROM audit_log')).rows.map((r) => r.action);
+  for (const wanted of ['login', 'login_failed', 'users_created', 'users_updated', 'users_deleted', 'logout']) assert.ok(actions.includes(wanted), `${wanted} was logged (have: ${actions.join(', ')})`);
+  const page = (await (async () => { const b = browser(ctx.base); await b.login(); return b.get('/admin/audit'); })()).text;
+  assert.match(page, /users created/); assert.doesNotMatch(page, /\$2[aby]\$/, 'no password hashes in the log');
 });
 
 test('DATABASE_INIT=off: a role that cannot create tables can still start the app and create the first admin', async () => {

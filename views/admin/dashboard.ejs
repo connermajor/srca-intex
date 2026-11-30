@@ -19,10 +19,17 @@
           <p><%= t.blurb %></p>
           <div class="admin-tile-actions">
             <a class="btn btn-primary" href="/admin/<%= t.key %>">Maintain <%= t.title %></a>
-            <a class="btn btn-secondary" href="/admin/<%= t.key %>/new"><%- icon('plus', 16) %> Add</a>
+            <% if (t.canWrite) { %><a class="btn btn-secondary" href="/admin/<%= t.key %>/new"><%- icon('plus', 16) %> Add</a><% } %>
           </div>
         </article>
       <% }) %>
+      <% if (user.role === 'admin') { %>
+        <article class="card admin-tile">
+          <h2 class="card-title">Audit Log</h2>
+          <p>Who signed in, and who changed what. Read only.</p>
+          <div class="admin-tile-actions"><a class="btn btn-primary" href="/admin/audit">Open Audit Log</a></div>
+        </article>
+      <% } %>
     </div>
   </div>
 </section>

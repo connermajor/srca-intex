@@ -103,7 +103,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.use(verifyCsrf);                                                 // every POST must carry the form token
 
   app.use('/', publicRoutes(pool));
-  app.use('/', authRoutes(pool, limiter));
+  app.use('/', authRoutes(pool, limiter, env));
   app.use('/admin', adminRoutes(pool));
 
   // Anything that did not match above is a 404.
