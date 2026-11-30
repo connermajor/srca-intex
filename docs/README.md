@@ -2,6 +2,7 @@
 
 | Document | What it is |
 |---|---|
+| [LOCAL-DEV.md](LOCAL-DEV.md) | **Start here:** how to run the site on your own computer in about 10 minutes |
 | [PLAN.md](PLAN.md) | The team plan: dates, roles, status, next tasks, day-by-day |
 | [build-vs-buy.md](build-vs-buy.md) | Build, configure, or buy for the CRM, site management, and email, with a recommendation |
 | [threat-model.md](threat-model.md) | What we protect, who might attack, what we did, and what is still open |

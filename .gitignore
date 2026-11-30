@@ -7,4 +7,3 @@ dist/
 *.zip
 .DS_Store
 .vercel
-.env*
