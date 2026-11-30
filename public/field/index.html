@@ -1,0 +1,124 @@
+<!doctype html>
+<!-- public/field/index.html: the field app screen. A plain static page (no server rendering) so the
+     service worker can cache it and it opens with no signal. All behavior is in app.js. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SRCA Field Entry</title>
+  <meta name="theme-color" content="#1b3a5c">
+  <link rel="manifest" href="/field/manifest.webmanifest">
+  <link rel="icon" href="/field/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/field/field.css">
+</head>
+<body>
+  <header>
+    <h1>SRCA Field Entry</h1>
+    <p id="online-line" role="status"></p>
+  </header>
+
+  <main>
+    <form id="entry-form" novalidate>
+      <p id="form-error" class="error" role="alert"></p>
+
+      <div class="row">
+        <label for="target">Project or Business</label>
+        <select id="target" required></select>
+        <p id="lookup-help" class="hint"></p>
+      </div>
+
+      <div class="row">
+        <label for="pillar">Pillar</label>
+        <select id="pillar" required>
+          <option value="">Choose One</option>
+          <option value="education">Education</option>
+          <option value="basic_human_needs">Basic Human Needs</option>
+          <option value="job_creation">Job Creation</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label for="entry-type">Entry Type</label>
+        <select id="entry-type" required>
+          <option value="visit">Visit</option>
+          <option value="people_served">People Served</option>
+          <option value="business_metrics">Business Metrics</option>
+          <option value="story">Story</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label for="entry-date">Date</label>
+        <input id="entry-date" type="date" required>
+      </div>
+
+      <div class="row" id="row-people_served" hidden>
+        <label for="people_served">People Served</label>
+        <input id="people_served" type="number" inputmode="numeric" min="0" step="1">
+      </div>
+      <div class="row" id="row-employees" hidden>
+        <label for="employees">Employees</label>
+        <input id="employees" type="number" inputmode="numeric" min="0" step="1">
+      </div>
+      <div class="row" id="row-hours" hidden>
+        <label for="hours">Hours Worked This Month</label>
+        <input id="hours" type="number" inputmode="decimal" min="0" step="any">
+      </div>
+      <div class="row" id="row-monthly_revenue" hidden>
+        <label for="monthly_revenue">Monthly Revenue (SBD)</label>
+        <input id="monthly_revenue" type="number" inputmode="decimal" min="0" step="any">
+      </div>
+
+      <div class="row">
+        <p id="location-line" role="status"></p>
+        <button type="button" id="retry-location" class="secondary">Retry Location</button>
+      </div>
+
+      <div class="row">
+        <label for="photos">Photos</label>
+        <input id="photos" type="file" accept="image/*" multiple>
+        <p class="hint">Photos are shrunk on this phone before they are saved.</p>
+        <ul id="photo-list"></ul>
+      </div>
+
+      <fieldset id="consent-block" hidden>
+        <legend>Consent</legend>
+        <div class="row check">
+          <input id="consent" type="checkbox">
+          <label for="consent">Everyone shown or quoted has agreed to this being shared</label>
+        </div>
+        <div class="row">
+          <label for="consent-names">Who Gave Consent</label>
+          <input id="consent-names" type="text" maxlength="300" autocomplete="off">
+        </div>
+        <div class="row check">
+          <input id="has-child" type="checkbox">
+          <label for="has-child">A child is shown or quoted</label>
+        </div>
+        <div class="row check" id="guardian-row" hidden>
+          <input id="guardian" type="checkbox">
+          <label for="guardian">A parent or guardian has agreed</label>
+        </div>
+      </fieldset>
+
+      <div class="row">
+        <label for="note">Note</label>
+        <textarea id="note" rows="3" maxlength="1000"></textarea>
+      </div>
+
+      <button type="submit" class="primary">Save Entry</button>
+      <p id="form-ok" class="ok" role="status"></p>
+    </form>
+
+    <section aria-labelledby="queue-h">
+      <h2 id="queue-h">Saved Entries</h2>
+      <p id="queue-line" role="status"></p>
+      <p id="sync-line" role="status"></p>
+      <button type="button" id="send-now" class="secondary">Send Now</button>
+      <ul id="entry-list"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="/field/app.js"></script>
+</body>
+</html>

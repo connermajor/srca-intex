@@ -1,0 +1,13 @@
+{
+  "name": "SRCA Field Entry",
+  "short_name": "SRCA Field",
+  "description": "Record project visits, people served and business results, even with no signal.",
+  "start_url": "/field/",
+  "scope": "/field/",
+  "display": "standalone",
+  "background_color": "#f7f5ef",
+  "theme_color": "#1b3a5c",
+  "icons": [
+    { "src": "/field/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
