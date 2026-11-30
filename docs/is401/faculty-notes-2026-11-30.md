@@ -10,7 +10,7 @@ Notes taken in the faculty talk at kickoff, plus how we read them. Keep this sho
 - The islands are a major WWII site (Guadalcanal), with many sunken warships divers can visit.
 - People speak **Solomon Pijin** and understand some English. Our **primary audience is other NGOs and people in the group**, so the site should be in plain English. A **Pijin toggle** might be a nice extra.
 - **Infrastructure as code** (a CloudFormation template) for IS 404 earns **extra credit**.
-- Servers **in the Solomon Islands as well as in Utah** (Availability Zones).
+- The site has to **work well both in the Solomon Islands and in the US** (Conner's shorthand in his notes: "servers in the Solomon Islands and Utah"; the teacher was making a point about performance for both groups, not about where machines sit).
 - We **can use the IS 404 domain site**, and must **not use the default AWS domain name**.
 
 ## What It Means for Our Design
@@ -24,25 +24,24 @@ Notes taken in the faculty talk at kickoff, plus how we read them. Keep this sho
 | Plain English first | Donors and partners (mostly US and NGOs) read the public site | Write the public site in plain English, short sentences. Pijin toggle is a stretch goal (see below) |
 | Culture and geopolitics | We are judged on understanding the client's world | Short research notes for the pitch (see "Research To Do"). Respectful photos and wording; consent rules are already in the app |
 | Infrastructure as code | One extra point in IS 404 | Write a CloudFormation template for the foundations (VPC, subnets, route tables, internet gateway, security groups). The brief says the database and Beanstalk parts are not required. We should also test that it really creates the stack |
-| Servers in Solomon Islands and Utah | See the next section | Decide and write down the reasoning |
+| Works well in the Solomon Islands and the US | See the next section | Oregon plus two zones for the US; offline field app and small pages for the islands. Test and show both |
 | IS 404 domain site | Solves the domain question for the web address | Ask the TA whether we can also add email records (see the AWS guide, section 12) |
 | No default AWS URL | Already a requirement | Custom hostname plus HTTPS before submission |
 
-## Servers "In the Solomon Islands and in Utah"
+## Working Well in the Solomon Islands and the US
 
-Two facts first:
-- **AWS has no Solomon Islands region.** The closest AWS regions are in Australia (Sydney and Melbourne). Edge locations for content delivery are in places like Sydney and Auckland, not the Solomon Islands.
-- **An Availability Zone is a group of data centers inside one region**, not a country. Two Availability Zones give us resilience to a data center failure; they do not put servers in two countries.
+The teacher's point is that the site must serve both groups well. (This was Conner's shorthand for it in his notes; nobody asked for machines in two countries.) Two facts shape the answer:
+- **AWS has no Solomon Islands region.** The closest AWS regions are in Australia (Sydney and Melbourne).
+- **An Availability Zone is a group of data centers inside one region**, not a country. Two zones protect us from a data center failure, and the IS 404 brief asks for more than one.
 
-So we read the faculty comment as "make it work well for people in both places," and the brief's real requirement as "more than one Availability Zone." Our options:
+Our approach, and how to say it in the pitch:
 
-| Option | For | Against |
+| Group | What helps them | What we built |
 |---|---|---|
-| **A. Oregon (us-west-2), two Availability Zones** (the current plan) | Closest AWS region to Utah and most donors; matches our labs; cheapest | Higher delay from Honiara |
-| B. Sydney (ap-southeast-2) | Closer to the Solomon Islands | Farther from US donors, who are the main audience; unfamiliar region |
-| C. Option A plus a content delivery network (CloudFront) | Static files cached near Honiara (Sydney, Auckland edge) | More setup and cost; a CDN does not speed up logins or the database |
+| US donors, partners, NGOs, SRCA board (desktop and phone, good internet) | A server near them, plain English, fast pages | Oregon region (`us-west-2`), the closest AWS region to Utah, in two Availability Zones |
+| SRCA field staff in the Solomon Islands (cheap Android, slow or no data) | Needing the server as little as possible | The **offline field app**: installed on the phone, works with no signal, sends small compressed photos later. Pages used in-country stay under 1 MB and load in about 5 seconds on slow 3G (we test both) |
 
-**Why A is defensible:** the audience for the website is mostly US donors and partners. The staff in the Solomon Islands use the **field app, which is installed on the phone and works offline**, so server distance matters far less for them than for a normal website. The sync is small (entries plus compressed photos). We say this explicitly in the pitch and the handoff, and name option C as a future step. **Ask the TA or faculty in `#intex` what they meant** so that the answer is on record.
+Why Oregon is a sound choice: the people who need a fast server are mostly in the US, and the people in the Solomon Islands mostly talk to the phone, not the server. Options if more speed for the islands were ever needed: put a content delivery network (CloudFront, with edge locations in Sydney and Auckland) in front of the public pages, or move to Sydney. Neither is needed for this project, and each costs more.
 
 ## Pijin Toggle (Stretch)
 
