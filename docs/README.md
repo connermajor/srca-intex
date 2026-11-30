@@ -1,0 +1,15 @@
+# Documentation Index
+
+| Document | What it is |
+|---|---|
+| [PLAN.md](PLAN.md) | The team plan: dates, roles, status, next tasks, day-by-day |
+| [build-vs-buy.md](build-vs-buy.md) | Build, configure, or buy for the CRM, site management, and email, with a recommendation |
+| [threat-model.md](threat-model.md) | What we protect, who might attack, what we did, and what is still open |
+| [privacy-policy.md](privacy-policy.md) | Draft privacy policy for the public site, with the promises the code must keep |
+| [field-api.md](field-api.md) | The contract between the field app on the phone and the server |
+| [is401/faculty-notes-2026-11-30.md](is401/faculty-notes-2026-11-30.md) | Notes from the faculty talk and what they mean for our design |
+| [is404/aws-setup-guide.md](is404/aws-setup-guide.md) | Click-by-click AWS setup: network, database, secrets, Beanstalk, HTTPS, email, backups, cost |
+
+The `is402` and `is404` folders are where the course deliverables will be collected.
+
+Also at the top of the repository: `README.md` (how to run it), `CLAUDE.md` (rules for everyone's AI assistant), `AI-DISCLOSURE.md` (the running log behind Thursday's statement).
