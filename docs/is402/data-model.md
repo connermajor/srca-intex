@@ -2,6 +2,14 @@
 
 The tables come from the 3NF tab of the design sheet "SR&C DB Design" (Sheet1 = 1NF, then the 2NF and 3NF tabs). The SQL is in `database/schema.sql` (users, sessions) and `db/migrations/` (`001` roles, two-step sign-in and audit log; `002` everything else). Made-up sample rows for local testing are in `database/sample-data.sql`, which the app never runs.
 
+## Entity Relationship Diagram
+
+![SRCA entity relationship diagram](erd.png)
+
+PK = primary key, FK = foreign key, UK = unique. Lines use crow's-foot notation: a double bar means exactly one, a circle and bar means zero or one, and a circle and crow's foot means zero or many. Each line is labeled with its foreign key column. Also available as [erd.svg](erd.svg) (sharp at any size) and [erd.mmd](erd.mmd) (Mermaid text).
+
+The diagram is generated from the real database, so it always matches the SQL. After any schema change, rebuild it against a local database: `ERD_DATABASE_URL=postgres://... node docs/is402/build-erd.mjs`. The sign-in `session` table and the `audit_log` are left out because they are plumbing, not part of the data model.
+
 ## Sheet Table to SQL Table
 
 | 3NF sheet | SQL | Notes |
