@@ -1,0 +1,23 @@
+#!/bin/bash
+# A stand-in for the AWS command line tool, used ONLY by tests/deploy-network.test.js. It never talks to AWS.
+D="${FAKE_AWS_STATE:?FAKE_AWS_STATE must point at a test folder}"; echo "$*" >> $D/calls.log
+[ "$1" = "--version" ] && { echo "aws-cli/2.99.0 Python/3.13 Darwin/25 source/arm64"; exit 0; }
+case "$1 $2" in
+ "sts get-caller-identity")
+   [ -f $D/nologin ] && { echo "Unable to locate credentials. You can configure credentials by running aws configure." >&2; exit 255; }
+   echo '{"UserId":"AIDATEST","Account":"123456789012","Arn":"arn:aws:iam::123456789012:user/tester"}';;
+ "cloudformation validate-template")
+   [ -f $D/badtemplate ] && { echo "An error occurred (ValidationError) when calling the ValidateTemplate operation: Template format error: bad" >&2; exit 254; }
+   echo '{"Parameters":[]}';;
+ "cloudformation describe-stacks")
+   st=$(cat $D/status 2>/dev/null)
+   [ -z "$st" ] && { echo "An error occurred (ValidationError) when calling the DescribeStacks operation: Stack with id srca-network does not exist" >&2; exit 254; }
+   echo "{\"Stacks\":[{\"StackName\":\"srca-network\",\"StackStatus\":\"$st\",\"Outputs\":[{\"OutputKey\":\"VpcId\",\"OutputValue\":\"vpc-0abc123\"},{\"OutputKey\":\"PublicSubnetIds\",\"OutputValue\":\"subnet-1,subnet-2\"},{\"OutputKey\":\"DbSecurityGroupId\",\"OutputValue\":\"sg-0db\"}]}]}";;
+ "cloudformation deploy")
+   if [ -f $D/failnext ]; then echo "Waiting for changeset to be created.." ; echo "Failed to create/update the stack. Run describe-stack-events" >&2; echo ROLLBACK_COMPLETE > $D/status; exit 255; fi
+   echo "Waiting for changeset to be created.."; echo "Waiting for stack create/update to complete"; echo "Successfully created/updated stack - srca-network"; echo CREATE_COMPLETE > $D/status; exit 0;;
+ "cloudformation describe-stack-events") echo '[["PublicSubnet1","The CIDR 10.20.0.0/24 conflicts with another subnet"],["Vpc","Resource creation cancelled"]]';;
+ "cloudformation delete-stack") echo "deleting" >> $D/calls.log; exit 0;;
+ "cloudformation wait") rm -f $D/status; exit 0;;
+ *) echo "fake aws: unhandled $*" >&2; exit 2;;
+esac
