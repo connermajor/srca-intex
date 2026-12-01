@@ -1,0 +1,8 @@
+# Keep text files in LF endings on every computer (Windows would otherwise check them out with CRLF, which broke a test).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.pptx binary
+*.woff2 binary
+*.pem text eol=lf

@@ -18,3 +18,4 @@ Things the public site and the handoff need that we cannot invent. Each is somet
 | 12 | Whether the logo on the kickoff title slide is official | Brand | See `brand/BRAND.md` |
 | 13 | Whether staff would like Pijin labels in the field app | Field app | Faculty suggested a Pijin option; needs a fluent reviewer |
 | 14 | A real-world check of the numbers on the home page (are they current?) | Results | They come from the kickoff briefing, dated November 2026 |
+| 15 | **SRCA's own photos, with the consent records** (or a decision to use no photos), and their captions | Home hero, pillar cards, page headers (`src/lib/photos.js`) | Today's photos are free stock placeholders loaded from images.unsplash.com. That sends each visitor's address to a third party, our privacy policy lists no such provider, and two show identifiable people. Replace them, then remove the Unsplash entry from the security policy in `src/createApp.js` and the footer note |

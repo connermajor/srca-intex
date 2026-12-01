@@ -6,7 +6,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const template = fs.readFileSync(path.join(__dirname, '..', 'infra', 'srca-network.yaml'), 'utf8');
+// Windows checks files out with CRLF line endings; normalize so the patterns below work the same everywhere (they did not, for a teammate on Windows).
+const template = fs.readFileSync(path.join(__dirname, '..', 'infra', 'srca-network.yaml'), 'utf8').replace(/\r\n/g, '\n');
 
 /** Read a parameter's Default value from the template text. */
 const defaultOf = (name) => {

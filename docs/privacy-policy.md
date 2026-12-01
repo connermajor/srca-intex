@@ -28,3 +28,5 @@ The policy is only honest if the product keeps these promises. Check each before
 | 10 | "Where it is kept" matches the real region | AWS guide uses `us-west-2` (Oregon) | True today |
 | 11 | The newsletter has an unsubscribe link, and unsubscribing works | Email templates | To build |
 | 12 | Backups expire as stated | RDS backup retention set to 7 days | Designed |
+| 13 | **A second person reviews every field entry, and only reviewed entries are counted** (the home page and the Accountability page both say so) | The admin review queue and the query behind the public results | **To build. Until it exists these two pages describe the design, not the product** |
+| 14 | Photos shown on the site are SRCA's own with consent, or clearly labeled placeholders | Photos list in `src/lib/photos.js`; footer note | **Today: stock placeholders from Unsplash. Replace before the site is presented as SRCA's** |
