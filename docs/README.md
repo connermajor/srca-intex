@@ -7,6 +7,8 @@
 | [build-vs-buy.md](build-vs-buy.md) | Build, configure, or buy for the CRM, site management, and email, with a recommendation |
 | [threat-model.md](threat-model.md) | What we protect, who might attack, what we did, and what is still open |
 | [privacy-policy.md](privacy-policy.md) | Draft privacy policy for the public site, with the promises the code must keep |
+| [pitch/PITCH-OUTLINE.md](pitch/PITCH-OUTLINE.md) | The 20-minute Friday pitch: slide-by-slide outline, timing, speaker notes, demo scripts. The deck is `pitch/srca-intex-pitch-skeleton.pptx` |
+| [pitch/QA-PREP.md](pitch/QA-PREP.md) | The questions judges are likely to ask, with honest answers and what to re-check Thursday night |
 | [admin-guide.md](admin-guide.md) | **For SRCA staff:** signing in, two-step verification, adding people, roles, lost phones, the audit log |
 | [runbook.md](runbook.md) | **For the technical maintainer:** health checks, deploying, database changes, secrets, restores, email problems |
 | [inquiry-and-email.md](inquiry-and-email.md) | The inquiry form and email pieces, and exactly how the route and CRM must use them |
