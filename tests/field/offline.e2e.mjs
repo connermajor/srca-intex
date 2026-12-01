@@ -122,6 +122,24 @@ try {
     await cold.close();
   });
 
+  // ------------------------------------------------------------------------------------------------
+  // Part 3: a session that expired. The entry must stay safe on the phone and a working sign-in link must appear.
+  // ------------------------------------------------------------------------------------------------
+  await step('expired session: the entry stays queued and a Sign In link back to the field app appears', async () => {
+    const ctx3 = await browser.newContext(); const p3 = await ctx3.newPage();
+    await p3.goto(`${stub.base}/field/`);
+    await p3.waitForFunction(() => document.querySelectorAll('#target option').length > 1);
+    stub.state.signedOut = true;
+    await p3.selectOption('#target', 'project:1'); await p3.selectOption('#pillar', 'education'); await p3.selectOption('#entry-type', 'visit');
+    await p3.click('button[type=submit]');
+    await p3.waitForSelector('#signin-link:not([hidden])', { timeout: 8000 });
+    assert.equal(await p3.getAttribute('#signin-link', 'href'), '/login?next=/field/');
+    assert.match(await p3.locator('#sync-line').innerText(), /sign in again/i);
+    assert.match(await p3.locator('#queue-line').innerText(), /1 waiting/);
+    stub.state.signedOut = false;
+    await ctx3.close();
+  });
+
   console.log(`\n${results.length} field-app checks passed`);
 } catch (err) {
   console.error('\nFAILED:', err.message);
