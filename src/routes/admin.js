@@ -16,6 +16,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { TABLES, accessFor } = require('../lib/tables');
 const { audit } = require('../lib/audit');
+const { titleCase } = require('../lib/format');
 const { validateForm, blankValues } = require('../lib/validate');
 const { requireLogin } = require('../middleware');
 const { BCRYPT_ROUNDS } = require('../initDb');
@@ -108,7 +109,7 @@ function adminRoutes(pool) {
 
   // ---- CREATE: blank form, then save ----------------------------------------------------------------
   router.get('/:table/new', requireWrite, (req, res) => {
-    res.render('admin/form', { title: `Add a ${req.cfg.singular}`, cfg: req.cfg, mode: 'new', values: blankValues(req.cfg.fields), errors: {}, rowId: null });
+    res.render('admin/form', { title: `Add a ${titleCase(req.cfg.singular)}`, cfg: req.cfg, mode: 'new', values: blankValues(req.cfg.fields), errors: {}, rowId: null });
   });
 
   router.post('/:table', requireWrite, async (req, res) => {
@@ -137,7 +138,7 @@ function adminRoutes(pool) {
   router.get('/:table/:id/edit', requireWrite, async (req, res) => {
     const row = await findRow(req.cfg, req.rowId);
     if (!row) throw notFound();
-    res.render('admin/form', { title: `Edit ${req.cfg.singular}`, cfg: req.cfg, mode: 'edit', values: row, errors: {}, rowId: req.rowId });
+    res.render('admin/form', { title: `Edit ${titleCase(req.cfg.singular)}`, cfg: req.cfg, mode: 'edit', values: row, errors: {}, rowId: req.rowId });
   });
 
   router.post('/:table/:id', requireWrite, async (req, res) => {
@@ -229,7 +230,7 @@ function renderForm(res, cfg, mode, submitted, errors, rowId, status) {
     values[f.name] = f.type === 'checkbox' ? (submitted[f.name] === 'on' || submitted[f.name] === 'true')
       : f.type === 'password' ? '' : (typeof submitted[f.name] === 'string' ? submitted[f.name] : '');
   }
-  return res.status(status).render('admin/form', { title: mode === 'new' ? `Add a ${cfg.singular}` : `Edit ${cfg.singular}`, cfg, mode, values, errors, rowId });
+  return res.status(status).render('admin/form', { title: mode === 'new' ? `Add a ${titleCase(cfg.singular)}` : `Edit ${titleCase(cfg.singular)}`, cfg, mode, values, errors, rowId });
 }
 
 module.exports = { adminRoutes };

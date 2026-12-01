@@ -9,10 +9,10 @@
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <span><%= cfg.title %></span></nav>
     <div class="row-head">
       <div><h1>Maintain <%= cfg.title %></h1><p class="lead"><%= cfg.blurb %></p></div>
-      <% if (canWrite) { %><a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= cfg.singular %></a><% } %>
+      <% if (canWrite) { %><a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= titleCase(cfg.singular) %></a><% } %>
     </div>
     <form class="filter-bar" method="get" action="/admin/<%= cfg.key %>" role="search">
-      <div class="field grow"><label for="q">Search <%= cfg.title.toLowerCase() %></label><input id="q" name="q" type="search" value="<%= q %>" maxlength="80"></div>
+      <div class="field grow"><label for="q">Search <%= cfg.title %></label><input id="q" name="q" type="search" value="<%= q %>" maxlength="80"></div>
       <button class="btn btn-secondary" type="submit"><%- icon('search', 18) %> Search</button>
       <% if (q) { %><a class="btn btn-secondary" href="/admin/<%= cfg.key %>">Clear</a><% } %>
     </form>
@@ -24,7 +24,7 @@
     <p class="result-count" role="status"><%= rows.length %> <%= rows.length === 1 ? 'record' : 'records' %><%= q ? ` matching "${q}"` : '' %></p>
 
     <% if (!rows.length) { %>
-      <div class="empty card"><h2>Nothing here yet</h2><p><%= canWrite ? `Use the Add button to create the first ${cfg.singular}.` : 'Nothing has been added yet.' %></p></div>
+      <div class="empty card"><h2>Nothing Here Yet</h2><p><%= canWrite ? `Use the Add button to create the first ${cfg.singular}.` : 'Nothing has been added yet.' %></p></div>
     <% } else { %>
       <div class="table-wrap">
         <table class="data-table">
@@ -61,7 +61,7 @@
       </div>
     <% } %>
 
-    <% if (canWrite) { %><p class="list-footer"><a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= cfg.singular %></a></p><% } %>
+    <% if (canWrite) { %><p class="list-footer"><a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= titleCase(cfg.singular) %></a></p><% } %>
   </div>
 </section>
 

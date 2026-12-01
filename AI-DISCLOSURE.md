@@ -13,3 +13,4 @@ INTEX requires a statement of what we used AI for and what we did ourselves. Add
 | 2026-11-30 | Conner | Claude Code | Wrote the work log and the Trello sprint backlog (card text, points, checklists) | Chose the priorities, will re-estimate and assign cards with the team |
 | 2026-11-30 | Conner | Claude Code | Designed the logo and brand guide, built the public pages, and added automated accessibility checks | Chose the direction, will have SRCA review the logo and wording, reviewed every page in Chrome |
 | 2026-11-30 | Conner | Claude Code | Wrote the local setup guide, fixed a .gitignore rule that hid .env.example, and tested the guide from a fresh clone | Ran the steps ourselves; teammates will confirm it works on their machines |
+| 2026-11-30 | Conner | Claude Code | Wrote the admin guide and runbook, and applied the Title Case rule to headings and buttons | Chose what to include; a staff member with no developer help must test the guide before sign-off |
