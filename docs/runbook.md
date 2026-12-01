@@ -105,7 +105,7 @@ Backups run daily and are kept 7 days. To restore (also how the pre-launch resto
 
 ## Costs and Shutting Down
 
-The environment costs real money every hour it runs (about $54 to $89 a month; see the AWS guide, section 14). Watch the budget email. To stop the costs: terminate the Beanstalk environment, delete the databases (take a final snapshot if you want one), empty and delete the photo bucket, delete the secrets and the unused load balancer. SRCA owns the accounts: agree with the team before deleting anything the client will keep.
+The environment costs real money every hour it runs (about $54 to $89 a month; see the AWS guide, section 14). Watch the budget email. To stop the costs: terminate the Beanstalk environment, delete the databases (take a final snapshot if you want one), empty and delete the photo bucket, delete the secrets and the unused load balancer. The network itself costs nothing, but when you are completely done you can remove it with `.\infra\deploy-network.ps1 -Delete` (after the database and servers are gone). SRCA owns the accounts: agree with the team before deleting anything the client will keep.
 
 ## Before You Hand Over, Rehearse
 

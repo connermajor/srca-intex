@@ -7,3 +7,6 @@ dist/
 *.zip
 .DS_Store
 .vercel
+
+# IDs from a real AWS deploy (account specific); keep them out of git
+infra/network-outputs.json
