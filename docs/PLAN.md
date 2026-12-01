@@ -44,6 +44,7 @@ Everyone also writes their own lines in `AI-DISCLOSURE.md`, and everyone must be
 | Logo and brand (logo files, palette, fonts, photo guidance) | Built, in the open brand PR. **Open question: is the logo on the kickoff title slide official?** |
 | Public pages: Home, About, Our Work (3 pillars), Accountability, Privacy | Built, in the open brand PR. Automated accessibility check passes (WCAG 2.2 AA) on every page |
 | Inquiry form rules, spam checks, 5-business-day math, safe CSV export, email sender and templates (no database needed) | Built, in an open PR. The form page, route, and CRM screens wait on the schema (see `docs/inquiry-and-email.md`) |
+| Staff dashboard numbers and the external API call (exchange rate) | Built, in an open PR. Meets two IS 403 requirements |
 | Get Involved, Contact, Our Businesses, Impact Map, University Project Board | Not started (need the schema and content from SRCA, see `docs/content-needed.md`) |
 | Inquiry form and CRM, content editing, AI features, public results, impact map | Not started (need the schema) |
 
