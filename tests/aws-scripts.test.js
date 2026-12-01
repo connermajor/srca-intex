@@ -33,7 +33,7 @@ function sandbox() {
   const read = (n) => fs.readFileSync(stateFile(n), 'utf8');
   const calls = () => (has('calls.log') ? read('calls.log') : '');
   const resources = () => JSON.parse(fs.readFileSync(path.join(dir, 'infra', 'aws-resources.json'), 'utf8'));
-  return { run, has, read, calls, resources, state, write: (n, c = '') => fs.writeFileSync(stateFile(n), c) };
+  return { dir, run, has, read, calls, resources, state, write: (n, c = '') => fs.writeFileSync(stateFile(n), c) };
 }
 
 // ------------------------------------------------------------------------------------------------------------------ step 1: IAM
@@ -138,9 +138,79 @@ test('aws-30: -Delete needs the name typed, and keeps a final snapshot unless to
 });
 
 test('every infra script: stops with a plain message when not signed in, and never touches anything', { skip }, () => {
-  for (const script of ['aws-10-iam.ps1', 'aws-20-bucket-and-secrets.ps1', 'aws-30-database.ps1']) {
+  for (const script of ['aws-10-iam.ps1', 'aws-20-bucket-and-secrets.ps1', 'aws-30-database.ps1', 'aws-40-beanstalk.ps1']) {
     const s = sandbox(); s.write('nologin');
     const r = s.run(script, ['-Yes']); assert.equal(r.code, 1, script); assert.match(r.out, /did not accept your sign-in/);
     assert.doesNotMatch(s.calls(), /create-|put-|attach-/, script);
   }
+});
+
+// ------------------------------------------------------------------------------------------------------------------ step 4: web servers (Beanstalk)
+/** A sandbox where steps 0 to 3 are "done": the network exists, aws-resources.json is filled in, and a zip is ready to deploy. */
+function readyForStep4({ zip = true } = {}) {
+  const s = sandbox(); s.write('status', 'CREATE_COMPLETE\n');
+  const arn = (n) => `arn:aws:secretsmanager:us-west-2:${ACCOUNT}:secret:${n}-AbCdEf`;
+  fs.writeFileSync(path.join(s.dir, 'infra', 'aws-resources.json'), JSON.stringify({
+    photoBucket: `srca-photos-${ACCOUNT}-us-west-2`, ec2InstanceProfile: 'srca-eb-ec2-profile', ebServiceRole: 'aws-elasticbeanstalk-service-role',
+    dbAppSecretArn: arn('srca/database/app-role'), appSettingsSecretArn: arn('srca/app/settings'), dbEndpoint: 'srca-db.abc.us-west-2.rds.amazonaws.com' }));
+  fs.writeFileSync(path.join(s.dir, 'package.json'), JSON.stringify({ name: 'srca-intex', version: '1.2.3' }));
+  if (zip) { fs.mkdirSync(path.join(s.dir, 'dist')); fs.writeFileSync(path.join(s.dir, 'dist', 'srca-intex-1.2.3.zip'), 'not really a zip'); }
+  return s;
+}
+const opt = (options, ns, name) => (options.find((o) => o.Namespace === ns && o.OptionName === name) || {}).Value;
+
+test('aws-40: -CheckOnly changes nothing', { skip }, () => {
+  const s = readyForStep4(); const r = s.run('aws-40-beanstalk.ps1', ['-CheckOnly']);
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /Check only/); assert.doesNotMatch(s.calls(), /s3 cp|create-environment|create-application|authorize-security-group-ingress/);
+});
+
+test('aws-40: without a zip it stops and says to run npm run bundle', { skip }, () => {
+  const s = readyForStep4({ zip: false }); const r = s.run('aws-40-beanstalk.ps1', ['-Yes']);
+  assert.equal(r.code, 1); assert.match(r.out, /npm run bundle/); assert.doesNotMatch(s.calls(), /create-environment/);
+});
+
+test('aws-40: before the earlier steps are done it stops and names what is missing', { skip }, () => {
+  const s = sandbox(); s.write('status', 'CREATE_COMPLETE\n'); const r = s.run('aws-40-beanstalk.ps1', ['-Yes']);
+  assert.equal(r.code, 1); assert.match(r.out, /aws-resources\.json has no/); assert.doesNotMatch(s.calls(), /create-environment/);
+});
+
+test('aws-40: two servers in two zones, the database login from Secrets Manager (never as text), the load balancer allowed in, and no secret printed', { skip }, () => {
+  const s = readyForStep4(); const r = s.run('aws-40-beanstalk.ps1', ['-Yes']);
+  assert.equal(r.code, 0, r.out);
+  const options = JSON.parse(s.read('eb-options.json')); const create = s.read('eb-create.txt');
+  assert.match(create, /--solution-stack-name 64bit Amazon Linux 2023 v6\.6\.0 running Node\.js 22/, 'newest Node 22 on Amazon Linux 2023, not Node 20 or Amazon Linux 2');
+  assert.equal(opt(options, 'aws:elasticbeanstalk:environment', 'LoadBalancerType'), 'application');
+  assert.equal(opt(options, 'aws:autoscaling:asg', 'MinSize'), '2', 'at least two servers (multi-AZ)');
+  assert.equal(opt(options, 'aws:ec2:vpc', 'Subnets'), 'subnet-1,subnet-2', 'servers spread over both public subnets');
+  assert.equal(opt(options, 'aws:autoscaling:launchconfiguration', 'SecurityGroups'), 'sg-0app');
+  assert.equal(opt(options, 'aws:autoscaling:launchconfiguration', 'IamInstanceProfile'), 'srca-eb-ec2-profile');
+  assert.equal(opt(options, 'aws:autoscaling:launchconfiguration', 'DisableIMDSv1'), 'true');
+  assert.equal(opt(options, 'aws:elasticbeanstalk:environment:process:default', 'HealthCheckPath'), '/health/live');
+  const secretNs = 'aws:elasticbeanstalk:application:environmentsecrets';
+  assert.match(opt(options, secretNs, 'DATABASE_USER'), /^arn:aws:secretsmanager:.*:secret:srca\/database\/app-role-AbCdEf:username$/);
+  assert.match(opt(options, secretNs, 'DATABASE_PASSWORD'), /secret:srca\/database\/app-role-AbCdEf:password$/);
+  for (const k of ['SESSION_SECRET', 'MFA_ENCRYPTION_KEY', 'ADMIN_EMAIL', 'ADMIN_PASSWORD']) assert.match(opt(options, secretNs, k), new RegExp(`secret:srca/app/settings-AbCdEf:${k}$`));
+  const plainNs = 'aws:elasticbeanstalk:application:environment';
+  assert.equal(opt(options, plainNs, 'DATABASE_INIT'), 'off'); assert.equal(opt(options, plainNs, 'DATABASE_TLS_MODE'), 'verify-full'); assert.equal(opt(options, plainNs, 'MFA_REQUIRED'), 'true');
+  assert.equal(opt(options, plainNs, 'DATABASE_HOST'), 'srca-db.abc.us-west-2.rds.amazonaws.com');
+  for (const secretName of ['DATABASE_PASSWORD', 'SESSION_SECRET', 'MFA_ENCRYPTION_KEY', 'ADMIN_PASSWORD']) assert.equal(opt(options, plainNs, secretName), undefined, `${secretName} must not be a plain-text property`);
+  assert.match(s.read('ingress.txt'), /--group-id sg-0app --protocol tcp --port 80 --source-group sg-0lb/, 'only the load balancer may reach the servers, on port 80');
+  assert.match(s.read('s3cp.txt'), /s3:\/\/elasticbeanstalk-us-west-2-123456789012\/srca-intex\/.*srca-intex-1\.2\.3\.zip/);
+  assert.match(s.read('versions.txt'), /--version-label 1\.2\.3-\d{8}-\d{6}/);
+  assert.equal(s.resources().ebUrl, 'http://srca-intex-prod.us-west-2.elasticbeanstalk.com');
+  assert.match(r.out, /Health: Green/);
+});
+
+test('aws-40: running it again deploys the new zip instead of making a second environment, and an already-present rule is fine', { skip }, () => {
+  const s = readyForStep4(); s.run('aws-40-beanstalk.ps1', ['-Yes']); s.write('dupe');
+  const again = s.run('aws-40-beanstalk.ps1', ['-Yes']); assert.equal(again.code, 0, again.out);
+  assert.equal((s.calls().match(/elasticbeanstalk create-environment/g) || []).length, 1); assert.match(s.read('eb-update.txt'), /--version-label 1\.2\.3-/);
+  assert.match(again.out, /Already allowed/);
+});
+
+test('aws-40: -Delete needs the environment name typed, and leaves the database alone', { skip }, () => {
+  const s = readyForStep4(); s.run('aws-40-beanstalk.ps1', ['-Yes']);
+  assert.match(s.run('aws-40-beanstalk.ps1', ['-Delete'], 'nope\n').out, /Cancelled/); assert.doesNotMatch(s.calls(), /terminate-environment/);
+  const gone = s.run('aws-40-beanstalk.ps1', ['-Delete'], 'srca-intex-prod\n'); assert.equal(gone.code, 0, gone.out);
+  assert.match(s.calls(), /terminate-environment --environment-name srca-intex-prod/); assert.doesNotMatch(s.calls(), /delete-db-instance|delete-secret/);
 });
