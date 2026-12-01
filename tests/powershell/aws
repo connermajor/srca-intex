@@ -1,23 +1,53 @@
 #!/bin/bash
-# A stand-in for the AWS command line tool, used ONLY by tests/deploy-network.test.js. It never talks to AWS.
-D="${FAKE_AWS_STATE:?FAKE_AWS_STATE must point at a test folder}"; echo "$*" >> $D/calls.log
+# A stand-in for the AWS command line tool, used ONLY by the tests of infra/*.ps1. It never talks to AWS.
+# State lives in files under $FAKE_AWS_STATE so a test can inspect what the scripts did.
+D="${FAKE_AWS_STATE:?FAKE_AWS_STATE must point at a test folder}"; echo "$*" >> "$D/calls.log"
+arg() { local key="$1"; shift; while [ $# -gt 0 ]; do [ "$1" = "$key" ] && { echo "$2"; return; }; shift; done; }
+fileof() { local v="$1"; echo "${v#file://}"; }
+err() { echo "$1" >&2; exit "${2:-254}"; }
 [ "$1" = "--version" ] && { echo "aws-cli/2.99.0 Python/3.13 Darwin/25 source/arm64"; exit 0; }
 case "$1 $2" in
  "sts get-caller-identity")
-   [ -f $D/nologin ] && { echo "Unable to locate credentials. You can configure credentials by running aws configure." >&2; exit 255; }
+   [ -f "$D/nologin" ] && err "Unable to locate credentials. You can configure credentials by running aws configure." 255
    echo '{"UserId":"AIDATEST","Account":"123456789012","Arn":"arn:aws:iam::123456789012:user/tester"}';;
+ # ---- CloudFormation
  "cloudformation validate-template")
-   [ -f $D/badtemplate ] && { echo "An error occurred (ValidationError) when calling the ValidateTemplate operation: Template format error: bad" >&2; exit 254; }
+   [ -f "$D/badtemplate" ] && err "An error occurred (ValidationError) when calling the ValidateTemplate operation: Template format error: bad"
    echo '{"Parameters":[]}';;
  "cloudformation describe-stacks")
-   st=$(cat $D/status 2>/dev/null)
-   [ -z "$st" ] && { echo "An error occurred (ValidationError) when calling the DescribeStacks operation: Stack with id srca-network does not exist" >&2; exit 254; }
-   echo "{\"Stacks\":[{\"StackName\":\"srca-network\",\"StackStatus\":\"$st\",\"Outputs\":[{\"OutputKey\":\"VpcId\",\"OutputValue\":\"vpc-0abc123\"},{\"OutputKey\":\"PublicSubnetIds\",\"OutputValue\":\"subnet-1,subnet-2\"},{\"OutputKey\":\"DbSecurityGroupId\",\"OutputValue\":\"sg-0db\"}]}]}";;
+   st=$(cat "$D/status" 2>/dev/null)
+   [ -z "$st" ] && err "An error occurred (ValidationError) when calling the DescribeStacks operation: Stack with id srca-network does not exist"
+   echo "{\"Stacks\":[{\"StackName\":\"srca-network\",\"StackStatus\":\"$st\",\"Outputs\":[{\"OutputKey\":\"VpcId\",\"OutputValue\":\"vpc-0abc123\"},{\"OutputKey\":\"PublicSubnetIds\",\"OutputValue\":\"subnet-1,subnet-2\"},{\"OutputKey\":\"DbSecurityGroupId\",\"OutputValue\":\"sg-0db\"},{\"OutputKey\":\"DbSubnetGroupName\",\"OutputValue\":\"srca-db-subnet-group\"}]}]}";;
  "cloudformation deploy")
-   if [ -f $D/failnext ]; then echo "Waiting for changeset to be created.." ; echo "Failed to create/update the stack. Run describe-stack-events" >&2; echo ROLLBACK_COMPLETE > $D/status; exit 255; fi
-   echo "Waiting for changeset to be created.."; echo "Waiting for stack create/update to complete"; echo "Successfully created/updated stack - srca-network"; echo CREATE_COMPLETE > $D/status; exit 0;;
+   if [ -f "$D/failnext" ]; then echo "Waiting for changeset to be created.."; echo "Failed to create/update the stack. Run describe-stack-events" >&2; echo ROLLBACK_COMPLETE > "$D/status"; exit 255; fi
+   echo "Waiting for changeset to be created.."; echo "Waiting for stack create/update to complete"; echo "Successfully created/updated stack - srca-network"; echo CREATE_COMPLETE > "$D/status"; exit 0;;
  "cloudformation describe-stack-events") echo '[["PublicSubnet1","The CIDR 10.20.0.0/24 conflicts with another subnet"],["Vpc","Resource creation cancelled"]]';;
- "cloudformation delete-stack") echo "deleting" >> $D/calls.log; exit 0;;
- "cloudformation wait") rm -f $D/status; exit 0;;
+ "cloudformation delete-stack") echo "deleting" >> "$D/calls.log"; exit 0;;
+ "cloudformation wait") rm -f "$D/status"; exit 0;;
+ # ---- IAM
+ "iam get-role") n=$(arg --role-name "$@"); [ -f "$D/role-$n" ] && echo "{\"Role\":{\"RoleName\":\"$n\"}}" || err "An error occurred (NoSuchEntity) when calling the GetRole operation: Role not found";;
+ "iam create-role") n=$(arg --role-name "$@"); cp "$(fileof "$(arg --assume-role-policy-document "$@")")" "$D/trust-$n.json"; : > "$D/role-$n"; echo "{\"Role\":{\"RoleName\":\"$n\"}}";;
+ "iam attach-role-policy") echo "$(arg --role-name "$@") $(arg --policy-arn "$@")" >> "$D/attached.txt"; exit 0;;
+ "iam put-role-policy") n=$(arg --role-name "$@"); cp "$(fileof "$(arg --policy-document "$@")")" "$D/inline-$n.json"; exit 0;;
+ "iam get-instance-profile") n=$(arg --instance-profile-name "$@"); [ -f "$D/profile-$n" ] && echo "{\"InstanceProfile\":{}}" || err "An error occurred (NoSuchEntity) when calling the GetInstanceProfile operation: not found";;
+ "iam create-instance-profile") : > "$D/profile-$(arg --instance-profile-name "$@")"; echo '{"InstanceProfile":{}}';;
+ "iam add-role-to-instance-profile") exit 0;;
+ # ---- S3
+ "s3api head-bucket") [ -f "$D/bucket-$(arg --bucket "$@")" ] && exit 0 || err "An error occurred (404) when calling the HeadBucket operation: Not Found" 254;;
+ "s3api create-bucket") : > "$D/bucket-$(arg --bucket "$@")"; echo '{"Location":"/x"}';;
+ "s3api put-public-access-block") arg --public-access-block-configuration "$@" > "$D/pab.txt"; exit 0;;
+ "s3api put-bucket-encryption") cp "$(fileof "$(arg --server-side-encryption-configuration "$@")")" "$D/enc.json"; exit 0;;
+ "s3api put-bucket-tagging") exit 0;;
+ # ---- Secrets Manager
+ "secretsmanager describe-secret") n=$(arg --secret-id "$@"); f="$D/secret-$(echo "$n" | tr '/' '_').json"; [ -f "$f" ] && echo "{\"ARN\":\"arn:aws:secretsmanager:us-west-2:123456789012:secret:$n-AbCdEf\",\"Name\":\"$n\"}" || err "An error occurred (ResourceNotFoundException) when calling the DescribeSecret operation: Secrets Manager can't find the specified secret.";;
+ "secretsmanager create-secret") n=$(arg --name "$@"); cp "$(fileof "$(arg --secret-string "$@")")" "$D/secret-$(echo "$n" | tr '/' '_').json"; echo "{\"ARN\":\"arn:aws:secretsmanager:us-west-2:123456789012:secret:$n-AbCdEf\",\"Name\":\"$n\"}";;
+ # ---- RDS
+ "rds describe-db-engine-versions") echo "17.5";;
+ "rds describe-db-instances")
+   [ -f "$D/db" ] || err "An error occurred (DBInstanceNotFound) when calling the DescribeDBInstances operation: DBInstance srca-db not found."
+   echo "{\"DBInstances\":[{\"DBInstanceIdentifier\":\"srca-db\",\"DBInstanceStatus\":\"$(cat "$D/db")\",\"Engine\":\"postgres\",\"EngineVersion\":\"17.5\",\"DBInstanceClass\":\"db.t4g.micro\",\"AvailabilityZone\":\"us-west-2a\",\"PubliclyAccessible\":false,\"Endpoint\":{\"Address\":\"srca-db.abc.us-west-2.rds.amazonaws.com\"},\"MasterUserSecret\":{\"SecretArn\":\"arn:aws:secretsmanager:us-west-2:123456789012:secret:rds!db-xyz\"}}]}";;
+ "rds create-db-instance") echo "$*" > "$D/create-db.txt"; echo available > "$D/db"; echo '{"DBInstance":{}}';;
+ "rds wait") [ "$3" = "db-instance-deleted" ] && rm -f "$D/db"; exit 0;;
+ "rds delete-db-instance") echo "$*" > "$D/delete-db.txt"; exit 0;;
  *) echo "fake aws: unhandled $*" >&2; exit 2;;
 esac

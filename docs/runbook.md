@@ -43,6 +43,7 @@ The app runs as a database role that **cannot create or change tables** on purpo
 
 1. Open **CloudShell** and create a **VPC environment** in `srca-vpc`, a private subnet, security group `srca-db-admin-sg` (see the AWS guide, section 9).
 2. Upload the changed files (`database/schema.sql` and everything in `db/migrations/`) with **Actions, Upload file**.
+**Shortcut:** `npm run db:bundle` builds one file, `dist/srca-db-setup.sql`, with the base tables, every migration, and the website account's permissions; `infra/cloudshell-db-setup.sh` applies it from a VPC CloudShell and re-proves the account is restricted. It is safe to run again after adding a migration.
 3. Connect as the admin user and apply them in order. Every file is written to be safe to run twice:
    `psql "host=DB_ENDPOINT port=5432 dbname=srca user=srcaadmin sslmode=require" -W -f FILE.sql`
 4. If a new table was added, grant the app role access (the `GRANT` lines in the AWS guide, section 9).

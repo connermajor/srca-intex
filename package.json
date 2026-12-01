@@ -9,7 +9,8 @@
     "bundle": "node scripts/bundle.js",
     "dev": "node --env-file=.env server.js",
     "test:field": "node tests/field/offline.e2e.mjs",
-    "test:a11y": "node tests/a11y/public-pages.e2e.mjs"
+    "test:a11y": "node tests/a11y/public-pages.e2e.mjs",
+    "db:bundle": "node scripts/build-db-bundle.js"
   },
   "engines": {
     "node": "22.x"
