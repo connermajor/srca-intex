@@ -2,7 +2,7 @@
 
 The working plan for the team (Sharon, Carlos, Heber, Conner). It lives in the repo so everyone sees the same version. Update it when something changes; do not keep a private copy.
 
-*Last updated: Mon 2026-11-30, evening.*
+*Last updated: Mon 2026-11-30, late evening.*
 
 ## The Dates
 
@@ -41,12 +41,12 @@ Everyone also writes their own lines in `AI-DISCLOSURE.md`, and everyone must be
 | Admin login: roles, authenticator-app sign-in, recovery codes, audit log | Built and merged (PR #4). Please scan the QR code with a real phone once |
 | Build vs. buy, threat model, privacy policy | Drafts, merged (PR #5). Need a read-through by everyone |
 | Data model (IS 402) | Heber, in progress. **Everything below that stores data waits on this** |
-| Logo and brand (logo files, palette, fonts, photo guidance) | Built, in the open brand PR. **Open question: is the logo on the kickoff title slide official?** |
-| Public pages: Home, About, Our Work (3 pillars), Accountability, Privacy | Built, in the open brand PR. Automated accessibility check passes (WCAG 2.2 AA) on every page |
-| Pitch deck skeleton (15 slides, 20 minutes, speaker notes), outline, and judge Q&A prep | Drafted, in an open PR. Red [FILL] items wait on features and numbers that do not exist yet |
-| Admin guide and runbook (handoff documents) | First drafts for what exists today, in an open PR. Publishing, field-entry approval, and CRM export steps are added when those screens exist |
-| Inquiry form rules, spam checks, 5-business-day math, safe CSV export, email sender and templates (no database needed) | Built, in an open PR. The form page, route, and CRM screens wait on the schema (see `docs/inquiry-and-email.md`) |
-| Staff dashboard numbers and the external API call (exchange rate) | Built, in an open PR. Meets two IS 403 requirements |
+| Logo and brand (logo files, palette, fonts, photo guidance) | Built and merged. **Open question: is the logo on the kickoff title slide official?** |
+| Public pages: Home, About, Our Work (3 pillars), Accountability, Privacy | Built and merged. Automated accessibility check passes (WCAG 2.2 AA) on every page |
+| Pitch deck skeleton (15 slides, 20 minutes, speaker notes), outline, and judge Q&A prep | Drafted and merged. Red [FILL] items wait on features and numbers that do not exist yet |
+| Admin guide and runbook (handoff documents) | First drafts for what exists today, merged. Publishing, field-entry approval, and CRM export steps are added when those screens exist |
+| Inquiry form rules, spam checks, 5-business-day math, safe CSV export, email sender and templates (no database needed) | Built and merged. The form page, route, and CRM screens wait on the schema (see `docs/inquiry-and-email.md`) |
+| Staff dashboard numbers and the external API call (exchange rate) | Built and merged. Meets two IS 403 requirements |
 | Get Involved, Contact, Our Businesses, Impact Map, University Project Board | Not started (need the schema and content from SRCA, see `docs/content-needed.md`) |
 | Inquiry form and CRM, content editing, AI features, public results, impact map | Not started (need the schema) |
 
