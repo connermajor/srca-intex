@@ -43,6 +43,7 @@ Everyone also writes their own lines in `AI-DISCLOSURE.md`, and everyone must be
 | Data model (IS 402) | Heber, in progress. **Everything below that stores data waits on this** |
 | Logo and brand (logo files, palette, fonts, photo guidance) | Built, in the open brand PR. **Open question: is the logo on the kickoff title slide official?** |
 | Public pages: Home, About, Our Work (3 pillars), Accountability, Privacy | Built, in the open brand PR. Automated accessibility check passes (WCAG 2.2 AA) on every page |
+| Pitch deck skeleton (15 slides, 20 minutes, speaker notes), outline, and judge Q&A prep | Drafted, in an open PR. Red [FILL] items wait on features and numbers that do not exist yet |
 | Get Involved, Contact, Our Businesses, Impact Map, University Project Board | Not started (need the schema and content from SRCA, see `docs/content-needed.md`) |
 | Inquiry form and CRM, content editing, AI features, public results, impact map | Not started (need the schema) |
 

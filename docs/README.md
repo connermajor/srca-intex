@@ -7,6 +7,8 @@
 | [build-vs-buy.md](build-vs-buy.md) | Build, configure, or buy for the CRM, site management, and email, with a recommendation |
 | [threat-model.md](threat-model.md) | What we protect, who might attack, what we did, and what is still open |
 | [privacy-policy.md](privacy-policy.md) | Draft privacy policy for the public site, with the promises the code must keep |
+| [pitch/PITCH-OUTLINE.md](pitch/PITCH-OUTLINE.md) | The 20-minute Friday pitch: slide-by-slide outline, timing, speaker notes, demo scripts. The deck is `pitch/srca-intex-pitch-skeleton.pptx` |
+| [pitch/QA-PREP.md](pitch/QA-PREP.md) | The questions judges are likely to ask, with honest answers and what to re-check Thursday night |
 | [content-needed.md](content-needed.md) | What we still need from SRCA (names, partners, reports, locations, consent) |
 | [../brand/BRAND.md](../brand/BRAND.md) | The brand guide: logo files and use, colors with contrast ratios, type, photo guidance |
 | [field-api.md](field-api.md) | The contract between the field app on the phone and the server |
