@@ -16,6 +16,8 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { TABLES, accessFor } = require('../lib/tables');
 const { audit } = require('../lib/audit');
+const { getDashboardMetrics } = require('../lib/metrics');
+const { getUsdToSbd } = require('../lib/fx');
 const { validateForm, blankValues } = require('../lib/validate');
 const { requireLogin } = require('../middleware');
 const { BCRYPT_ROUNDS } = require('../initDb');
@@ -24,7 +26,9 @@ const notFound = () => Object.assign(new Error('That page could not be found.'),
 const forbidden = () => Object.assign(new Error('Your role does not allow that. Ask an admin if you need it.'), { status: 403 });
 const UNIQUE_VIOLATION = '23505';   // the PostgreSQL error code for "this value must be unique"
 
-function adminRoutes(pool) {
+/** @param {{ getUsdToSbd?: () => Promise<object|null> }} [deps]  the exchange-rate lookup can be swapped for a fake in tests, so tests never touch the internet */
+function adminRoutes(pool, deps = {}) {
+  const lookupRate = deps.getUsdToSbd || getUsdToSbd;
   const router = express.Router();
   router.use(requireLogin);                         // nothing below works unless someone is signed in
 
@@ -83,7 +87,9 @@ function adminRoutes(pool) {
       counts[cfg.key] = n;
       tables.push({ ...cfg, canWrite: access.write.includes(req.session.user.role) });
     }
-    res.render('admin/dashboard', { title: 'Admin', tables, counts });
+    // The two extras never stop the page: the exchange rate has its own timeout and cache, and a failure just hides that tile.
+    const [metrics, fx] = await Promise.all([getDashboardMetrics(pool, req.session.user), lookupRate().catch(() => null)]);
+    res.render('admin/dashboard', { title: 'Admin', tables, counts, metrics, fx });
   });
 
   // ---- the audit log (admins only, read only) ---------------------------------------------------------------
