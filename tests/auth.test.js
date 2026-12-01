@@ -96,6 +96,17 @@ test('a recovery code signs you in once and then stops working', async () => {
   assert.equal(r.location, '/admin', 'a different one works');
 });
 
+test('the second step also returns you to the page you were headed to (a recovery code works too)', async () => {
+  const b = browser(ctx.base);
+  const r = await b.submit('/login?next=%2Ffield%2F', '/login', { user_email: ADMIN.email, user_password: ADMIN.password });
+  assert.equal(r.location, '/login/mfa');
+  const done = await b.submit('/login/mfa', '/login/mfa', { code: recovery[2] });
+  assert.equal(done.location, '/field/');
+  const hostile = browser(ctx.base);
+  await hostile.submit('/login?next=%2F%2Fevil.example', '/login', { user_email: ADMIN.email, user_password: ADMIN.password });
+  assert.equal((await hostile.submit('/login/mfa', '/login/mfa', { code: recovery[3] })).location, '/admin', 'a hostile next is ignored: you land on the default page');
+});
+
 test('too many wrong codes locks the second step for that person', async () => {
   const b = browser(ctx.base); await b.login();
   for (let i = 0; i < 10; i += 1) await b.submit('/login/mfa', '/login/mfa', { code: '000000' });
@@ -125,4 +136,13 @@ test('an admin can reset someone\'s two-step verification, and they set it up ag
 test('the audit log recorded the two-step events', async () => {
   const actions = (await ctx.pool.query('SELECT DISTINCT action FROM audit_log')).rows.map((r) => r.action);
   for (const wanted of ['mfa_enrolled', 'mfa_reset', 'login']) assert.ok(actions.includes(wanted), wanted);
+});
+
+test('after setting up two-step verification, "Continue" goes back to where you were headed', async () => {
+  const b = browser(ctx.base);
+  const r = await b.submit('/login?next=%2Ffield%2F', '/login', { user_email: ADMIN.email, user_password: ADMIN.password });
+  assert.equal(r.location, '/account/mfa/setup');
+  const s = secretFrom((await b.get('/account/mfa/setup')).text);
+  const done = await b.submit('/account/mfa/setup', '/account/mfa/setup', { code: totp.totp(s) });
+  assert.match(done.text, /href="\/field\/">I Saved Them, Continue/);
 });

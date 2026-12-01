@@ -239,6 +239,20 @@ test('DATABASE_INIT=off: a role that cannot create tables can still start the ap
   }
 });
 
+// ---- where to go after signing in ----------------------------------------------------------------------------------------
+test('LOGIN: a safe ?next= page is where you land after signing in; hostile ones are ignored', async () => {
+  const u = await makeUser('viewer', 'next@example.com');
+  for (const [next, expected] of [['/field/', '/field/'], ['/admin', '/admin'], ['//evil.example', '/'], ['https://evil.example/x', '/'], ['/a/../b', '/'], ['javascript:alert(1)', '/'], ['/ok?x=1', '/']]) {
+    const b = browser(ctx.base);
+    const r = await b.submit(`/login?next=${encodeURIComponent(next)}`, '/login', { user_email: u.email, user_password: u.password });
+    assert.equal(r.status, 302); assert.equal(r.location, expected, `next=${next}`);
+  }
+  // already signed in: visiting the sign-in page with a safe next just goes there
+  const b = browser(ctx.base); await b.login(u.email, u.password);
+  assert.equal((await b.get('/login?next=%2Ffield%2F')).location, '/field/');
+  assert.equal((await b.get('/login?next=%2F%2Fevil.example')).location, '/', 'an unsafe one is ignored even when signed in');
+});
+
 // ---- dashboard metrics -----------------------------------------------------------------------------------------------
 test('DASHBOARD: everyone sees their last sign-in and the exchange rate; only admins see account-security numbers', async () => {
   const viewer = await makeUser('viewer', 'dash-viewer@example.com');
