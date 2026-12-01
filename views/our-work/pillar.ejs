@@ -7,6 +7,7 @@
     <p class="lead"><%= pillar.lead %></p>
   </div>
 </section>
+<%- include('../partials/page-photo', { key: pillar.slug }) %>
 <section class="section tight">
   <div class="container">
     <% if (stats.length) { %><%- include('../partials/stats', { stats, results }) %><% } %>

@@ -1,0 +1,15 @@
+<%# views/partials/pillar-card.ejs: one pillar as a card with a photo on top. Used on Home and Our Work.
+   Variables: p (a pillar from src/lib/content.js), headingTag ('h2' or 'h3', so each page keeps a correct heading order).
+   The photo is decoration here (the heading says what the card is), so its alt text is empty. %>
+<% const media = photo(p.slug); const H = headingTag === 'h2' ? 'h2' : 'h3'; %>
+<article class="card pillar-card">
+  <% if (media) { %>
+    <div class="card-media"><img src="<%= media.src %>" srcset="<%= media.srcset %>" sizes="(max-width: 640px) 100vw, 400px" alt="" width="800" height="600" loading="lazy"></div>
+  <% } %>
+  <div class="card-body">
+    <span class="pillar-mark"><%- icon(p.icon, 22) %></span>
+    <<%= H %> class="card-title"><a href="/our-work/<%= p.slug %>"><%= p.title %></a></<%= H %>>
+    <p><%= p.summary %></p>
+    <a class="text-link" href="/our-work/<%= p.slug %>">Read more<span class="sr-only"> about <%= p.title %></span> <%- icon('arrow', 16) %></a>
+  </div>
+</article>

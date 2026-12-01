@@ -48,17 +48,20 @@ Local SRCA crews do the building, so this work also creates jobs.`,
     slug: 'jobs',
     title: 'Job Creation',
     icon: 'users',
-    summary: 'A first job, then a business: building skills and income step by step.',
-    lead: 'About 9,000 young Solomon Islanders enter the job market each year, but only about 2,100 formal jobs are created (World Bank, June 2026). We start with a job.',
+    summary: 'Steady jobs for local people, and SRCA-owned businesses that help fund the work.',
+    lead: 'About 9,000 young Solomon Islanders enter the job market each year, but only about 2,100 formal jobs are created (World Bank, June 2026). SRCA creates jobs directly.',
     statKeys: ['local_team', 'microloans'],
-    body: `## What We Learned
-We have made more than 600 microloans to members who had taken the Church's Starting and Growing a Business class. Most of the businesses did not succeed. Most borrowers had never held a job, and business money often went to family needs.
+    body: `## Jobs We Create
+SRCA hires and trains community members. Local crews build our water and sanitation stations and repair homes, so every project also creates work.
 
-## Our Model: A Job First, Then a Business
-SRCA starts small businesses and hires community members. People learn to hold a job, with the skills and steady income that come with it, before they run a business of their own.
+## Why a Job Comes First
+A steady job builds skills, work habits and a reliable income. It helps a family plan ahead, and it prepares people to run a business of their own later.
 
-## What Is Next
-We plan two six-month pilots of businesses that SRCA owns:
+## Support for Small Businesses
+We also provide microloans to members who have completed the Church's Starting and Growing a Business class.
+
+## Businesses That Fund the Work
+We are starting two six-month pilots of businesses that SRCA owns. They hire local people, and their income helps SRCA sustain its programs over time:
 - A café and shave ice shop, led by the SRCA women's team.
 - Farming and gardens, raising chickens, pigs and crops to sell in local markets.`,
   },

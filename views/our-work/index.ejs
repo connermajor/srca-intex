@@ -11,12 +11,7 @@
   <div class="container">
     <div class="card-grid">
       <% pillars.forEach((p) => { %>
-        <article class="card pillar-card">
-          <span class="pillar-mark"><%- icon(p.icon, 24) %></span>
-          <h2 class="card-title"><a href="/our-work/<%= p.slug %>"><%= p.title %></a></h2>
-          <p><%= p.summary %></p>
-          <a class="text-link" href="/our-work/<%= p.slug %>">Read more<span class="sr-only"> about <%= p.title %></span> <%- icon('arrow', 16) %></a>
-        </article>
+        <%- include('../partials/pillar-card', { p, headingTag: 'h2' }) %>
       <% }) %>
     </div>
   </div>
