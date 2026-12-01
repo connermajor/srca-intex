@@ -30,8 +30,11 @@ function buildBundle() {
   parts.push(
     '\\echo === 3. the website database account (srca_app_role) and what it may do',
     "DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'srca_app_role') THEN CREATE ROLE srca_app_role LOGIN; END IF; END $$;",
-    '-- The password comes from the psql variable app_password (never written in this file). NOSUPERUSER etc. are stated on purpose.',
-    "ALTER ROLE srca_app_role WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD :'app_password';",
+    '-- The password comes from the psql variable app_password (never written in this file).',
+    '-- We do NOT write NOSUPERUSER / NOREPLICATION here: on Amazon RDS the admin is not a true superuser and Postgres refuses any',
+    '-- ALTER ROLE that names those attributes, even to turn them off. A new role is created without them, and the check below proves it.',
+    "ALTER ROLE srca_app_role WITH LOGIN PASSWORD :'app_password';",
+    "DO $$ BEGIN IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'srca_app_role' AND (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls)) THEN RAISE EXCEPTION 'srca_app_role has extra powers (superuser, create database, create role, replication or bypass-RLS). Remove them or drop the role, then run this again.'; END IF; END $$;",
     "DO $$ BEGIN EXECUTE format('GRANT CONNECT ON DATABASE %I TO srca_app_role', current_database()); END $$;",
     'REVOKE CREATE ON SCHEMA public FROM srca_app_role;',
     'GRANT USAGE ON SCHEMA public TO srca_app_role;',
