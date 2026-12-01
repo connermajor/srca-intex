@@ -18,14 +18,16 @@ Use **one Region for everything**. This guide assumes `us-west-2` (Oregon), the 
 
 Everything below can be done by clicking in the console (the numbered sections after this one), but each step has a PowerShell script that does the same thing, shows you **which AWS account and Region** it will use, asks before changing anything, and **never prints a secret**. Run each with `-CheckOnly` first to see what it would do. Every script is safe to run twice, and the ones that create things also have a way to remove them.
 
-| # | Run this (in PowerShell, from the repository folder) | What it makes | Cost | Takes |
+| # | Run this (from the repository folder) | What it makes | Cost | Takes |
 |---|---|---|---|---|
 | 0 | `.\infra\deploy-network.ps1` | The network (VPC, subnets, security groups) from the CloudFormation template. **Screenshot the stack's Events tab for the extra credit** | none | 2 min |
 | 1 | `.\infra\aws-10-iam.ps1` | The permission roles for the web servers and Beanstalk | none | 1 min |
 | 2 | `.\infra\aws-20-bucket-and-secrets.ps1` | The private photo bucket, and the secrets. **You type the first admin's email and a password (hidden)**; every other secret is generated and never shown | about $1/month | 1 min |
 | 3 | `.\infra\aws-30-database.ps1` | The PostgreSQL database (private, encrypted, daily backups) | **about $14 to $18/month starts here** | about 10 min |
 | 4 | see below | The tables and the website's restricted database account | none | 5 min |
-| 5 | `.\infra\aws-40-beanstalk.ps1` *(coming next)* | The web servers and load balancer | **about $36 to $56/month starts here** | about 10 min |
+| 5 | `npm run bundle`, then `.\infra\aws-40-beanstalk.ps1` | The web servers (two, in two zones) and the load balancer, with the database login and the site's keys fetched from Secrets Manager. HTTP only until DNS and HTTPS are set up | **about $35 to $45/month starts here** | about 10 min |
+
+**On a Mac,** install PowerShell 7 and the AWS CLI into your home folder (no admin rights needed), and write each command as `pwsh ./infra/aws-10-iam.ps1` (forward slashes, `pwsh` in front). On Windows, `.\infra\aws-10-iam.ps1` as written. Sign the AWS CLI in with `aws configure` (an IAM user's access key; delete that key when the project ends) or `aws configure sso`.
 
 **Step 4, the tables.** The database is private, so this runs from a shell inside the network. A shell inside the network has **no internet access and cannot call AWS**, so you copy three values from the console in your browser (the same way you did in Lab 5):
 1. On your computer: `npm run db:bundle`. This makes one file, `dist/srca-db-setup.sql` (tables, migrations, and the website's account, with no password in it).

@@ -1,0 +1,198 @@
+<#
+.SYNOPSIS
+  Step 4 of the AWS build: the web servers (Elastic Beanstalk) behind a load balancer. It STARTS COSTING MONEY: about $35 to $45 a month.
+
+.DESCRIPTION
+  Uploads the website (dist/srca-intex-<version>.zip, made by `npm run bundle`) and starts it as an Elastic Beanstalk environment:
+    * Node.js 22 on Amazon Linux 2023, TWO servers kept in two different zones (multi-AZ), behind an Application Load Balancer
+    * the servers use the roles from step 1 and the security group from step 0; the database accepts connections only from that group
+    * the database login and the site's keys are NOT written here: they are environment properties that point at Secrets Manager
+      (srca/database/app-role and srca/app/settings), and Beanstalk fetches the values itself when a server starts
+    * health check at /health/live, "enhanced" health reporting, servers must use the newer metadata service (IMDSv2)
+  The load balancer needs permission to reach the servers. The servers' security group starts with no inbound rules, so after the environment
+  exists this script adds ONE rule: port 80 from the load balancer's own security group, and nothing else.
+  It does NOT set up HTTPS or your own domain yet (that needs the domain decision). Until then the site is reachable over plain http on
+  Beanstalk's default address: fine for testing, not for the final handoff.
+
+.PARAMETER CheckOnly   Look and say what would happen; change nothing.
+.PARAMETER Delete      Shut the environment down (stops the servers and the load balancer). Asks you to type the environment name.
+.PARAMETER BundlePath  The zip to deploy. Default: the newest dist/srca-intex-*.zip.
+.PARAMETER Yes         Skip the "are you sure" question for creating.
+.EXAMPLE
+  npm run bundle
+  pwsh ./infra/aws-40-beanstalk.ps1 -CheckOnly
+  pwsh ./infra/aws-40-beanstalk.ps1
+#>
+[CmdletBinding()]
+param([string]$Region = 'us-west-2', [string]$AwsProfile, [string]$AppName = 'srca-intex', [string]$EnvName = 'srca-intex-prod',
+      [string]$InstanceType = 't3.micro', [string]$BundlePath, [int]$PollSeconds = 20, [int]$MaxWaitMinutes = 30,
+      [switch]$CheckOnly, [switch]$Delete, [switch]$Yes)
+Set-StrictMode -Version 2.0
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'lib/common.ps1')
+Initialize-Aws -Region $Region -AwsProfile $AwsProfile
+
+Say 'SRCA AWS setup, step 4: the web servers' 'White'
+$identity = Test-AwsReady
+
+Step "Looking for an environment named '$EnvName'"
+$envQuery = Invoke-AwsOrFail 'Looking for the environment' @('elasticbeanstalk', 'describe-environments', '--application-name', $AppName, '--environment-names', $EnvName, '--no-include-deleted', '--output', 'json')
+$existingEnv = @(($envQuery.Text | ConvertFrom-Json).Environments) | Where-Object { $_.Status -ne 'Terminated' } | Select-Object -First 1
+if ($existingEnv) { Say "Found it. Status: $($existingEnv.Status), health: $($existingEnv.Health)" 'Yellow' } else { Say 'None yet.' 'Green' }
+
+# Waits until the environment reaches the wanted status. Our own loop: the built-in waiter gives up after about 7 minutes, too short for a first start.
+function Wait-Environment([string]$Wanted) {
+  $deadline = (Get-Date).AddMinutes($MaxWaitMinutes)
+  while ($true) {
+    $r = Invoke-AwsOrFail 'Checking the environment' @('elasticbeanstalk', 'describe-environments', '--application-name', $AppName, '--environment-names', $EnvName, '--include-deleted', '--output', 'json')
+    $e = @(($r.Text | ConvertFrom-Json).Environments) | Sort-Object { $_.DateCreated } | Select-Object -Last 1
+    if ($e -and $e.Status -eq $Wanted) { return $e }
+    if ($e -and $Wanted -eq 'Ready' -and $e.Status -eq 'Terminated') { Fail 'The environment was shut down while starting. Open Elastic Beanstalk > Environments > Events in the console to see why, then run this again.' }
+    if ((Get-Date) -gt $deadline) { Fail "Still not '$Wanted' after $MaxWaitMinutes minutes. Look at Elastic Beanstalk > Environments > Events in the console." }
+    if ($e) { Say ("  ...status: $($e.Status), health: $($e.Health)") }
+    if ($PollSeconds -gt 0) { Start-Sleep -Seconds $PollSeconds }
+  }
+}
+
+# ---- deleting --------------------------------------------------------------------------------------------------------------------------------
+if ($Delete) {
+  if (-not $existingEnv) { Say "There is no environment named '$EnvName' to delete." 'Yellow'; exit 0 }
+  Say ''; Say "You are about to SHUT DOWN the website environment '$EnvName' in account $($identity.Account), Region $Region." 'Red'
+  Say 'The servers and the load balancer are removed (the cost stops). The database, the secrets and the photo bucket are NOT touched.' 'Yellow'
+  if ($CheckOnly) { Step 'Check only: nothing was changed'; exit 0 }
+  if (-not (Confirm-Typed "Type the environment name ($EnvName) to confirm, or anything else to cancel" $EnvName)) { Say 'Cancelled. Nothing was changed.'; exit 0 }
+  [void](Invoke-AwsOrFail 'Shutting the environment down' @('elasticbeanstalk', 'terminate-environment', '--environment-name', $EnvName))
+  Say 'Shutting down (about 5 minutes)...'
+  [void](Wait-Environment 'Terminated')
+  Say 'Done.' 'Green'; exit 0
+}
+
+# ---- what we need from the earlier steps -------------------------------------------------------------------------------------------------------
+Step 'Reading what the earlier steps made'
+$res = Read-Resources
+foreach ($k in @('photoBucket', 'ec2InstanceProfile', 'ebServiceRole', 'dbAppSecretArn', 'appSettingsSecretArn', 'dbEndpoint')) {
+  if (-not $res.PSObject.Properties[$k] -or -not $res.$k) { Fail "infra/aws-resources.json has no '$k'. The earlier steps (aws-10, aws-20, aws-30) must finish first on this computer." }
+}
+Say ("  Instance profile: " + $res.ec2InstanceProfile); Say ("  Database:         " + $res.dbEndpoint)
+$net = Get-NetworkOutputs
+foreach ($k in @('VpcId', 'PublicSubnetIds', 'AppSecurityGroupId')) { if (-not $net.ContainsKey($k)) { Fail "The network stack has no output named $k. Re-deploy it with deploy-network.ps1." } }
+Say ("  Network: " + $net['VpcId'] + ', servers in subnets ' + $net['PublicSubnetIds'])
+
+Step 'Choosing the platform'
+$stacks = Invoke-AwsOrFail 'Listing the Beanstalk platforms' @('elasticbeanstalk', 'list-available-solution-stacks', '--query', 'SolutionStacks', '--output', 'json')
+$platform = @($stacks.Text | ConvertFrom-Json) | Where-Object { $_ -match '^64bit Amazon Linux 2023 .* running Node\.js 22$' } | Select-Object -First 1
+if (-not $platform) { Fail 'AWS lists no "Node.js 22 on Amazon Linux 2023" platform in this Region. Tell the team; do not pick another by hand.' }
+Say ("  " + $platform) 'Green'
+
+Step 'Finding the zip to deploy'
+if (-not $BundlePath) {
+  $distDir = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../dist'))
+  $zip = if (Test-Path -LiteralPath $distDir) { Get-ChildItem -LiteralPath $distDir -Filter 'srca-intex-*.zip' | Sort-Object LastWriteTime | Select-Object -Last 1 } else { $null }
+  if (-not $zip) { Fail 'There is no dist/srca-intex-*.zip yet. Run  npm run bundle  first, then run this again.' }
+  $BundlePath = $zip.FullName
+}
+if (-not (Test-Path -LiteralPath $BundlePath)) { Fail "The file $BundlePath does not exist." }
+$zipName = [System.IO.Path]::GetFileName($BundlePath)
+Say ("  " + $zipName + ' (' + [math]::Round((Get-Item -LiteralPath $BundlePath).Length / 1KB) + ' KB)') 'Green'
+
+# The settings. Plain ones first, then the ones that point at Secrets Manager (an ARN, with ":KEY" to pick one field of the secret).
+$plain = [ordered]@{
+  NODE_ENV = 'production'; DATABASE_HOST = $res.dbEndpoint; DATABASE_PORT = '5432'; DATABASE_NAME = 'srca'; DATABASE_TLS_MODE = 'verify-full'
+  DATABASE_INIT = 'off'; MFA_REQUIRED = 'true'; EMAIL_TRANSPORT = 'console'; AWS_REGION = $Region
+}
+$secretRefs = [ordered]@{
+  DATABASE_USER = "$($res.dbAppSecretArn):username"; DATABASE_PASSWORD = "$($res.dbAppSecretArn):password"
+  SESSION_SECRET = "$($res.appSettingsSecretArn):SESSION_SECRET"; MFA_ENCRYPTION_KEY = "$($res.appSettingsSecretArn):MFA_ENCRYPTION_KEY"
+  ADMIN_EMAIL = "$($res.appSettingsSecretArn):ADMIN_EMAIL"; ADMIN_PASSWORD = "$($res.appSettingsSecretArn):ADMIN_PASSWORD"
+}
+function Opt([string]$Namespace, [string]$Name, [string]$Value) { return [ordered]@{ Namespace = $Namespace; OptionName = $Name; Value = $Value } }
+$options = @(
+  (Opt 'aws:elasticbeanstalk:environment' 'EnvironmentType' 'LoadBalanced'),
+  (Opt 'aws:elasticbeanstalk:environment' 'LoadBalancerType' 'application'),
+  (Opt 'aws:elasticbeanstalk:environment' 'ServiceRole' $res.ebServiceRole),
+  (Opt 'aws:autoscaling:launchconfiguration' 'IamInstanceProfile' $res.ec2InstanceProfile),
+  (Opt 'aws:autoscaling:launchconfiguration' 'SecurityGroups' $net['AppSecurityGroupId']),
+  (Opt 'aws:autoscaling:launchconfiguration' 'DisableIMDSv1' 'true'),
+  (Opt 'aws:ec2:instances' 'InstanceTypes' $InstanceType),
+  (Opt 'aws:autoscaling:asg' 'MinSize' '2'),
+  (Opt 'aws:autoscaling:asg' 'MaxSize' '2'),
+  (Opt 'aws:ec2:vpc' 'VPCId' $net['VpcId']),
+  (Opt 'aws:ec2:vpc' 'Subnets' $net['PublicSubnetIds']),
+  (Opt 'aws:ec2:vpc' 'ELBSubnets' $net['PublicSubnetIds']),
+  (Opt 'aws:ec2:vpc' 'ELBScheme' 'public'),
+  (Opt 'aws:ec2:vpc' 'AssociatePublicIpAddress' 'true'),
+  (Opt 'aws:elasticbeanstalk:environment:process:default' 'HealthCheckPath' '/health/live'),
+  (Opt 'aws:elasticbeanstalk:healthreporting:system' 'SystemType' 'enhanced')
+)
+foreach ($k in $plain.Keys) { $options += (Opt 'aws:elasticbeanstalk:application:environment' $k ([string]$plain[$k])) }
+foreach ($k in $secretRefs.Keys) { $options += (Opt 'aws:elasticbeanstalk:application:environmentsecrets' $k ([string]$secretRefs[$k])) }
+
+Step 'The plan'
+Say "  Application '$AppName', environment '$EnvName', 2 x $InstanceType in two zones, behind an Application Load Balancer"
+Say ('  Properties from Secrets Manager (names only): ' + ($secretRefs.Keys -join ', '))
+if ($existingEnv) { Say '  The environment exists, so this will deploy the new zip to it (no new servers).' 'Yellow' }
+if ($CheckOnly) { Step 'Check only: nothing was changed'; Say "A normal run would start '$EnvName' in account $($identity.Account), Region $Region."; exit 0 }
+Confirm-Go -Yes:$Yes -Lines @("Account: $($identity.Account)", "Region:  $Region", "Starts (or updates) the website environment '$EnvName'.",
+  'COST: about $35 to $45 a month while it runs (2 small servers + the load balancer, about $1.30 a day). -Delete stops it.', 'It takes about 5 to 10 minutes.')
+
+# ---- upload, register the version, start --------------------------------------------------------------------------------------------------------
+Step 'Uploading the zip'
+$bucket = (Invoke-AwsOrFail 'Finding Beanstalk''s own storage bucket' @('elasticbeanstalk', 'create-storage-location', '--query', 'S3Bucket', '--output', 'text')).Text.Trim()
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$key = "$AppName/$stamp-$zipName"
+[void](Invoke-AwsOrFail 'Uploading the zip' @('s3', 'cp', $BundlePath, "s3://$bucket/$key", '--only-show-errors'))
+Say ("  s3://$bucket/$key") 'Green'
+
+Step 'Registering the application and this version'
+$apps = Invoke-AwsOrFail 'Looking for the application' @('elasticbeanstalk', 'describe-applications', '--application-names', $AppName, '--output', 'json')
+if (@(($apps.Text | ConvertFrom-Json).Applications).Count -eq 0) {
+  [void](Invoke-AwsOrFail 'Creating the application' (@('elasticbeanstalk', 'create-application', '--application-name', $AppName, '--description', 'SRCA INTEX website (BYU IS 404)', '--tags') + $script:Tags))
+  Say "  Created application '$AppName'." 'Green'
+} else { Say "  Application '$AppName' already exists." 'Gray' }
+$version = "$((Get-Content -LiteralPath (Join-Path $PSScriptRoot '../package.json') -Raw | ConvertFrom-Json).version)-$stamp"
+[void](Invoke-AwsOrFail 'Registering the version' @('elasticbeanstalk', 'create-application-version', '--application-name', $AppName, '--version-label', $version, '--source-bundle', "S3Bucket=$bucket,S3Key=$key"))
+Say "  Version $version" 'Green'
+
+if ($existingEnv) {
+  Step 'Deploying to the existing environment'
+  [void](Invoke-AwsOrFail 'Deploying' @('elasticbeanstalk', 'update-environment', '--application-name', $AppName, '--environment-name', $EnvName, '--version-label', $version))
+} else {
+  Step 'Starting the environment'
+  $optFile = New-TempFile (ConvertTo-Json -InputObject @($options) -Depth 5)     # holds names and Secrets Manager ARNs only; no secret values
+  try {
+    [void](Invoke-AwsOrFail 'Starting the environment' (@('elasticbeanstalk', 'create-environment', '--application-name', $AppName, '--environment-name', $EnvName,
+      '--solution-stack-name', $platform, '--version-label', $version, '--option-settings', (ConvertTo-FileUrl $optFile), '--tags') + $script:Tags))
+  } finally { Remove-TempFile $optFile }
+}
+Say 'Requested. Waiting for AWS (about 5 to 10 minutes). You can leave this window open.' 'Cyan'
+$envNow = Wait-Environment 'Ready'
+
+# ---- let the load balancer reach the servers ---------------------------------------------------------------------------------------------------------
+Step 'Letting the load balancer reach the servers (port 80, from the load balancer only)'
+$resources = Invoke-AwsOrFail 'Finding the load balancer' @('elasticbeanstalk', 'describe-environment-resources', '--environment-name', $EnvName, '--output', 'json')
+$lbName = @(($resources.Text | ConvertFrom-Json).EnvironmentResources.LoadBalancers) | Select-Object -First 1 -ExpandProperty Name
+if (-not $lbName) { Fail 'Beanstalk reports no load balancer for this environment. Look at the environment Events in the console.' }
+$lbSgs = (Invoke-AwsOrFail 'Reading the load balancer''s security group' @('elbv2', 'describe-load-balancers', '--load-balancer-arns', $lbName, '--query', 'LoadBalancers[0].SecurityGroups', '--output', 'json')).Text | ConvertFrom-Json
+foreach ($sg in @($lbSgs)) {
+  $r = Invoke-Aws -AwsArgs @('ec2', 'authorize-security-group-ingress', '--group-id', $net['AppSecurityGroupId'], '--protocol', 'tcp', '--port', '80', '--source-group', $sg)
+  if ($r.ExitCode -eq 0) { Say "  Added: servers accept port 80 from $sg" 'Green' }
+  elseif ($r.Text -match 'InvalidPermission\.Duplicate') { Say "  Already allowed: port 80 from $sg" 'Gray' }
+  else { Fail "Could not add the rule.`nAWS said: $($r.Text)" }
+}
+
+# ---- is it healthy? ----------------------------------------------------------------------------------------------------------------------------------
+Step 'Checking the website is healthy'
+$deadline = (Get-Date).AddMinutes(8); $health = ''
+while ($true) {
+  $e = @((Invoke-AwsOrFail 'Reading health' @('elasticbeanstalk', 'describe-environments', '--application-name', $AppName, '--environment-names', $EnvName, '--output', 'json')).Text | ConvertFrom-Json | Select-Object -ExpandProperty Environments) | Select-Object -First 1
+  $health = $e.Health
+  if ($health -eq 'Green' -or (Get-Date) -gt $deadline) { break }
+  Say "  ...health: $health"; if ($PollSeconds -gt 0) { Start-Sleep -Seconds $PollSeconds }
+}
+$url = "http://$($e.CNAME)"
+Save-Resources @{ ebApplication = $AppName; ebEnvironment = $EnvName; ebUrl = $url; ebLoadBalancer = $lbName }
+Say ''
+if ($health -eq 'Green') { Say "Health: Green. The website is up:  $url" 'Green' }
+else { Say "Health: $health (not Green yet). Give it a few more minutes, then look at Elastic Beanstalk > $EnvName > Health and Events. Address: $url" 'Yellow' }
+Say 'Saved the names and address (no secrets) to infra/aws-resources.json.' 'White'
+Say 'Next: open the address above and sign in with the admin email you chose in step 2. Then DNS and HTTPS (needs the domain).' 'White'

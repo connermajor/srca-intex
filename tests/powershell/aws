@@ -17,7 +17,7 @@ case "$1 $2" in
  "cloudformation describe-stacks")
    st=$(cat "$D/status" 2>/dev/null)
    [ -z "$st" ] && err "An error occurred (ValidationError) when calling the DescribeStacks operation: Stack with id srca-network does not exist"
-   echo "{\"Stacks\":[{\"StackName\":\"srca-network\",\"StackStatus\":\"$st\",\"Outputs\":[{\"OutputKey\":\"VpcId\",\"OutputValue\":\"vpc-0abc123\"},{\"OutputKey\":\"PublicSubnetIds\",\"OutputValue\":\"subnet-1,subnet-2\"},{\"OutputKey\":\"DbSecurityGroupId\",\"OutputValue\":\"sg-0db\"},{\"OutputKey\":\"DbSubnetGroupName\",\"OutputValue\":\"srca-db-subnet-group\"}]}]}";;
+   echo "{\"Stacks\":[{\"StackName\":\"srca-network\",\"StackStatus\":\"$st\",\"Outputs\":[{\"OutputKey\":\"VpcId\",\"OutputValue\":\"vpc-0abc123\"},{\"OutputKey\":\"PublicSubnetIds\",\"OutputValue\":\"subnet-1,subnet-2\"},{\"OutputKey\":\"AppSecurityGroupId\",\"OutputValue\":\"sg-0app\"},{\"OutputKey\":\"DbSecurityGroupId\",\"OutputValue\":\"sg-0db\"},{\"OutputKey\":\"DbSubnetGroupName\",\"OutputValue\":\"srca-db-subnet-group\"}]}]}";;
  "cloudformation deploy")
    if [ -f "$D/failnext" ]; then echo "Waiting for changeset to be created.."; echo "Failed to create/update the stack. Run describe-stack-events" >&2; echo ROLLBACK_COMPLETE > "$D/status"; exit 255; fi
    echo "Waiting for changeset to be created.."; echo "Waiting for stack create/update to complete"; echo "Successfully created/updated stack - srca-network"; echo CREATE_COMPLETE > "$D/status"; exit 0;;
@@ -49,5 +49,22 @@ case "$1 $2" in
  "rds create-db-instance") echo "$*" > "$D/create-db.txt"; echo available > "$D/db"; echo '{"DBInstance":{}}';;
  "rds wait") [ "$3" = "db-instance-deleted" ] && rm -f "$D/db"; exit 0;;
  "rds delete-db-instance") echo "$*" > "$D/delete-db.txt"; exit 0;;
+ # ---- Elastic Beanstalk, load balancer, security group rule, S3 copy (step 4)
+ "elasticbeanstalk list-available-solution-stacks") echo '["64bit Amazon Linux 2023 v6.6.0 running Node.js 22","64bit Amazon Linux 2023 v6.6.0 running Node.js 20","64bit Amazon Linux 2 v5.9.0 running Node.js 22"]';;
+ "elasticbeanstalk create-storage-location") echo "elasticbeanstalk-us-west-2-123456789012";;
+ "elasticbeanstalk describe-applications") [ -f "$D/ebapp" ] && echo '{"Applications":[{"ApplicationName":"srca-intex"}]}' || echo '{"Applications":[]}';;
+ "elasticbeanstalk create-application") : > "$D/ebapp"; echo '{}';;
+ "elasticbeanstalk create-application-version") echo "$*" >> "$D/versions.txt"; echo '{}';;
+ "elasticbeanstalk create-environment") cp "$(fileof "$(arg --option-settings "$@")")" "$D/eb-options.json"; echo "$*" > "$D/eb-create.txt"; echo Ready > "$D/ebenv"; echo '{}';;
+ "elasticbeanstalk update-environment") echo "$*" > "$D/eb-update.txt"; echo '{}';;
+ "elasticbeanstalk terminate-environment") echo Terminated > "$D/ebenv"; echo '{}';;
+ "elasticbeanstalk describe-environments")
+   st=$(cat "$D/ebenv" 2>/dev/null); h=$(cat "$D/ebhealth" 2>/dev/null); [ -z "$h" ] && h=Green
+   if [ -z "$st" ] || { [ "$st" = "Terminated" ] && echo "$*" | grep -q -- "--no-include-deleted"; }; then echo '{"Environments":[]}'; else
+     echo "{\"Environments\":[{\"EnvironmentName\":\"srca-intex-prod\",\"Status\":\"$st\",\"Health\":\"$h\",\"CNAME\":\"srca-intex-prod.us-west-2.elasticbeanstalk.com\",\"DateCreated\":\"2026-12-01T20:00:00Z\"}]}"; fi;;
+ "elasticbeanstalk describe-environment-resources") echo '{"EnvironmentResources":{"LoadBalancers":[{"Name":"arn:aws:elasticloadbalancing:us-west-2:123456789012:loadbalancer/app/awseb-test/abc123"}]}}';;
+ "elbv2 describe-load-balancers") echo '["sg-0lb"]';;
+ "ec2 authorize-security-group-ingress") echo "$*" >> "$D/ingress.txt"; [ -f "$D/dupe" ] && err "An error occurred (InvalidPermission.Duplicate) when calling the AuthorizeSecurityGroupIngress operation: the specified rule already exists"; echo '{"Return":true}';;
+ "s3 cp") echo "$*" >> "$D/s3cp.txt"; exit 0;;
  *) echo "fake aws: unhandled $*" >&2; exit 2;;
 esac
