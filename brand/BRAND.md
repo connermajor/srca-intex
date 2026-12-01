@@ -36,26 +36,13 @@ Exports: `png/` (1200 px wide logos, 512 px icons, and the 192, 512, 180, and 32
 
 ## Colors
 
-All text colors pass WCAG 2.2 AA (4.5:1 for normal text) on the backgrounds they are used on. Ratios below are computed, not estimated.
-
-| Name | Hex | Use | Contrast |
-|---|---|---|---|
-| Ocean | `#12456F` | Buttons, links, headings, the logo's waves | 9.3:1 on cream; white on it 10.0:1 |
-| Deep Ocean | `#0C2F4E` | Dark bands, hover state | white on it 13.7:1 |
-| Lagoon | `#1B6F72` | Accents, icons, focus ring | 5.5:1 on cream |
-| Sun | `#F2B632` | The sun in the logo; the button on dark bands. **Never text on a light background** | dark text on it 8.5:1; it on Deep Ocean 7.5:1 |
-| Leaf | `#2B6A43` | Success and "approved" | 6.1:1 on cream |
-| Hibiscus | `#A33B2A` | Errors and warnings | 6.1:1 on cream |
-| Ink | `#1C2530` | Body text | 14.5:1 on cream |
-| Muted | `#4B5563` | Captions, secondary text | 7.1:1 on cream |
-| Cream | `#FAF7F0` | Page background bands | |
-| Sand | `#EFE8D8` | Alternate backgrounds | ink on it 12.7:1 |
+The site's full color, type, spacing and component rules are in **[`DESIGN.md`](DESIGN.md)** (the design system), with every contrast ratio computed. In short: the logo's **Ocean** blue (`#12456F`) and **Sun** yellow (`#F2B632`), on tan **Paper** (`#F7F1E8`), with near-black **Ink** (`#1C1B1A`) and **Night** bands (`#121417`). Green is kept for "success / approved" only. Sun is never used as text on a light background.
 
 Do not rely on color alone to carry meaning (for example, "approved" also has the word "approved").
 
 ## Type
 
-- **Headings: Source Serif 4** (weights 400 and 600). Open source (SIL OFL), self-hosted from `public/fonts/` (21 KB per weight). A warm, readable serif that holds up at small sizes.
+- **Headings: Source Serif 4** (the site uses the regular 400 weight; 600 is available). Open source (SIL OFL), self-hosted from `public/fonts/` (21 KB per weight). A warm, readable serif that holds up at small sizes.
 - **Body text: the device's own font** (`system-ui`, which is Roboto on most Android phones). It costs no download, which matters on expensive data, and it is the font the reader finds easiest on their own phone.
 - Body size 16 px or larger. Headings fall back to Georgia if the font file cannot load.
 

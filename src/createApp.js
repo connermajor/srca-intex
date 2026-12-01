@@ -11,6 +11,7 @@ const { authRoutes } = require('./routes/auth');
 const { adminRoutes } = require('./routes/admin');
 const { icon } = require('./lib/icons');
 const { clip, fmtDate } = require('./lib/format');
+const { photo } = require('./lib/photos');
 
 // Links shown in the footer and available to every template as `links`.
 const LINKS = {
@@ -35,6 +36,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.locals.icon = icon;             // lets every template call icon('shield')
   app.locals.clip = clip;
   app.locals.fmtDate = fmtDate;
+  app.locals.photo = photo;           // placeholder photos, see src/lib/photos.js
 
   // Security headers. The Content-Security-Policy says exactly where a page may load things from.
   app.use(helmet({
@@ -45,7 +47,8 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
         scriptSrc: ["'self'"],
         styleSrc: ["'self'"],
         fontSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:'],
+        // images.unsplash.com: placeholder photos until SRCA's own arrive (src/lib/photos.js). Remove it then.
+        imgSrc: ["'self'", 'data:', 'https://images.unsplash.com'],
         connectSrc: ["'self'"],
         formAction: ["'self'"],
         frameAncestors: ["'none'"],

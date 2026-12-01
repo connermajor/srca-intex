@@ -1,0 +1,8 @@
+<%# views/partials/page-photo.ejs: a wide photo under a page heading. Variables: key (an entry in src/lib/photos.js).
+   Shows nothing if there is no photo for that key. %>
+<% const pp = photo(key); %>
+<% if (pp) { %>
+  <div class="container">
+    <figure class="page-photo"><img src="<%= pp.src %>" srcset="<%= pp.srcset %>" sizes="(max-width: 1200px) 100vw, 1150px" alt="<%= pp.alt %>" width="1800" height="686"></figure>
+  </div>
+<% } %>
