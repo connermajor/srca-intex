@@ -52,13 +52,13 @@ Local SRCA crews do the building, so this work also creates jobs.`,
     lead: 'About 9,000 young Solomon Islanders enter the job market each year, but only about 2,100 formal jobs are created (World Bank, June 2026). SRCA creates jobs directly.',
     statKeys: ['local_team', 'microloans'],
     body: `## Jobs We Create
-SRCA hires and trains community members. Local crews build our water and sanitation stations and repair homes, so every project also creates work.
+SRCA hires community members. Local crews build our water and sanitation stations and repair homes, so every project also creates work.
 
 ## Why a Job Comes First
 A steady job builds skills, work habits and a reliable income. It helps a family plan ahead, and it prepares people to run a business of their own later.
 
 ## Support for Small Businesses
-We also provide microloans to members who have completed the Church's Starting and Growing a Business class.
+SRCA has made more than 600 microloans to members who completed the Church's Starting and Growing a Business class. Most borrowers had never held a job, which is why SRCA now starts with a job.
 
 ## Businesses That Fund the Work
 We are starting two six-month pilots of businesses that SRCA owns. They hire local people, and their income helps SRCA sustain its programs over time:
