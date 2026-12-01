@@ -27,7 +27,7 @@ const quiet = { log() {}, warn() {}, error() {} };
 const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
 await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
 await initDb(pool, { ADMIN_EMAIL: 'a11y@example.com', ADMIN_PASSWORD: 'long-enough-1' }, quiet);
-const app = createApp({ pool, env: { SESSION_SECRET: 'x', MFA_REQUIRED: 'false' } });
+const app = createApp({ pool, env: { SESSION_SECRET: 'x', MFA_REQUIRED: 'false' }, getUsdToSbd: async () => ({ rate: 8.05, asOf: '2026-12-01T00:02:31.000Z', stale: false }) });
 const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
 const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -62,6 +62,24 @@ try {
       } else {
         console.log(`ok   ${label}  ${(bytes / 1024).toFixed(0)} KB, ${result.passes.length} rules passed`);
       }
+      await page.close();
+    }
+    // Signed-in staff pages: sign in once through the real form, then check the admin home and the users page.
+    const staff = await context.newPage();
+    await staff.goto(`${base}/login`);
+    await staff.fill('#page-user_email', 'a11y@example.com'); await staff.fill('#page-user_password', 'long-enough-1');
+    await Promise.all([staff.waitForURL(`${base}/`), staff.click('form.signin-form button[type=submit]')]);
+    await staff.close();
+    for (const path of ['/admin', '/admin/users', '/admin/audit']) {
+      const page = await context.newPage();
+      await page.goto(base + path, { waitUntil: 'networkidle' });
+      await page.evaluate(axeSource);
+      const result = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } }));
+      const label = `${String(viewport.width).padStart(4)}px ${path} (signed in)`;
+      if (result.violations.length) {
+        failures += 1; console.log(`FAIL ${label}`);
+        for (const v of result.violations) console.log(`     ${v.id} (${v.impact}): ${v.help}\n       ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`);
+      } else console.log(`ok   ${label}  ${result.passes.length} rules passed`);
       await page.close();
     }
     await context.close();

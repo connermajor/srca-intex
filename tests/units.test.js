@@ -8,6 +8,7 @@ const { TABLES } = require('../src/lib/tables');
 const { createLoginLimiter } = require('../src/middleware');
 const totp = require('../src/lib/totp');
 const secretbox = require('../src/lib/secretbox');
+const { createFxClient } = require('../src/lib/fx');
 
 test('only http and https web addresses are accepted', () => {
   assert.equal(isWebUrl('https://kahoot.com/'), true);
@@ -98,4 +99,64 @@ test('secret box: round trip works; a changed value or a different key is refuse
   const parts = packed.split('.'); parts[3] = Buffer.from('tampered!!!!').toString('base64');
   assert.throws(() => secretbox.decrypt(parts.join('.'), env));
   assert.throws(() => secretbox.decrypt(packed, { MFA_ENCRYPTION_KEY: 'key-two' }));
+});
+
+// ---- the exchange-rate client (an external API): every outcome, with a fake network and a fake clock ---------------------
+const goodBody = (rate = 8.05, extra = {}) => ({ result: 'success', rates: { SBD: rate }, time_last_update_unix: 1_700_000_000, time_next_update_unix: 1_700_086_400, ...extra });
+const reply = (body, status = 200) => async () => new Response(JSON.stringify(body), { status });
+const clock = (start = 1_700_000_100_000) => { let t = start; return { now: () => t, advance: (ms) => { t += ms; } }; };
+
+test('exchange rate: reads the Solomon Islands dollar rate and says when it was updated', async () => {
+  const fx = createFxClient({ fetchImpl: reply(goodBody(8.05)), now: clock().now });
+  assert.deepEqual(await fx.getUsdToSbd(), { rate: 8.05, asOf: new Date(1_700_000_000_000).toISOString(), stale: false });
+});
+
+test('exchange rate: asks the service at most once an hour, and again after the cache runs out', async () => {
+  const c = clock(); let calls = 0;
+  const fx = createFxClient({ fetchImpl: async () => { calls += 1; return new Response(JSON.stringify(goodBody(8 + calls / 100)), { status: 200 }); }, now: c.now });
+  await fx.getUsdToSbd(); await fx.getUsdToSbd(); await fx.getUsdToSbd();
+  assert.equal(calls, 1, 'three page views, one request');
+  c.advance(25 * 60 * 60 * 1000);
+  const again = await fx.getUsdToSbd();
+  assert.equal(calls, 2); assert.equal(again.rate, 8.02);
+});
+
+test('exchange rate: a rate-limit answer (429) means wait 20 minutes; meanwhile the last good rate is shown, marked old', async () => {
+  const c = clock(); let calls = 0; let mode = 'ok';
+  const fx = createFxClient({ fetchImpl: async () => { calls += 1; return mode === 'ok' ? new Response(JSON.stringify(goodBody()), { status: 200 }) : new Response('slow down', { status: 429 }); }, now: c.now });
+  await fx.getUsdToSbd();
+  c.advance(25 * 60 * 60 * 1000); mode = 'limited';
+  const stale = await fx.getUsdToSbd();
+  assert.equal(stale.stale, true); assert.equal(stale.rate, 8.05); assert.equal(calls, 2);
+  c.advance(10 * 60 * 1000); await fx.getUsdToSbd();
+  assert.equal(calls, 2, 'no new request during the 20 minute wait');
+  c.advance(11 * 60 * 1000); mode = 'ok'; const back = await fx.getUsdToSbd();
+  assert.equal(calls, 3); assert.equal(back.stale, false);
+});
+
+test('exchange rate: nonsense from the outside is refused, never shown', async () => {
+  for (const body of [{ result: 'error' }, goodBody(0), goodBody(-3), goodBody(1e9), goodBody('8.05'), goodBody(NaN), { result: 'success', rates: {} }, { result: 'success' }, null, 'text']) {
+    const fx = createFxClient({ fetchImpl: reply(body), now: clock().now });
+    assert.equal(await fx.getUsdToSbd(), null, `refused: ${JSON.stringify(body)}`);
+  }
+  const broken = createFxClient({ fetchImpl: async () => new Response('<html>not json</html>', { status: 200 }), now: clock().now });
+  assert.equal(await broken.getUsdToSbd(), null, 'unreadable reply');
+});
+
+test('exchange rate: a service that is down or too slow gives "unavailable", quickly, and never throws', async () => {
+  const down = createFxClient({ fetchImpl: async () => { throw new Error('ENOTFOUND'); }, now: clock().now });
+  assert.equal(await down.getUsdToSbd(), null);
+  const never = createFxClient({ fetchImpl: (url, { signal }) => new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')))), timeoutMs: 25, now: clock().now });
+  const started = Date.now();
+  assert.equal(await never.getUsdToSbd(), null);
+  assert.ok(Date.now() - started < 1000, 'gave up after the short timeout');
+  const serverError = createFxClient({ fetchImpl: reply({}, 500), now: clock().now });
+  assert.equal(await serverError.getUsdToSbd(), null);
+});
+
+test('exchange rate: two pages asking at the same moment share one request', async () => {
+  let calls = 0;
+  const fx = createFxClient({ fetchImpl: async () => { calls += 1; await new Promise((r) => setTimeout(r, 20)); return new Response(JSON.stringify(goodBody()), { status: 200 }); }, now: clock().now });
+  const [a, b] = await Promise.all([fx.getUsdToSbd(), fx.getUsdToSbd()]);
+  assert.equal(calls, 1); assert.deepEqual(a, b);
 });

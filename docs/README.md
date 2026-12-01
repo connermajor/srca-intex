@@ -9,6 +9,7 @@
 | [privacy-policy.md](privacy-policy.md) | Draft privacy policy for the public site, with the promises the code must keep |
 | [admin-guide.md](admin-guide.md) | **For SRCA staff:** signing in, two-step verification, adding people, roles, lost phones, the audit log |
 | [runbook.md](runbook.md) | **For the technical maintainer:** health checks, deploying, database changes, secrets, restores, email problems |
+| [inquiry-and-email.md](inquiry-and-email.md) | The inquiry form and email pieces, and exactly how the route and CRM must use them |
 | [content-needed.md](content-needed.md) | What we still need from SRCA (names, partners, reports, locations, consent) |
 | [../brand/BRAND.md](../brand/BRAND.md) | The brand guide: logo files and use, colors with contrast ratios, type, photo guidance |
 | [field-api.md](field-api.md) | The contract between the field app on the phone and the server |

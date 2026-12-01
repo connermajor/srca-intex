@@ -26,7 +26,8 @@
     <% if (!rows.length) { %>
       <div class="empty card"><h2>Nothing Here Yet</h2><p><%= canWrite ? `Use the Add button to create the first ${cfg.singular}.` : 'Nothing has been added yet.' %></p></div>
     <% } else { %>
-      <div class="table-wrap">
+      <%# A wide table scrolls sideways on a phone. tabindex and a label let a keyboard-only person focus it and scroll with the arrow keys. %>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="<%= cfg.title %> table (scrolls sideways on small screens)">
         <table class="data-table">
           <caption class="sr-only"><%= cfg.title %></caption>
           <thead>
