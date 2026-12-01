@@ -95,7 +95,7 @@ test('infra/cloudshell-db-setup.sh: runs end to end, ends in PASS, and never pri
     const bad = run({ DB_HOST: url.hostname, ADMIN_PW: 'x', APP_PW: '{"username":"srca_app_role","password":"abc"}' });
     assert.notEqual(bad.status, 0); assert.match(bad.stderr, /only letters and digits/);
     const noFile = run({ DB_HOST: url.hostname, ADMIN_PW: 'x', APP_PW: appPw, SQL_FILE: '/nonexistent.sql' });
-    assert.notEqual(noFile.status, 0); assert.match(noFile.stderr, /Upload it first/);
+    assert.notEqual(noFile.status, 0); assert.match(noFile.stderr, /Copy it in first/);
   } finally {
     fs.rmSync(file, { force: true });
     await admin(async (c) => { await c.query(`DROP DATABASE IF EXISTS ${name}`); await c.query('DROP ROLE IF EXISTS srca_app_role'); });
