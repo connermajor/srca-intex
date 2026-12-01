@@ -89,6 +89,7 @@ Write down the three security group IDs.
   "Statement": [
     { "Sid": "ReadSrcaSecrets", "Effect": "Allow", "Action": "secretsmanager:GetSecretValue",
       "Resource": ["SECRET_ARN_DB_APP_ROLE", "SECRET_ARN_APP_SETTINGS"] },
+    { "Sid": "SendSrcaEmail", "Effect": "Allow", "Action": ["ses:SendEmail", "ses:SendRawEmail"], "Resource": "SES_IDENTITY_ARN" },
     { "Sid": "SrcaPhotos", "Effect": "Allow", "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
       "Resource": "arn:aws:s3:::YOUR_PHOTO_BUCKET/photos/*" }
   ]
@@ -248,6 +249,9 @@ Put this in the runbook.
 | `ADMIN_EMAIL` | **Secrets Manager** | the `srca/app/settings` ARN with `:ADMIN_EMAIL` |
 | `ADMIN_PASSWORD` | **Secrets Manager** | the `srca/app/settings` ARN with `:ADMIN_PASSWORD` |
 | `MFA_ENCRYPTION_KEY` | **Secrets Manager** | the `srca/app/settings` ARN with `:MFA_ENCRYPTION_KEY` |
+| `EMAIL_TRANSPORT` | Plain text | `ses` |
+| `EMAIL_FROM` | Plain text | an address on the domain you verified in SES, for example `Solomon Rise & Care <no-reply@your-domain>` |
+| `EMAIL_REPLY_TO` | Plain text | a monitored inbox, so visitors' replies reach a person |
 | `PHOTO_BUCKET` | Plain text | the bucket name |
 | `AWS_REGION` | Plain text | `us-west-2` |
 
@@ -286,7 +290,7 @@ curl -i http://YOUR_HOSTNAME/health/live        # 301 with a Location: https://.
 4. **DMARC:** add a TXT record at `_dmarc.yourdomain` with `v=DMARC1; p=none; rua=mailto:an-address-we-read@yourdomain`. Start with `p=none`; tighten later.
 5. **Sandbox:** new SES accounts can only send to addresses you have verified. **Request production access now** (SES, **Account dashboard**, **Request production access**) because approval can take about a day. For the demo, verify the team's emails as recipients so it works either way.
 6. Prove it: send a test message to a Gmail address, open **Show original**, and look for `SPF: PASS`, `DKIM: PASS`, `DMARC: PASS`. Screenshot that for the handoff.
-7. The instance role needs `ses:SendEmail` on the identity for the app to send. Add that to the inline policy once the app code sends mail.
+7. The instance role needs permission to send. The inline policy in section 4 already has a `SendSrcaEmail` statement: replace `SES_IDENTITY_ARN` with your verified identity's ARN (SES, Identities, your domain, the ARN is shown on its page). The app's code and settings are described in `docs/inquiry-and-email.md`.
 
 ## 13. Backups and the Restore Test (Required Before Launch)
 
