@@ -1,12 +1,16 @@
 /* =====================================================================================================
    public/css/site.css: the whole site's look. Plain CSS, no build step.
 
-   Palette (brand/BRAND.md has the contrast checks): ocean blue + lagoon teal + sun yellow on a warm cream.
-   - --brand-strong ocean blue: buttons, links, active items. White on it is 10:1.
-   - --brand        lagoon teal: accents, icons, focus ring. 5.5:1 on cream.
-   - --sun          sun yellow: decoration and the button on dark bands (dark text on it is 8.5:1). Never text on a light page.
-   Fonts: headings use Source Serif 4 (self-hosted, 21 KB per weight, so nothing is fetched from another site);
-   body text uses the phone's own font (zero download, and it is the font the reader already finds easiest).
+   Look: based on the "Oura" style analysis from getdesign.md (an unofficial write-up, not Oura's own spec).
+   Calm, printed-journal feel: warm paper background, thin serif headlines, fully round pill buttons,
+   soft-cornered white cards with hairline borders, dark ink bands, generous vertical space.
+   - --primary      action blue #2a72de: ONLY the one main call to action per view. White on it is 4.6:1 (AA).
+   - --brand-strong stone #4a4741: links, active items, secondary buttons, outlines. 8.4:1 on cream.
+   - --ink-3        captions. The spec's "ash" #838280 is only 3.4:1 on cream, so we darken it to pass WCAG AA.
+   - The spec's error red #e33a22 is used only for borders; error text stays #a33b2a (AA on white and cream).
+   Fonts: the spec's fonts are paid (Editorial New, AkkuratLL). We keep the self-hosted Source Serif 4 at its
+   regular weight as the thin serif, and the phone's own font as the sans (zero download, nothing fetched from
+   another site).
    Layout is mobile-first; wider layouts switch on at the @media rules near the end.
    ===================================================================================================== */
 
@@ -14,27 +18,35 @@
 @font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/source-serif-4-latin-600-normal.woff2") format("woff2"); }
 
 :root {
-  --brand: #1b6f72;           /* lagoon teal */
-  --brand-strong: #12456f;    /* ocean blue */
-  --brand-deep: #0c2f4e;      /* hover state, dark bands */
-  --brand-soft: #e7f0f5;      /* very light blue: icon tiles, active items, callouts */
-  --brand-line: #bcd3e2;
-  --sun: #f2b632;
+  --primary: #2a72de;         /* action blue: main call to action only */
+  --primary-hover: #1f5cb8;
+  --brand: #4a4741;           /* stone: accents, focus ring */
+  --brand-strong: #4a4741;    /* stone: links, active items */
+  --brand-deep: #1c1b1a;      /* hover state */
+  --brand-soft: #ede5d8;      /* deeper paper: icon tiles, callouts */
+  --brand-line: #e1dcd3;
+  --sun: #ddaa61;             /* gold-soft: decoration only */
+  --clay: #6b443d; --espresso: #39221e; --gold: #af751b;
+  --forest: #224228; --sage: #849671; --sage-pale: #ced4b8;
 
-  --navy: #0c2f4e;
-  --ink: #1c2530;             /* main text (14:1 on cream) */
-  --ink-2: #3f4854;           /* secondary text */
-  --ink-3: #4b5563;           /* captions (7:1 on cream) */
-  --line: #e4e0d4;            /* borders */
-  --line-strong: #c4c0b2;     /* form field borders */
-  --bg: #ffffff;
-  --tint: #faf7f0;            /* warm cream: the one alternate section background */
+  --navy: #19191c;            /* ink band: admin bar, dark bands, footer */
+  --ink: #1c1b1a;             /* main text (16:1 on cream) */
+  --ink-2: #4a4741;           /* secondary text (8.4:1 on cream) */
+  --ink-3: #66625c;           /* captions (5.3:1 on cream) */
+  --line: #e1dcd3;            /* hairline borders */
+  --line-strong: #8c877e;     /* form field borders (3.5:1 on white, meets 1.4.11) */
+  --bg: #f7f1e8;              /* canvas: warm paper */
+  --surface: #ffffff;         /* cards, inputs */
+  --tint: #efe8dc;            /* alternate section background */
 
-  --ok-bg: #eef7f0; --ok-ink: #1d5a37; --ok-line: #b9dcc4;
-  --err-bg: #fbeeec; --err-ink: #a33b2a; --err-line: #efc4bd;
+  --ok-bg: #eef3e6; --ok-ink: #224228; --ok-line: #ced4b8;
+  --err-bg: #fbeeec; --err-ink: #a33b2a; --err-line: #e33a22;
 
-  --radius: 12px;
-  --radius-sm: 8px;
+  --radius: 24px;             /* cards */
+  --radius-sm: 12px;          /* inputs, small boxes */
+  --radius-pill: 9999px;      /* buttons, chips, tabs */
+  --shadow-1: 0 1px 2px rgba(57, 34, 30, 0.05), 0 8px 24px rgba(57, 34, 30, 0.06);
+  --shadow-2: 0 2px 6px rgba(57, 34, 30, 0.06), 0 24px 48px rgba(57, 34, 30, 0.10);
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-head: "Source Serif 4", Georgia, "Times New Roman", serif;
 }
@@ -366,3 +378,113 @@ a.card-more:hover { color: var(--brand-deep); text-decoration: underline; }
 .hero-art img { width: min(260px, 100%); height: auto; }
 @media (max-width: 980px) { .hero-art { display: none; } }
 .brand-logo { height: 50px; }
+
+/* =====================================================================================================
+   Oura-style layer (getdesign.md "Oura" analysis). Sits last so it wins over the rules above.
+   Kept in one block so the whole look can be reviewed, tuned or removed in one place.
+   ===================================================================================================== */
+body { font-size: 1.0625rem; line-height: 1.55; }
+
+/* Thin serif display headings; size, not weight, makes the hierarchy. Body copy never uses the serif. */
+h1, h2 { font-weight: 400; letter-spacing: -0.015em; }
+h1 { font-size: clamp(2.6rem, 6.4vw, 5.25rem); line-height: 1.05; }
+h2 { font-size: clamp(1.9rem, 3.6vw, 2.5rem); line-height: 1.15; }
+h3 { font-family: var(--font); font-weight: 500; letter-spacing: -0.005em; }
+.lead { font-family: var(--font-head); font-weight: 400; font-size: clamp(1.2rem, 1.9vw, 1.5rem); line-height: 1.35; color: var(--ink-2); }
+.eyebrow { font-size: 0.75rem; font-weight: 700; letter-spacing: 1px; color: var(--ink); }
+.card-title, .stat-value, .quote { font-weight: 400; }
+.card-title a, .pillar-card h3 a { color: var(--ink); }
+a { color: var(--brand-strong); }
+a:hover { color: var(--ink); }
+:focus-visible { outline-color: var(--ink); }
+
+/* Pill buttons. Blue is reserved for the main call to action; everything else is stone or outline. */
+.btn { border-radius: var(--radius-pill); font-size: 1rem; font-weight: 600; line-height: 1; padding: 14px 24px; min-height: 44px; }
+.btn-sm { padding: 9px 16px; font-size: 0.875rem; min-height: 36px; }
+.btn-lg { padding: 18px 30px; font-size: 1.0625rem; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); color: #fff; }
+.btn-secondary { background: var(--bg); color: var(--brand-strong); border-color: var(--brand-strong); }
+.btn-secondary:hover { background: var(--brand-strong); color: #fff; border-color: var(--brand-strong); }
+.btn-light { background: var(--bg); color: var(--brand-strong); }
+.btn-light:hover { background: #fff; color: var(--ink); }
+.btn-danger { border-radius: var(--radius-pill); }
+
+/* Header: paper background, no divider, stone links, the current page as a pill tab. */
+.site-header { background: rgba(247, 241, 232, 0.96); border-bottom-color: transparent; }
+.header-row { min-height: 76px; }
+.site-nav { gap: 6px; }
+.site-nav a:not(.btn) { color: var(--brand-strong); font-size: 0.875rem; font-weight: 500; border-radius: var(--radius-pill); padding: 9px 16px; border: 1px solid transparent; }
+.site-nav a:not(.btn):hover { background: transparent; border-color: var(--line); color: var(--ink); }
+.site-nav a[aria-current="page"] { background: transparent; color: var(--ink); border-color: #cccac7; }
+.nav-toggle { background: var(--surface); border-color: var(--line); border-radius: var(--radius-pill); }
+
+/* Generous vertical rhythm. */
+.section { padding: 112px 0; }
+.section-head { margin-bottom: 56px; }
+.page-head { padding: 80px 0 32px; }
+.hero { padding: 72px 0 112px; }
+
+/* Cards: white on paper, hairline border, soft 24px corners, no hard shadows. */
+.card, .feature, .stat, .table-wrap { background: var(--surface); border-color: var(--line); border-radius: var(--radius); }
+.card-link { transition: box-shadow .2s, border-color .2s; }
+.card-link:hover { transform: none; border-color: var(--line); box-shadow: var(--shadow-1); }
+.aside-card { background: var(--surface); border-radius: var(--radius); }
+.section-tint { background: var(--tint); border-color: transparent; }
+
+/* Icon tiles and number markers use the olive and stone ramps, never the action blue. */
+.feature-icon, .problem-icon, .pillar-mark { background: var(--sage-pale); color: var(--forest); border-radius: var(--radius-pill); }
+.step-num, .timeline li::before, .team .avatar { background: var(--brand-strong); color: #fff; }
+.timeline li::after { background: var(--line); }
+.admin-count, .error-code { font-family: var(--font-head); font-weight: 400; color: var(--ink); }
+.stat-value { color: var(--ink); font-size: 3rem; }
+
+/* Chips behave like Oura pill tabs. */
+.chip { border-radius: var(--radius-pill); background: var(--bg); border-color: #cccac7; color: var(--brand-strong); }
+.chip-link { background: var(--bg); border-color: #cccac7; color: var(--brand-strong); }
+.chip-link.is-active { background: var(--brand-strong); border-color: var(--brand-strong); color: #fff; }
+
+/* Quotes and callouts: white card with a gold rule. */
+.pullquote { background: var(--surface); border-left: 4px solid var(--gold); border-radius: var(--radius); }
+.pullquote blockquote { font-family: var(--font-head); font-weight: 400; color: var(--ink); }
+.quote { color: var(--ink); }
+.notice { background: var(--brand-soft); color: var(--ink); border-radius: var(--radius-pill); }
+.flash { border-radius: var(--radius-sm); }
+
+/* Hero art sits on a soft silver "product stage". */
+.hero-art { background: radial-gradient(circle at 50% 45%, #ffffff 0%, #ececec 55%, #cccac7 100%); border-radius: 40px; }
+
+/* Dark ink bands (admin bar, results band, call-to-action band, footer). Light buttons on dark are paper pills. */
+.admin-bar { background: var(--navy); }
+.band, .cta-band { background: #000; }
+.band p, .cta-band p { color: #d9d4cb; }
+.cta-band .btn-primary { background: var(--bg); color: var(--brand-strong); font-weight: 600; }
+.cta-band .btn-primary:hover { background: #fff; color: var(--ink); }
+
+/* Forms: white fields, 12px corners, stone focus ring (red stays reserved for errors). */
+.field input, .field select, .field textarea { background: var(--surface); border-radius: var(--radius-sm); padding: 12px 16px; min-height: 44px; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--brand-strong); box-shadow: 0 0 0 3px var(--brand-soft); }
+.field.has-error input, .field.has-error select, .field.has-error textarea { border-color: var(--err-line); }
+.field.check input { accent-color: var(--brand-strong); }
+.signin-dialog { border-color: var(--line); border-radius: var(--radius); background: var(--bg); box-shadow: var(--shadow-2); }
+.signin-dialog::backdrop { background: rgba(25, 25, 28, 0.55); }
+
+/* Admin tables: white header with small caps labels, hairline rows. */
+.data-table th { background: var(--surface); font-size: 0.75rem; font-weight: 700; letter-spacing: 1px; color: var(--ink-2); }
+.data-table tbody tr:hover { background: var(--bg); }
+
+/* Footer: the soft-black ink band. */
+.site-footer { background: var(--navy); border-top: 0; color: #fff; padding-top: 72px; }
+.footer-text, .footer-h { color: #a8a5a0; }
+.footer-list a { color: #fff; }
+.footer-list a:hover { color: #fff; }
+.footer-base { border-top-color: #34332f; color: #a8a5a0; }
+.site-footer .btn-secondary { background: transparent; color: #fff; border-color: #fff; }
+.site-footer .btn-secondary:hover { background: var(--bg); color: var(--brand-strong); }
+.site-footer a:focus-visible, .site-footer .btn:focus-visible { outline-color: #fff; }
+
+@media (max-width: 640px) {
+  .section { padding: 72px 0; }
+  .hero { padding: 40px 0 64px; }
+  .page-head { padding: 48px 0 20px; }
+}
