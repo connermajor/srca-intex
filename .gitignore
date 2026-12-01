@@ -7,3 +7,8 @@ dist/
 *.zip
 .DS_Store
 .vercel
+
+# IDs from a real AWS deploy (account specific); keep them out of git
+infra/network-outputs.json
+# the draft handoff PDF is a work file; only the final one is submitted
+docs/is404/handoff-DRAFT.pdf

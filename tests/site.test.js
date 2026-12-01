@@ -50,7 +50,7 @@ test('a wrong password is refused with a message; a correct login shows the main
   assert.equal(ok.status, 302);
   const home = (await b.get('/')).text;
   assert.match(home, /Welcome back/);
-  for (const label of ['Maintain Users', 'Log out']) assert.match(home, new RegExp(label), label);
+  for (const label of ['Maintain Users', 'Log Out']) assert.match(home, new RegExp(label), label);
   assert.equal((await b.get('/admin')).status, 200);
 });
 
@@ -237,4 +237,43 @@ test('DATABASE_INIT=off: a role that cannot create tables can still start the ap
     await admin.query('GRANT CREATE ON SCHEMA public TO PUBLIC');
     admin.release();
   }
+});
+
+// ---- where to go after signing in ----------------------------------------------------------------------------------------
+test('LOGIN: a safe ?next= page is where you land after signing in; hostile ones are ignored', async () => {
+  const u = await makeUser('viewer', 'next@example.com');
+  for (const [next, expected] of [['/field/', '/field/'], ['/admin', '/admin'], ['//evil.example', '/'], ['https://evil.example/x', '/'], ['/a/../b', '/'], ['javascript:alert(1)', '/'], ['/ok?x=1', '/']]) {
+    const b = browser(ctx.base);
+    const r = await b.submit(`/login?next=${encodeURIComponent(next)}`, '/login', { user_email: u.email, user_password: u.password });
+    assert.equal(r.status, 302); assert.equal(r.location, expected, `next=${next}`);
+  }
+  // already signed in: visiting the sign-in page with a safe next just goes there
+  const b = browser(ctx.base); await b.login(u.email, u.password);
+  assert.equal((await b.get('/login?next=%2Ffield%2F')).location, '/field/');
+  assert.equal((await b.get('/login?next=%2F%2Fevil.example')).location, '/', 'an unsafe one is ignored even when signed in');
+});
+
+// ---- dashboard metrics -----------------------------------------------------------------------------------------------
+test('DASHBOARD: everyone sees their last sign-in and the exchange rate; only admins see account-security numbers', async () => {
+  const viewer = await makeUser('viewer', 'dash-viewer@example.com');
+  const v = browser(ctx.base);
+  await v.login(viewer.email, viewer.password);                    // first sign-in
+  let page = (await v.get('/admin')).text;
+  assert.match(page, /At a Glance/); assert.match(page, /First time/, 'no earlier sign-in yet');
+  assert.match(page, /8\.05/); assert.match(page, /Rates By Exchange Rate API/, 'the required credit is on the page');
+  assert.doesNotMatch(page, /Staff With Two-Step/, 'a viewer does not see account-security numbers');
+  await v.submit('/admin', '/logout', {});
+  const v2 = browser(ctx.base); await v2.login(viewer.email, viewer.password);   // second sign-in: now there is a previous one
+  page = (await v2.get('/admin')).text;
+  assert.doesNotMatch(page, /First time/); assert.match(page, /Your Last Sign-In/); assert.match(page, / UTC/);
+
+  const boss = await makeUser('admin', 'dash-admin@example.com');   // own admin: an earlier test above clears the users table
+  const a = browser(ctx.base); await a.login(boss.email, boss.password);
+  const adminPage = (await a.get('/admin')).text;
+  assert.match(adminPage, /Staff With Two-Step Sign-In On/); assert.match(adminPage, /Sign-Ins in the Last 7 Days/);
+  const { getDashboardMetrics } = require('../src/lib/metrics');
+  const m = await getDashboardMetrics(ctx.pool, { id: boss.id, role: 'admin' });
+  assert.equal(m.admin.staff, await count('users'));
+  assert.ok(m.admin.signIns >= 3, 'sign-ins counted from the audit log (two by the viewer, one by the admin)');
+  assert.equal((await getDashboardMetrics(ctx.pool, { id: viewer.id, role: 'viewer' })).admin, null);
 });

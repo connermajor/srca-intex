@@ -52,6 +52,8 @@ Public inquiry form, staff sign-in, the admin pages, the field app's sync API an
 | 16 | **The site goes down, or data is lost** | 6 | One database instance with automated daily backups (7 days) and **one restore tested before launch** (the brief asks for this); two Availability Zones for the web tier; the field app keeps working offline and syncs later, so a short outage does not lose entries | Designed (AWS guide) | A single database instance is a single point of failure. Acceptable for the project; the handoff names Multi-AZ as an upgrade and its cost |
 | 17 | **Our own mistakes** (secrets in screenshots, wrong person granted access) | 3 | The team rule: no passwords, keys, or authenticator codes in chat, screenshots, the repository, or any AI tool. Pull requests need a reviewer. `main` is protected | Process | Needs everyone's habit, not code |
 
+| 18 | **The outside exchange-rate service** returns wrong data, is slow, or goes away | 7 | Server-side only (the visitor's browser never contacts it). We send nothing about SRCA or anyone it serves. The reply is treated as untrusted: accepted only if it says success and the rate is a sensible number; 3 second timeout; cached at least an hour (their rule), backs off 20 minutes on a rate-limit reply; if it fails the dashboard says "Unavailable" and everything else works. Tested with a fake network (`tests/units.test.js`) | Built | If the service were compromised it could show a wrong rate on the staff dashboard only. Money amounts shown to donors must say which rate and date they used |
+
 ## Residual Risks We Accept (and Say So)
 
 - **A determined attacker with a staff member's phone and password** can sign in. Two-step sign-in raises the bar; it does not remove the risk.

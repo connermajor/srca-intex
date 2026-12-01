@@ -36,6 +36,33 @@ Use **one Region for everything**. This guide assumes `us-west-2` (Oregon), the 
 
 **Preferred, and worth one extra credit point:** build sections 2 and 3 in one step from `infra/srca-network.yaml`. It creates exactly what those two sections describe, and building the real network from it proves the template works.
 
+### Fastest: One PowerShell Command
+
+Instead of the console steps below, you can run a script that does the same thing and tells you what it is doing. It shows you **which AWS account and Region** it is about to use and asks before changing anything. It never reads or prints your keys, and it only touches the one stack named `srca-network`.
+
+1. Open PowerShell (Windows PowerShell 5.1 or PowerShell 7). In the repository folder, first look without changing anything:
+
+   ```powershell
+   .\infra\deploy-network.ps1 -CheckOnly
+   ```
+
+   On a Mac or Linux with PowerShell installed, use `pwsh ./infra/deploy-network.ps1 -CheckOnly`. If Windows says scripts are blocked, run `Set-ExecutionPolicy -Scope Process Bypass` in that window first (it lasts only for that window).
+2. It checks that the AWS command line tool is installed (version 2) and that you are signed in. If you are not, sign in the way your account is set up (for example `aws configure sso` then `aws sso login`), or add `-AwsProfile NAME`. **Read the Account line it prints: it must be the account the team agreed on.**
+3. Deploy:
+
+   ```powershell
+   .\infra\deploy-network.ps1
+   ```
+
+   Type `y` when it shows the account and Region. It waits 1 to 3 minutes, then prints the new VPC, subnet, and security-group IDs (also saved to `infra/network-outputs.json`, which is not committed).
+4. **Screenshot for the extra credit:** it prints the console link. Open CloudFormation, click `srca-network`, choose the **Events** tab, and capture it showing `CREATE_COMPLETE`. Save it as `docs/is404/evidence/cloudformation-stack.png`.
+5. If it fails, it prints the reasons AWS recorded. Fix the cause and run it again; it offers to clean up the failed attempt (you type the stack name to confirm).
+6. **Cleaning up later:** `.\infra\deploy-network.ps1 -Delete` removes the stack after you type its name. AWS will refuse while a database, servers, or a load balancer still use the network, so delete those first.
+
+The script is tested against a stand-in for AWS (`tests/deploy-network.test.js`), which covers the paths above, but **it has not yet run against a real account**. If anything looks wrong, stop and tell the team before continuing.
+
+### Or Use the Console
+
 1. Console search bar, type **CloudFormation**, open it, and check the Region says **us-west-2**.
 2. **Create stack**, **With new resources (standard)**. **Choose an existing template**, **Upload a template file**, choose `infra/srca-network.yaml` from the repo. **Next**.
 3. Stack name: **srca-network**. Leave every parameter at its default (the VPC is `10.20.0.0/16`). **Next**, **Next**, tick nothing special (the template creates no IAM resources), **Submit**.
@@ -89,6 +116,7 @@ Write down the three security group IDs.
   "Statement": [
     { "Sid": "ReadSrcaSecrets", "Effect": "Allow", "Action": "secretsmanager:GetSecretValue",
       "Resource": ["SECRET_ARN_DB_APP_ROLE", "SECRET_ARN_APP_SETTINGS"] },
+    { "Sid": "SendSrcaEmail", "Effect": "Allow", "Action": ["ses:SendEmail", "ses:SendRawEmail"], "Resource": "SES_IDENTITY_ARN" },
     { "Sid": "SrcaPhotos", "Effect": "Allow", "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
       "Resource": "arn:aws:s3:::YOUR_PHOTO_BUCKET/photos/*" }
   ]
@@ -248,6 +276,9 @@ Put this in the runbook.
 | `ADMIN_EMAIL` | **Secrets Manager** | the `srca/app/settings` ARN with `:ADMIN_EMAIL` |
 | `ADMIN_PASSWORD` | **Secrets Manager** | the `srca/app/settings` ARN with `:ADMIN_PASSWORD` |
 | `MFA_ENCRYPTION_KEY` | **Secrets Manager** | the `srca/app/settings` ARN with `:MFA_ENCRYPTION_KEY` |
+| `EMAIL_TRANSPORT` | Plain text | `ses` |
+| `EMAIL_FROM` | Plain text | an address on the domain you verified in SES, for example `Solomon Rise & Care <no-reply@your-domain>` |
+| `EMAIL_REPLY_TO` | Plain text | a monitored inbox, so visitors' replies reach a person |
 | `PHOTO_BUCKET` | Plain text | the bucket name |
 | `AWS_REGION` | Plain text | `us-west-2` |
 
@@ -286,7 +317,7 @@ curl -i http://YOUR_HOSTNAME/health/live        # 301 with a Location: https://.
 4. **DMARC:** add a TXT record at `_dmarc.yourdomain` with `v=DMARC1; p=none; rua=mailto:an-address-we-read@yourdomain`. Start with `p=none`; tighten later.
 5. **Sandbox:** new SES accounts can only send to addresses you have verified. **Request production access now** (SES, **Account dashboard**, **Request production access**) because approval can take about a day. For the demo, verify the team's emails as recipients so it works either way.
 6. Prove it: send a test message to a Gmail address, open **Show original**, and look for `SPF: PASS`, `DKIM: PASS`, `DMARC: PASS`. Screenshot that for the handoff.
-7. The instance role needs `ses:SendEmail` on the identity for the app to send. Add that to the inline policy once the app code sends mail.
+7. The instance role needs permission to send. The inline policy in section 4 already has a `SendSrcaEmail` statement: replace `SES_IDENTITY_ARN` with your verified identity's ARN (SES, Identities, your domain, the ARN is shown on its page). The app's code and settings are described in `docs/inquiry-and-email.md`.
 
 ## 13. Backups and the Restore Test (Required Before Launch)
 

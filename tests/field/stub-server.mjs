@@ -14,6 +14,7 @@ export function startStub() {
     entries: new Map(),      // client_id -> entry body
     photos: new Map(),       // `${client_id}/${photo_id}` -> byte length
     posts: 0,                // how many POST /entries requests arrived (retries included)
+    signedOut: false,        // when true, POSTs answer 401 like a server whose session expired
     dropResponses: 0,        // for the next N new entries: save it, then cut the connection before answering
   };
 
@@ -27,6 +28,7 @@ export function startStub() {
     }
     if (url.pathname.startsWith('/api/')) {
       if (req.headers['x-csrf-token'] !== 'test-token') return json(403, { error: 'bad token' });
+      if (state.signedOut && req.method !== 'GET') return json(401, { error: 'sign in' });
       if (req.method === 'POST' && url.pathname === '/api/field/entries') {
         state.posts += 1;
         const body = JSON.parse((await readBody()).toString('utf8'));

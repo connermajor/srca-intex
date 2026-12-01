@@ -51,7 +51,7 @@
       <% }) %>
 
       <div class="form-actions">
-        <button class="btn btn-primary" type="submit"><%- icon('check', 18) %> <%= mode === 'new' ? `Add ${cfg.singular}` : 'Save changes' %></button>
+        <button class="btn btn-primary" type="submit"><%- icon('check', 18) %> <%= mode === 'new' ? `Add ${titleCase(cfg.singular)}` : 'Save Changes' %></button>
         <a class="btn btn-secondary" href="/admin/<%= cfg.key %>">Cancel</a>
       </div>
     </form>
