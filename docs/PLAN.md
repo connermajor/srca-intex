@@ -47,6 +47,7 @@ Everyone also writes their own lines in `AI-DISCLOSURE.md`, and everyone must be
 | Admin guide and runbook (handoff documents) | First drafts for what exists today, merged. Publishing, field-entry approval, and CRM export steps are added when those screens exist |
 | Inquiry form rules, spam checks, 5-business-day math, safe CSV export, email sender and templates (no database needed) | Built and merged. The form page, route, and CRM screens wait on the schema (see `docs/inquiry-and-email.md`) |
 | Staff dashboard numbers and the external API call (exchange rate) | Built and merged. Meets two IS 403 requirements |
+| IS 404 handoff PDF (pre-written, with architecture diagram and a build script) and the AI disclosure statement draft | Drafted, in an open PR. Blanks wait on the deployed environment and on each teammate's own words |
 | Get Involved, Contact, Our Businesses, Impact Map, University Project Board | Not started (need the schema and content from SRCA, see `docs/content-needed.md`) |
 | Inquiry form and CRM, content editing, AI features, public results, impact map | Not started (need the schema) |
 

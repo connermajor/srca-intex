@@ -1,0 +1,221 @@
+# IS 404 Handoff: The SRCA Website on AWS
+
+*Team: Sharon, Carlos, Heber, Conner. Client: Solomon Rise & Care Association (SRCA). INTEX Fall 2026.*
+
+<!-- draft-only:start -->
+> **How to use this file.** It is pre-written from our design. Every item in **red `[FILL ...]`** can only be completed from the real deployed environment (a URL, a pasted output, a screenshot, a check we ran). Do not guess: run the thing, paste the result. Build the PDF with `node docs/is404/build-handoff-pdf.mjs` (add `--final` for the version you submit: it refuses to build while any `[FILL` is left, or if it spots something that looks like a password or key). **Never put a password, access key, or secret value in this document.** Resource names, IDs, and ARNs are not secrets. Review the saved configuration text before you paste it.
+<!-- draft-only:end -->
+
+| | |
+|---|---|
+| **Website address** | [FILL: https://your-custom-hostname] |
+| **Elastic Beanstalk environment** | [FILL: srca-env, application srca] |
+| **AWS Region** | us-west-2 (Oregon), across two Availability Zones |
+| **Database** | RDS for PostgreSQL, `srca-db` [FILL: confirm engine and version] |
+| **Date this was written** | [FILL: date] |
+
+## 1. The Live Website
+
+**URL:** [FILL: https://your-custom-hostname]
+
+It uses a custom hostname (not the default AWS address) and HTTPS, and plain `http://` redirects to `https://`. Quick proof, run from any computer:
+
+```bash
+curl -i https://YOUR-HOSTNAME/health/live      # expect: HTTP/2 200  {"status":"live"}
+curl -i http://YOUR-HOSTNAME/health/live       # expect: 301 with a Location: https://... header
+curl -i https://YOUR-HOSTNAME/health/ready     # expect: HTTP/2 200  {"status":"ready"}
+```
+
+[FILL: paste the three results here]
+
+## 2. Elastic Beanstalk Saved Configuration (Full Text)
+
+How it was produced: Elastic Beanstalk, application `srca`, **Saved configurations**, save the running environment as `srca-final`; then read the file from the Beanstalk S3 bucket (`elasticbeanstalk-us-west-2-<account-id>`, folder `resources/templates/srca/`) in CloudShell or the S3 console.
+
+**Before pasting:** names, ARNs, subnet and security-group IDs are fine. If you see anything that looks like a password, key, or token, stop and fix the environment (secrets must be Secrets Manager references, never plain text).
+
+```yaml
+[FILL: paste the full text of the saved configuration file]
+```
+
+## 3. CloudShell Output
+
+Run in AWS CloudShell, in the Region of our environment. Replace the VPC ID with the ID of `srca-vpc` (it is also in the CloudFormation stack's **Outputs**). Paste the **complete** output of each.
+
+```bash
+VPC_ID="vpc-REPLACE_ME"
+
+aws ec2 describe-subnets   --filters "Name=vpc-id,Values=$VPC_ID"   --query "Subnets[*].{Name:Tags[?Key=='Name']|[0].Value,SubnetId:SubnetId,AZ:AvailabilityZone,CIDR:CidrBlock,State:State}"   --output table
+
+aws ec2 describe-vpcs \
+  --vpc-ids "$VPC_ID" \
+  --query 'Vpcs[0].{VpcId:VpcId,IsDefault:IsDefault,PrimaryIPv4:CidrBlock,AssociatedIPv4CIDRs:CidrBlockAssociationSet[?CidrBlockState.State==`associated`].CidrBlock}' \
+  --output json
+```
+
+[FILL: paste the output of both commands. Expected: four subnets (two public, two private) in two Availability Zones, and a VPC with the range 10.20.0.0/16, which does not overlap the labs' 10.10.0.0/16.]
+
+## 4. Database Console Screenshot
+
+The Amazon RDS **Databases** page, showing the table with the columns **DB identifier, Status, Role, Engine, and Region & AZ**.
+
+![The RDS Databases page](evidence/rds-databases.png)
+
+[FILL: add `docs/is404/evidence/rds-databases.png`. Crop out anything you do not need.]
+
+## 5. A Merged Pull Request From a Feature Branch Into `main`
+
+Every change to `main` went through a reviewed pull request from a feature branch. Examples:
+
+- Staff login with roles and two-step verification: https://github.com/connermajor/srca-intex/pull/4 (branch `feat/admin-roles-mfa`, merged into `main`)
+- Brand and public pages: https://github.com/connermajor/srca-intex/pull/6 (branch `feat/brand-public-pages`, merged into `main`)
+- The full list: https://github.com/connermajor/srca-intex/pulls?q=is%3Apr+is%3Amerged
+
+## 6. Handoff Documentation
+
+### 6.1 Why SRCA Can Trust This Solution
+
+The site runs on AWS behind a load balancer that is ready to use two data-center zones, with a private database that only our application can reach and that is backed up every day (with a restore we tested before launch). Every sign-in and change by staff is recorded, staff accounts need a code from their phone as well as a password, and the people shown in photos are protected by consent rules built into the software. It was built with automated tests on every change, and it comes with a staff guide and a technical runbook so SRCA's own people can run it. [FILL: confirm each claim is still true on submission day; delete any that are not.]
+
+### 6.2 Security Features
+
+- **Encrypted in transit:** HTTPS with a certificate from AWS Certificate Manager; `http://` redirects to `https://`; the app connects to the database over TLS and verifies the server's certificate.
+- **Private database:** it sits in private subnets with **no public address and no route to the internet**.
+- **Tight firewalls (security groups):** the database accepts connections on port 5432 **only** from the application's security group and an administrator's security group, never from `0.0.0.0/0`.
+- **Least-privilege database access:** the application connects as `srca_app_role`, which can read and write rows but cannot create, change, or drop tables (details in 6.8).
+- **No secrets in code:** passwords and keys live in AWS Secrets Manager and reach the app as environment properties; nothing secret is in the repository (checked by a scan of the code and its full history).
+- **Encrypted at rest:** the database and the photo storage are encrypted. The photo bucket **blocks all public access**; photos are only reachable through the app, which checks consent and approval.
+- **Scoped server permissions:** the web servers' IAM role may read only the named secrets, write only the `photos/` part of the bucket, and send email only from the verified identity.
+- **No remote login to servers:** no SSH port is open; administrators use AWS Systems Manager Session Manager (browser shell). The instance metadata service version 1 is disabled.
+- **Staff access control:** password plus authenticator-app code, three roles (admin, editor, viewer) re-checked from the database on every request, an audit log of sign-ins and changes, and login rate limiting.
+- **Web protections:** strict content security policy, a secret token on every form (CSRF), parameterized SQL only, escaped output, and checked uploads.
+- **Documented threats:** an 18-item threat model in `docs/threat-model.md` lists what we did and what is still open.
+
+### 6.3 Reliability Features
+
+- **Two Availability Zones:** the load balancer and the environment's networking cover two zones (public subnets in different zones), so the environment can run web servers in both and keep serving if one zone fails.
+- **Health checks:** the load balancer checks `/health/live` and only sends visitors to healthy servers; `/health/ready` also proves the database is reachable.
+- **Rolling deployments with health checks:** a bad release is stopped before it replaces healthy servers, and the previous version can be redeployed.
+- **Backups and a tested restore:** automated daily database backups kept 7 days; one restore was performed and compared before launch [FILL: date and result].
+- **Offline-first field app:** staff in places with no signal keep recording on their phones, and entries sync later without loss or duplication, so a short outage or a bad connection does not lose data.
+- **Monitoring:** enhanced health reporting, logs streamed to CloudWatch (7 days), and a budget alert that emails when spending drifts.
+- **Honest limit:** the database is a **single instance** with no automatic failover. A zone failure affecting it would mean restoring from backup. Multi-AZ (a standby in the second zone) is the upgrade and costs roughly double the database line.
+
+### 6.4 Scalability Features
+
+- **Auto Scaling:** the environment runs between 1 and 2 servers today; raising the maximum is one setting. The load balancer spreads visitors across them.
+- **Stateless web servers:** sessions live in PostgreSQL and photos live in S3, never on a server's disk, so any server can answer any request and servers can be added or replaced freely.
+- **Small, cacheable pages:** the pages are 12 to 89 KB and the field app is 43 KB, so each server can serve many visitors; the field app does most of its work on the phone.
+- **Database growth path:** storage can grow, the instance can be moved to a bigger class, and Aurora Serverless is an alternative if traffic becomes unpredictable.
+- **Photos:** S3 scales without any change, and photos are shrunk to about 150 KB before upload.
+- **Next steps if SRCA grows:** a content delivery network for faster pages in the Pacific, a read replica, and a Multi-AZ database.
+
+### 6.5 Architecture Diagram
+
+![Architecture: Availability Zones, subnets, Elastic Beanstalk load balancer and servers, and the database](architecture.png)
+
+Solid boxes run from day one. Dashed boxes are added when load grows or are an optional upgrade. Subnet ranges match the CloudFormation template `infra/srca-network.yaml`. [FILL: check that the diagram matches the environment as built (instance count, instance type, database class); regenerate with `node docs/is404/build-architecture.mjs` if anything differs.]
+
+### 6.6 How a Request Travels: From the Public Internet to the Database
+
+1. **A visitor opens our address.** Their browser asks DNS for our custom hostname, which points (a CNAME) to the environment's load balancer.
+2. **The request enters the VPC through the internet gateway** and reaches the **Application Load Balancer**, which lives in both public subnets.
+3. **The load balancer ends the secure connection** (it holds the certificate) and answers plain `http://` with a redirect to `https://`.
+4. **It forwards the request to a healthy web server** (an EC2 instance in a public subnet). On the server, nginx hands the request to the Node.js application.
+5. **The application checks the visitor's session and queries the database.** The database is in a private subnet and its firewall only accepts the application's security group, so this is the only path in. The application uses `srca_app_role` and a verified TLS connection.
+6. **The application may also use** S3 (photos, through a private endpoint), Secrets Manager (passwords at startup), SES (email), and CloudWatch (logs). The response goes back out the same way.
+
+### 6.7 Checking Health and Troubleshooting
+
+**Is it up?** Open `https://YOUR-HOSTNAME/health/live` (should say `{"status":"live"}`) and `/health/ready` (should say `{"status":"ready"}`). In the Elastic Beanstalk console the environment should show health **Ok**.
+
+| What you see | What it usually means | What to do |
+|---|---|---|
+| `/health/live` fails or times out | The server or load balancer is down or unhealthy | Elastic Beanstalk, **Health** and **Logs**; restart the app server; if a recent deployment caused it, redeploy the previous version |
+| `/health/ready` returns 503 but `/health/live` is fine | The app cannot reach the database | Check the database is **Available** in RDS; check the security group rule from the app group to the database group; check the database password secret was not changed without changing the database role |
+| Staff cannot sign in | Wrong password, expired code, or the 15-minute lockout after repeated failures | Wait 15 minutes; an admin can reset two-step verification (Admin Guide, section 7) |
+| Emails not arriving | SES still in sandbox, domain not verified, or sending permission missing | Runbook, "Email Is Not Arriving" |
+| Photos not saving | Server role lacks bucket permission, or the bucket name setting is wrong | Check `PHOTO_BUCKET` and the role's S3 permission |
+| The costs look high | An environment or database left running | Billing, Cost Explorer; follow the teardown steps in the runbook |
+
+More detail is in `docs/runbook.md` and `docs/admin-guide.md`. Logs are in Elastic Beanstalk, **Logs**, and CloudWatch Logs.
+
+### 6.8 Database Roles and Grants
+
+**`srcaadmin`** (the RDS master user)
+- Created by RDS; its password is generated and kept in AWS Secrets Manager (a secret named like `rds!db-...`), never typed anywhere except at a database prompt.
+- Member of `rds_superuser` (the highest privilege RDS allows).
+- Used **only** by an administrator, in a VPC CloudShell, to create tables, run migrations, and set grants. The application never uses it.
+
+**`srca_app_role`** (what the website runs as)
+- `LOGIN` only; not a superuser; cannot create roles or databases.
+- `CONNECT` on database `srca`
+- `USAGE` on schema `public`
+- `SELECT, INSERT, UPDATE, DELETE` on all tables in schema `public`, and on tables created later (default privileges set by `srcaadmin`)
+- `USAGE` on all sequences in schema `public` (so it can generate ids), and on sequences created later
+- **No** `CREATE`, `ALTER`, `DROP`, or `TRUNCATE`, and no ownership of any table. This is deliberate and proven below.
+
+How to show it (run in a VPC CloudShell, paste the output):
+
+```sql
+\du                                  -- lists the roles and their attributes
+\dp public.*                         -- lists each table and who may do what
+-- connected as srca_app_role:
+DELETE FROM users WHERE false;       -- works (a normal write permission)
+DROP TABLE users;                    -- must FAIL with: must be owner of table users
+```
+
+[FILL: paste the output of the commands above, including the expected permission error.]
+
+### 6.9 Monthly Cost Estimate
+
+**Estimated range: about $54 to $89 per month if the environment runs all month.** [FILL: confirm against the AWS Pricing Calculator and the first real bill; adjust the table.]
+
+| Item | Assumption | Low | High |
+|---|---|---|---|
+| Application Load Balancer | 1 load balancer, light traffic | $17 | $25 |
+| EC2 web servers | t3.micro, 1 running (up to 2 at peak) | $8 | $16 |
+| Public IPv4 addresses | 2 on the load balancer, 1 to 2 on servers (about $3.65 each) | $11 | $15 |
+| RDS PostgreSQL | db.t4g.micro single instance, 20 GiB gp3 storage, 7-day backups | $14 | $18 |
+| S3 photos | under 10 GB | $0 | $1 |
+| Secrets Manager | 3 secrets at about $0.40 each | $1 | $2 |
+| CloudWatch logs and metrics | 7-day retention | $1 | $4 |
+| Route 53 and domain | 1 hosted zone, domain about $13 a year (may be free if the course domain is used) | $0 | $2 |
+| SES email | a few hundred messages | $0 | $1 |
+| AI service (if used) | priced separately | $0 | $5 |
+| **Total** | | **about $54** | **about $89** |
+
+**Assumptions:** Region us-west-2; on-demand list prices (not reserved or savings plans); about 730 hours in a month; low traffic (a small charity's site); no NAT gateway (saves about $32 a month because servers use public addresses and a free S3 endpoint); no Multi-AZ database (that would add roughly the database line again); no data-transfer charges worth noting at this size. Prices are approximate and change; check the AWS Pricing Calculator before quoting.
+
+**Biggest levers:** an always-on Multi-AZ database (more), Aurora instead of RDS (about $30 more a month), a NAT gateway (about $32 more), and running two servers all the time (about $8 more). For the project week the real spend is a few dollars, because the environment only runs for a few days.
+
+**Who pays:** SRCA owns the AWS account and the domain at handoff. A budget alert emails when spending crosses the limit; it warns but does not stop spending.
+
+### 6.10 Known Limits (Honest List)
+
+[FILL: finalize on Thursday from the Trello board. Start from these, and delete or add:]
+- The database is a single instance (no automatic failover); recovery is from a backup.
+- The login attempt limiter counts per server, so with two servers an attacker gets about twice the attempts.
+- Entries waiting on a phone are protected by the phone's screen lock, not by extra encryption from our app.
+- Editing the same record on two phones, and the screen to choose between versions, is not built yet.
+- [FILL: anything else found while testing]
+
+## 7. Extra Credit: Infrastructure as Code
+
+The foundational VPC components can be recreated in the customer's own AWS account from a CloudFormation template: `infra/srca-network.yaml` in the repository. It creates the VPC, two public and two private subnets across two Availability Zones, route tables, an internet gateway, an S3 endpoint, three security groups, and the database subnet group. (It does not create the database or the Beanstalk environment, which the brief says is not required.) The template passes `cfn-lint`, and automated tests guard its address-range rules.
+
+[FILL: screenshot of the CloudFormation stack `srca-network` in state CREATE_COMPLETE, with its Events or Resources tab: `docs/is404/evidence/cloudformation-stack.png`]
+
+![The CloudFormation stack reached CREATE_COMPLETE](evidence/cloudformation-stack.png)
+
+## Submission Checklist
+
+- [ ] 1. URL of the page on the custom hostname, and the three health checks pasted
+- [ ] 2. Full Beanstalk saved configuration text, reviewed for secrets
+- [ ] 3. CloudShell output of both commands with the real VPC ID
+- [ ] 4. RDS Databases page screenshot (identifier, status, role, engine, Region and AZ)
+- [ ] 5. Link to a merged pull request from a feature branch into `main`
+- [ ] 6. Handoff documentation: trust paragraph, security, reliability, scalability, labeled diagram, traffic flow, health and troubleshooting, database roles and grants, monthly cost range with assumptions
+- [ ] 7. Extra credit: CloudFormation template, with the stack screenshot
+- [ ] Built with `--final` (no red FILL markers left) and reopened to check every page
+- [ ] Every claim in sections 6.1 to 6.4 was true on the day we submitted
