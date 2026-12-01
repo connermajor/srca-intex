@@ -37,7 +37,7 @@ What we do not collect. We do not use advertising trackers. Visitors to the publ
 ## 3. Who Can See It
 
 - Our staff, according to their role. Viewers can look, editors can change content, and admins manage accounts. Only admins can export the inquiry list.
-- Companies that help us run the service, only so they can do that work: Amazon Web Services (hosting, storage, and email delivery) [and the AI service, named here once chosen: [name], which receives only inquiry text needed to suggest a category or draft a reply, with names and contact details removed where we can].
+- Companies that help us run the service, only so they can do that work: Amazon Web Services (hosting, storage, and email delivery) [and the AI service, named here once chosen: [name], which receives only inquiry text needed to suggest a category or draft a reply, with names and contact details removed where we can]. A currency exchange rate service answers a request from our own computers for the day's rate. It receives nothing about you or the people we serve.
 - No one else. We do not sell or rent your information. We do not send photos of people, or any information about people we serve, to an AI service.
 - We may share information if the law requires it, or to protect someone from serious harm.
 

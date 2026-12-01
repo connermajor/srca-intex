@@ -14,7 +14,8 @@
     <% if (!rows.length) { %>
       <div class="empty card"><h2>Nothing logged yet</h2></div>
     <% } else { %>
-      <div class="table-wrap">
+      <%# Keyboard access to the sideways-scrolling table on small screens. %>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Audit log entries (scrolls sideways on small screens)">
         <table class="data-table">
           <caption class="sr-only">Audit log</caption>
           <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Details</th><th scope="col">From</th></tr></thead>
