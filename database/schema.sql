@@ -1,8 +1,8 @@
 -- =====================================================================================================
 -- SRCA INTEX: starter database schema (PostgreSQL)
 --
--- Starter tables only. The real SRCA data model (IS 402: normalized to 3NF) is added by the team through
--- reviewed pull requests; see docs/is402. Tables here:
+-- Starter tables only. The SRCA data model (IS 402, normalized to 3NF) is in db/migrations/002_srca_data_model.sql;
+-- see docs/is402/data-model.md. Tables here:
 --   users    the staff who may sign in to the admin area
 --   session  who is signed in (used by connect-pg-simple)
 --

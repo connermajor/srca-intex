@@ -1,0 +1,193 @@
+erDiagram
+  contacts {
+    int contact_id PK
+    int partner_org_id FK
+    varchar contact_first_name
+    varchar contact_last_name
+    varchar contact_email UK
+    varchar contact_phone
+    varchar contact_job_title
+    varchar contact_country_or_state
+    timestamptz created_at
+  }
+  donations {
+    int donation_id PK
+    int partner_org_id FK
+    int project_id FK
+    numeric donation_amount_usd
+    date donation_date
+  }
+  field_entries {
+    int field_entry_id PK
+    uuid field_entry_client_id UK
+    int project_id FK
+    int location_id FK
+    int student_id FK
+    varchar field_entry_type
+    date field_entry_date
+    numeric field_entry_latitude
+    numeric field_entry_longitude
+    numeric field_entry_gps_accuracy_m
+    text field_entry_notes
+    bool field_entry_consent_recorded
+    varchar field_entry_consent_names
+    bool field_entry_includes_child
+    bool field_entry_guardian_consent
+    int field_entry_recorded_by FK
+    varchar field_entry_review_status
+    int field_entry_reviewed_by FK
+    timestamptz field_entry_reviewed_at
+    timestamptz field_entry_captured_at
+    timestamptz field_entry_synced_at
+    varchar field_entry_device_id
+  }
+  field_entry_metrics {
+    int field_entry_id PK, FK
+    varchar metric_type PK
+    numeric metric_value
+  }
+  field_entry_photos {
+    int photo_id PK
+    int field_entry_id FK
+    uuid client_photo_id UK
+    varchar photo_s3_key UK
+    int photo_bytes
+    timestamptz photo_uploaded_at
+  }
+  inquiries {
+    int inquiry_id PK
+    int contact_id FK
+    varchar inquiry_type
+    varchar inquiry_giving_range
+    text inquiry_message
+    bool inquiry_newsletter_opt_in
+    bool inquiry_consent_to_contact
+    varchar inquiry_source_page
+    timestamptz inquiry_submitted_at
+    varchar inquiry_status
+    int inquiry_assigned_to FK
+    text inquiry_response
+    timestamptz inquiry_responded_at
+    varchar inquiry_ai_priority
+    text inquiry_ai_draft_reply
+    int inquiry_ai_reviewed_by FK
+  }
+  inquiry_pillars {
+    int inquiry_id PK, FK
+    varchar pillar_code PK, FK
+  }
+  inquiry_support_types {
+    int inquiry_id PK, FK
+    varchar support_type PK
+  }
+  locations {
+    int location_id PK
+    varchar location_town
+    varchar location_province
+    numeric location_latitude
+    numeric location_longitude
+  }
+  partner_orgs {
+    int partner_org_id PK
+    varchar partner_org_name UK
+    varchar partner_org_type
+    varchar partner_org_country
+    varchar partner_org_website
+    varchar partner_org_status
+    text partner_org_notes
+    timestamptz created_at
+  }
+  pillars {
+    varchar pillar_code PK
+    varchar pillar_name UK
+    varchar pillar_slug UK
+  }
+  projects {
+    int project_id PK
+    varchar pillar_code FK
+    int location_id FK
+    varchar project_name UK
+    varchar project_status
+    date project_start_date
+    numeric project_budget_usd
+  }
+  receipts {
+    int receipt_id PK
+    int field_entry_id FK
+    numeric receipt_amount
+    char receipt_currency
+    varchar receipt_vendor
+    varchar receipt_photo_s3_key
+  }
+  roles {
+    varchar role_code PK
+    varchar role_name
+    varchar role_description
+  }
+  schools {
+    int school_id PK
+    int location_id FK
+    varchar school_name
+  }
+  stories {
+    int story_id PK
+    int project_id FK
+    varchar story_title
+    text story_body
+    varchar story_status
+    int story_author FK
+    timestamptz story_published_at
+    varchar story_featured_photo_s3_key
+    timestamptz created_at
+  }
+  students {
+    int student_id PK
+    int school_id FK
+    varchar student_first_name
+    varchar student_last_name
+    varchar student_grade
+    varchar student_guardian_name
+  }
+  users {
+    int user_id PK
+    varchar user_email UK
+    varchar user_password
+    varchar user_first_name
+    varchar user_last_name
+    timestamptz created_at
+    varchar user_role FK
+    bool mfa_enabled
+    text mfa_secret_enc
+    bigint mfa_last_step
+    jsonb mfa_recovery_hashes
+  }
+  subscribers {
+    int subscriber_id PK
+    varchar subscriber_email UK
+    timestamptz subscriber_subscribed_at
+    timestamptz subscriber_unsubscribed_at
+  }
+  contacts ||--o{ inquiries : "contact_id"
+  field_entries ||--o{ field_entry_metrics : "field_entry_id"
+  field_entries ||--o{ field_entry_photos : "field_entry_id"
+  field_entries ||--o{ receipts : "field_entry_id"
+  inquiries ||--o{ inquiry_pillars : "inquiry_id"
+  inquiries ||--o{ inquiry_support_types : "inquiry_id"
+  locations |o--o{ field_entries : "location_id"
+  locations |o--o{ projects : "location_id"
+  locations |o--o{ schools : "location_id"
+  partner_orgs |o--o{ contacts : "partner_org_id"
+  partner_orgs ||--o{ donations : "partner_org_id"
+  pillars ||--o{ inquiry_pillars : "pillar_code"
+  pillars ||--o{ projects : "pillar_code"
+  projects |o--o{ donations : "project_id"
+  projects ||--o{ field_entries : "project_id"
+  projects |o--o{ stories : "project_id"
+  roles ||--o{ users : "user_role"
+  schools |o--o{ students : "school_id"
+  students |o--o{ field_entries : "student_id"
+  users |o--o{ field_entries : "field_entry_recorded_by"
+  users |o--o{ field_entries : "field_entry_reviewed_by"
+  users |o--o{ inquiries : "inquiry_assigned_to"
+  users |o--o{ inquiries : "inquiry_ai_reviewed_by"
+  users |o--o{ stories : "story_author"
