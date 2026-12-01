@@ -27,9 +27,9 @@
       <%# Bottom right: the admin sign in button. It opens the pop-up below (or goes to /login without JavaScript).
          Once signed in, the maintain buttons live in the dark bar at the top of every page instead. %>
       <% if (!user && path !== '/login') { %>
-        <a class="btn btn-secondary btn-sm" href="/login" data-open-signin><%- icon('lock', 16) %> Admin sign in</a>
+        <a class="btn btn-secondary btn-sm" href="/login" data-open-signin><%- icon('lock', 16) %> Admin Sign In</a>
       <% } else if (user) { %>
-        <a class="btn btn-secondary btn-sm" href="/admin"><%- icon('lock', 16) %> Admin tools</a>
+        <a class="btn btn-secondary btn-sm" href="/admin"><%- icon('lock', 16) %> Admin Tools</a>
       <% } %>
     </div>
   </footer>
@@ -37,7 +37,7 @@
   <% if (!user && path !== '/login') { %>
     <dialog class="signin-dialog" id="signin-dialog" aria-labelledby="signin-h">
       <div class="dialog-head">
-        <h2 id="signin-h">Admin sign in</h2>
+        <h2 id="signin-h">Admin Sign In</h2>
         <button class="dialog-close" type="button" data-close-signin aria-label="Close"><%- icon('x', 20) %></button>
       </div>
       <p class="muted">For SRCA staff who maintain this site. Visitors do not need an account.</p>

@@ -49,4 +49,11 @@ function fmtDate(value) {
   return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 }
 
-module.exports = { escapeHtml, renderBody, clip, fmtDate };
+// Small words stay lowercase in titles (the team's rule: titles, labels and buttons are Title Case; sentences stay sentences).
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'with']);
+/** "help article" -> "Help Article";  "pillars of interest" -> "Pillars of Interest". The first word is always capitalized. */
+function titleCase(text) {
+  return String(text ?? '').split(' ').map((word, i) => (i > 0 && SMALL_WORDS.has(word.toLowerCase()) ? word.toLowerCase() : word.charAt(0).toUpperCase() + word.slice(1))).join(' ');
+}
+
+module.exports = { escapeHtml, renderBody, clip, fmtDate, titleCase };

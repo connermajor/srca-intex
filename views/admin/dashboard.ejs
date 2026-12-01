@@ -4,8 +4,46 @@
 <section class="page-head">
   <div class="container">
     <p class="eyebrow">Admin</p>
-    <h1>Maintain your site</h1>
+    <h1>Maintain Your Site</h1>
     <p class="lead">Add, edit and delete the content visitors see. Changes appear on the public pages right away.</p>
+  </div>
+</section>
+
+<%# At a glance: a few live numbers. Everyone sees their last sign-in and the exchange rate; admins also see account security. %>
+<% const when = (d) => new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC'; %>
+<section class="section tight" aria-labelledby="glance-h">
+  <div class="container">
+    <h2 id="glance-h">At a Glance</h2>
+    <div class="stat-grid">
+      <div class="stat">
+        <p class="stat-value small"><%= metrics.previousSignIn ? when(metrics.previousSignIn) : 'First time' %></p>
+        <p class="stat-label">Your Last Sign-In</p>
+        <p class="stat-detail"><%= metrics.previousSignIn ? 'If this was not you, tell an admin.' : 'Welcome. This is your first sign-in.' %></p>
+      </div>
+      <div class="stat">
+        <% if (fx) { %>
+          <p class="stat-value"><%= fx.rate.toFixed(2) %></p>
+          <p class="stat-label">Solomon Islands Dollars per US Dollar</p>
+          <p class="stat-detail">As of <%= when(fx.asOf) %><%= fx.stale ? ' (the latest we could get)' : '' %>. <a href="https://www.exchangerate-api.com" rel="noopener">Rates By Exchange Rate API</a></p>
+        <% } else { %>
+          <p class="stat-value small">Unavailable</p>
+          <p class="stat-label">Solomon Islands Dollars per US Dollar</p>
+          <p class="stat-detail">The exchange rate service did not answer. Try again later. <a href="https://www.exchangerate-api.com" rel="noopener">Rates By Exchange Rate API</a></p>
+        <% } %>
+      </div>
+      <% if (metrics.admin) { %>
+        <div class="stat">
+          <p class="stat-value"><%= metrics.admin.twoStepOn %> of <%= metrics.admin.staff %></p>
+          <p class="stat-label">Staff With Two-Step Sign-In On</p>
+          <p class="stat-detail"><%= metrics.admin.twoStepOn === metrics.admin.staff ? 'Everyone is protected.' : 'The rest turn it on at their next sign-in.' %></p>
+        </div>
+        <div class="stat">
+          <p class="stat-value"><%= metrics.admin.signIns %></p>
+          <p class="stat-label">Sign-Ins in the Last 7 Days</p>
+          <p class="stat-detail"><%= metrics.admin.failedSignIns %> failed attempt<%= metrics.admin.failedSignIns === 1 ? '' : 's' %> in the same time.</p>
+        </div>
+      <% } %>
+    </div>
   </div>
 </section>
 

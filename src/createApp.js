@@ -10,7 +10,7 @@ const { publicRoutes } = require('./routes/public');
 const { authRoutes } = require('./routes/auth');
 const { adminRoutes } = require('./routes/admin');
 const { icon } = require('./lib/icons');
-const { clip, fmtDate } = require('./lib/format');
+const { clip, fmtDate, titleCase } = require('./lib/format');
 
 // Links shown in the footer and available to every template as `links`.
 const LINKS = {
@@ -20,11 +20,12 @@ const LINKS = {
 /**
  * @param pool     the PostgreSQL connection pool
  * @param env      environment variables (a parameter so tests can pass their own)
+ * @param getUsdToSbd  optional replacement for the exchange-rate lookup (tests pass a fake so they never use the internet)
  * @param ensureReady  an async function that resolves once the database is prepared (tables, starter content). The first
  *                     request waits for it (up to 25 seconds). On a serverless host there is no "startup", so this is
  *                     how the very first visit gets the database ready. Tests prepare the database themselves.
  */
-function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter }) {
+function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter, getUsdToSbd }) {
   const app = express();
   const production = env.NODE_ENV === 'production';
 
@@ -35,6 +36,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.locals.icon = icon;             // lets every template call icon('shield')
   app.locals.clip = clip;
   app.locals.fmtDate = fmtDate;
+  app.locals.titleCase = titleCase;         // lets every template write Title Case names: titleCase('help article')
 
   // Security headers. The Content-Security-Policy says exactly where a page may load things from.
   app.use(helmet({
@@ -104,7 +106,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
 
   app.use('/', publicRoutes(pool));
   app.use('/', authRoutes(pool, limiter, env));
-  app.use('/admin', adminRoutes(pool));
+  app.use('/admin', adminRoutes(pool, { getUsdToSbd }));
 
   // Anything that did not match above is a 404.
   app.use((req, res, next) => next(Object.assign(new Error('That page could not be found.'), { status: 404 })));
