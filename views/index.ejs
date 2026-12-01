@@ -57,9 +57,11 @@
   <div class="band-shade" aria-hidden="true"></div>
   <div class="container">
     <p class="eyebrow">How We Work</p>
-    <h2 id="model-h">A job first, then a business.</h2>
-    <p>Most people we lent to had never held a job, and most of those small businesses did not last. So we start by creating jobs, and people learn the skills and earn the steady income that make running a business possible later.</p>
-    <p><a class="btn btn-sun" href="/our-work/jobs">How Job Creation Works</a></p>
+    <h2 id="model-h">Local teams do the work. Every result is checked.</h2>
+    <%# The team size comes from results.js like every other number on the site. %>
+    <% const team = results.items.find((i) => i.key === 'local_team'); %>
+    <p><%= team ? `A local team of ${team.value.toLocaleString('en-US')} people` : 'A local team' %>, based in Honiara, builds the water stations, repairs homes and works with families every day. They record each visit where it happens, a second person reviews it, and only reviewed work is counted on this site.</p>
+    <p><a class="btn btn-sun" href="/accountability">See How We Count Results</a></p>
   </div>
 </section>
 
