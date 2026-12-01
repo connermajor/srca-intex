@@ -198,8 +198,10 @@ async function renderEntries() {
 async function trySync() {
   if (!navigator.onLine) return;
   const summary = await syncAll(renderEntries);
-  if (summary.stopped === 'signin') setText('sync-line', 'Please sign in again to send. Your entries are safe on this phone.');
+  const needsSignIn = summary.stopped === 'signin';
+  if (needsSignIn) setText('sync-line', 'Please sign in again to send. Your entries are safe on this phone.');
   else setText('sync-line', '');
+  $('signin-link').hidden = !needsSignIn;          // a link to the real sign-in page; it brings you back here afterwards
   await renderEntries();
 }
 
@@ -223,7 +225,7 @@ async function start() {
   setInterval(trySync, 30000);          // a gentle retry while the app is open
 
   if (navigator.onLine) {
-    try { await refreshLookups(); await fillLookups(); } catch (err) { if (err.signin) setText('sync-line', 'Please sign in to load the project list and to send entries.'); }
+    try { await refreshLookups(); await fillLookups(); } catch (err) { if (err.signin) { setText('sync-line', 'Please sign in to load the project list and to send entries.'); $('signin-link').hidden = false; } }
     trySync();
   }
 }

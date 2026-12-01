@@ -21,6 +21,12 @@ const secretbox = require('../lib/secretbox');
 const { audit } = require('../lib/audit');
 
 const ISSUER = 'SRCA';
+
+// "Where to go after signing in" (for example the field app asks people to sign in, then returns them to /field/).
+// Only a plain path on OUR OWN site is allowed. A full address, a "//" start (which browsers read as another website), or ".." would
+// let a link on a phishing page send a freshly signed-in person somewhere hostile (an "open redirect"), so they are all refused.
+const NEXT_PATTERN = /^\/[A-Za-z0-9\-._~\/]{0,150}$/;
+const safeNext = (value) => (typeof value === 'string' && NEXT_PATTERN.test(value) && !value.includes('//') && !value.includes('..') ? value : null);
 const PENDING_MINUTES = 10;        // how long someone has to finish step 2 after a correct password
 
 // When the email does not exist we still run a password check against this fake hash, so a wrong email and a
@@ -54,7 +60,9 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
   }
 
   router.get('/login', (req, res) => {
-    if (req.session && req.session.user) return res.redirect('/');
+    const next = safeNext(req.query.next);
+    if (req.session && req.session.user) return res.redirect(next || '/');
+    if (next) req.session.nextAfterLogin = next;        // remembered through the two-step flow; only people who arrive WITH ?next= get a cookie from this page
     res.render('login', { title: 'Admin sign in', noindex: true });
   });
 
@@ -82,13 +90,14 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
     }
 
     limiter.clear(key);
+    const next = req.session.nextAfterLogin || null;    // read BEFORE the new session replaces this one
     // Start a brand-new session id at login, so an id someone planted earlier is useless (session fixation).
     await regenerate(req);
     const pending = {
       id: user.user_id, email: user.user_email, name: `${user.user_first_name} ${user.user_last_name}`, first: user.user_first_name,
-      role: user.user_role, at: Date.now(), stage: user.mfa_enabled ? 'verify' : 'enroll',
+      role: user.user_role, at: Date.now(), stage: user.mfa_enabled ? 'verify' : 'enroll', next,
     };
-    if (!user.mfa_enabled && !mfaRequired) { await finishLogin(req, pending); return res.redirect('/'); }   // development only
+    if (!user.mfa_enabled && !mfaRequired) { await finishLogin(req, pending); return res.redirect(pending.next || '/'); }   // development only
     req.session.pending = pending;
     await save(req);
     return res.redirect(user.mfa_enabled ? '/login/mfa' : '/account/mfa/setup');
@@ -119,7 +128,7 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
           await pool.query('UPDATE users SET mfa_last_step = $1 WHERE user_id = $2', [step, pending.id]);
           limiter.clear(key);
           await finishLogin(req, pending);
-          return res.redirect('/admin');
+          return res.redirect(pending.next || '/admin');
         }
       } else if (totp.looksLikeRecovery(code)) {
         const hash = totp.hashRecovery(code);
@@ -129,7 +138,7 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
           limiter.clear(key);
           await audit(pool, req, 'mfa_recovery_used', `${hashes.length - 1} recovery codes left`);
           await finishLogin(req, pending);
-          return res.redirect('/admin');
+          return res.redirect(pending.next || '/admin');
         }
       }
     }
@@ -176,7 +185,7 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
     limiter.clear(key);
     await audit(pool, req, 'mfa_enrolled', 'two-step verification turned on');
     await finishLogin(req, pending);
-    return res.render('mfa-recovery', { title: 'Save Your Recovery Codes', noindex: true, codes });
+    return res.render('mfa-recovery', { title: 'Save Your Recovery Codes', noindex: true, codes, continueUrl: pending.next || '/admin' });
   });
 
   // Logging out destroys the server-side session AND removes the cookie from the browser.
@@ -190,4 +199,4 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
   return router;
 }
 
-module.exports = { authRoutes };
+module.exports = { authRoutes, safeNext };
