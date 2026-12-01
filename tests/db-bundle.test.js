@@ -73,6 +73,25 @@ test('database setup bundle: builds, applies twice, and leaves the website accou
   }
 });
 
+// Amazon RDS gives you an admin that is NOT a true superuser (it can create roles and databases, but Postgres refuses any ALTER ROLE that names
+// SUPERUSER or REPLICATION, even "NOSUPERUSER"). This reproduces that: the first real AWS run failed on exactly this, and a superuser test missed it.
+test('database setup bundle: also works for an RDS-style admin that is not a superuser', { skip }, async () => {
+  const file = path.join(os.tmpdir(), `srca-db-setup-rds-${process.pid}.sql`);
+  fs.writeFileSync(file, buildBundle());
+  const NAME = 'srca_bundle_rds_test', ADMIN = 'srca_rds_like_admin', ADMIN_PW = 'Admin-only_pw-123456';
+  const cleanup = () => admin(async (c) => { await c.query(`DROP DATABASE IF EXISTS ${NAME}`); await c.query('DROP ROLE IF EXISTS srca_app_role'); await c.query(`DROP ROLE IF EXISTS ${ADMIN}`); });
+  try {
+    await cleanup();
+    await admin(async (c) => { await c.query(`CREATE ROLE ${ADMIN} LOGIN CREATEROLE CREATEDB PASSWORD '${ADMIN_PW}'`); await c.query(`CREATE DATABASE ${NAME} OWNER ${ADMIN}`); });
+    const run = () => spawnSync('psql', [withDb(NAME, ADMIN, ADMIN_PW), '-v', 'ON_ERROR_STOP=1', '-v', `app_password=${APP_PASSWORD}`, '-q', '-f', file], { encoding: 'utf8' });
+    const first = run();
+    assert.equal(first.status, 0, `setup as a non-superuser admin failed (this is what RDS does):\n${first.stderr}`);
+    assert.equal(run().status, 0, 'and it is safe to run again');
+    const attrs = (await admin((c) => c.query("SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication FROM pg_roles WHERE rolname = 'srca_app_role'"))).rows[0];
+    assert.deepEqual(attrs, { rolsuper: false, rolcreatedb: false, rolcreaterole: false, rolreplication: false });
+  } finally { fs.rmSync(file, { force: true }); await cleanup(); }
+});
+
 test('infra/cloudshell-db-setup.sh: runs end to end, ends in PASS, and never prints a password', { skip }, async () => {
   const url = new URL(process.env.TEST_DATABASE_URL);
   const file = path.join(os.tmpdir(), `srca-db-setup-sh-${process.pid}.sql`); fs.writeFileSync(file, buildBundle());
