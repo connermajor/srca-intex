@@ -10,7 +10,7 @@ const { publicRoutes } = require('./routes/public');
 const { authRoutes } = require('./routes/auth');
 const { adminRoutes } = require('./routes/admin');
 const { icon } = require('./lib/icons');
-const { clip, fmtDate } = require('./lib/format');
+const { clip, fmtDate, titleCase } = require('./lib/format');
 
 // Links shown in the footer and available to every template as `links`.
 const LINKS = {
@@ -36,6 +36,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.locals.icon = icon;             // lets every template call icon('shield')
   app.locals.clip = clip;
   app.locals.fmtDate = fmtDate;
+  app.locals.titleCase = titleCase;         // lets every template write Title Case names: titleCase('help article')
 
   // Security headers. The Content-Security-Policy says exactly where a page may load things from.
   app.use(helmet({

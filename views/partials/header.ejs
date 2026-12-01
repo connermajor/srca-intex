@@ -42,7 +42,7 @@
         <% if (user) { %>
           <form class="nav-logout" method="post" action="/logout">
             <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
-            <button class="btn btn-secondary btn-sm" type="submit"><%- icon('logout', 16) %> Log out</button>
+            <button class="btn btn-secondary btn-sm" type="submit"><%- icon('logout', 16) %> Log Out</button>
           </form>
         <% } %>
       </nav>

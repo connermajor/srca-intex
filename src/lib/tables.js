@@ -35,9 +35,9 @@ const TABLES = {
     key: 'users', table: 'users', labelField: 'user_email', pk: 'user_id', title: 'Users', singular: 'user',
     blurb: 'The team members who can sign in and maintain this site.',
     fields: [
-      { name: 'user_first_name', label: 'First name', type: 'text', required: true, max: 60 },
-      { name: 'user_last_name', label: 'Last name', type: 'text', required: true, max: 60 },
-      { name: 'user_email', label: 'Email (the login name)', type: 'email', required: true, max: 254 },
+      { name: 'user_first_name', label: 'First Name', type: 'text', required: true, max: 60 },
+      { name: 'user_last_name', label: 'Last Name', type: 'text', required: true, max: 60 },
+      { name: 'user_email', label: 'Email (the Login Name)', type: 'email', required: true, max: 254 },
       { name: 'user_role', label: 'Role', type: 'select', required: true, options: ROLES, defaultValue: 'viewer',
         help: 'Viewer can look. Editor can change content. Admin can also manage users and see the audit log.' },
       // The password is special: it is hashed before saving, and left blank on edit to keep the old one.
@@ -45,7 +45,7 @@ const TABLES = {
         help: 'At least 8 characters. When editing, leave it blank to keep the current password.' },
     ],
     listColumns: [
-      { name: 'user_id', label: 'ID' }, { name: 'user_first_name', label: 'First name' }, { name: 'user_last_name', label: 'Last name' },
+      { name: 'user_id', label: 'ID' }, { name: 'user_first_name', label: 'First Name' }, { name: 'user_last_name', label: 'Last Name' },
       { name: 'user_email', label: 'Email' }, { name: 'user_role', label: 'Role' },
       { name: 'mfa_enabled', label: 'Two-Step On', type: 'bool' }, { name: 'created_at', label: 'Added', type: 'date' },
     ],

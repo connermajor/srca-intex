@@ -7,6 +7,8 @@
 | [build-vs-buy.md](build-vs-buy.md) | Build, configure, or buy for the CRM, site management, and email, with a recommendation |
 | [threat-model.md](threat-model.md) | What we protect, who might attack, what we did, and what is still open |
 | [privacy-policy.md](privacy-policy.md) | Draft privacy policy for the public site, with the promises the code must keep |
+| [admin-guide.md](admin-guide.md) | **For SRCA staff:** signing in, two-step verification, adding people, roles, lost phones, the audit log |
+| [runbook.md](runbook.md) | **For the technical maintainer:** health checks, deploying, database changes, secrets, restores, email problems |
 | [inquiry-and-email.md](inquiry-and-email.md) | The inquiry form and email pieces, and exactly how the route and CRM must use them |
 | [content-needed.md](content-needed.md) | What we still need from SRCA (names, partners, reports, locations, consent) |
 | [../brand/BRAND.md](../brand/BRAND.md) | The brand guide: logo files and use, colors with contrast ratios, type, photo guidance |

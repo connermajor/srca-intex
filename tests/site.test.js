@@ -50,7 +50,7 @@ test('a wrong password is refused with a message; a correct login shows the main
   assert.equal(ok.status, 302);
   const home = (await b.get('/')).text;
   assert.match(home, /Welcome back/);
-  for (const label of ['Maintain Users', 'Log out']) assert.match(home, new RegExp(label), label);
+  for (const label of ['Maintain Users', 'Log Out']) assert.match(home, new RegExp(label), label);
   assert.equal((await b.get('/admin')).status, 200);
 });
 
