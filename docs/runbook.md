@@ -42,7 +42,7 @@ If the release changes the database (a new file in `db/migrations/`), do the nex
 The app runs as a database role that **cannot create or change tables** on purpose. An admin applies changes:
 
 1. Open **CloudShell** and create a **VPC environment** in `srca-vpc`, a private subnet, security group `srca-db-admin-sg` (see the AWS guide, section 9).
-2. Upload the changed files (`database/schema.sql` and everything in `db/migrations/`) with **Actions, Upload file**.
+2. Upload the changed files (`database/schema.sql` and everything in `db/migrations/`) through S3: copy them to `s3://<photo-bucket>/setup/` from your computer with `aws s3 cp`, then copy them down in the shell with `aws s3 cp` (VPC shells have no Upload file menu). Remove the `setup/` folder afterward.
 **Shortcut:** `npm run db:bundle` builds one file, `dist/srca-db-setup.sql`, with the base tables, every migration, and the website account's permissions; `infra/cloudshell-db-setup.sh` applies it from a VPC CloudShell (you paste in the address and two passwords from the console, because that shell cannot call AWS) and re-proves the account is restricted. It is safe to run again after adding a migration.
 3. Connect as the admin user and apply them in order. Every file is written to be safe to run twice:
    `psql "host=DB_ENDPOINT port=5432 dbname=srca user=srcaadmin sslmode=require" -W -f FILE.sql`

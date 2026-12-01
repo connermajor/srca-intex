@@ -8,7 +8,8 @@
 #   1. the database address       RDS > Databases > srca-db > Connectivity & security > Endpoint
 #   2. the admin password         Secrets Manager > the secret named like  rds!db-...  > Retrieve secret value > password
 #   3. the website's password     Secrets Manager > srca/database/app-role > Retrieve secret value > password
-# Upload two files first (Actions > Upload file): srca-db-setup.sql (made by `npm run db:bundle`, in dist/) and this script.
+# Get two files into the shell first (VPC shells have no Upload menu; use `aws s3 cp` through the private S3 route):
+# srca-db-setup.sql (made by `npm run db:bundle`, in dist/) and this script.
 # Then:  bash cloudshell-db-setup.sh
 #
 # It never prints a password. For automation and tests the three values can be given as environment variables instead
@@ -21,7 +22,7 @@ DB_USER="${DB_USER:-srcaadmin}"
 DB_PORT="${DB_PORT:-5432}"
 SSLMODE="${SSLMODE:-require}"
 
-[ -f "$SQL_FILE" ] || { echo "STOPPED: $SQL_FILE is not here. Upload it first (Actions > Upload file)." >&2; exit 1; }
+[ -f "$SQL_FILE" ] || { echo "STOPPED: $SQL_FILE is not here. Copy it in first (aws s3 cp from the setup/ folder of the photo bucket)." >&2; exit 1; }
 command -v psql >/dev/null || { echo "STOPPED: psql is not installed in this shell. Use a VPC CloudShell." >&2; exit 1; }
 
 ask() {   # ask VAR "prompt" [hidden]
