@@ -1,0 +1,146 @@
+// tests/aws-scripts.test.js: runs infra/aws-10-iam.ps1, aws-20-bucket-and-secrets.ps1 and aws-30-database.ps1 against the stand-in AWS tool
+// (tests/powershell/aws), so their safety behavior is proven without touching AWS: least-privilege permissions, a private bucket, secrets that
+// are never printed, a private encrypted database, and everything safe to run twice.
+// Needs PowerShell 7 (`pwsh`); skipped where it is not installed (set PWSH=/path/to/pwsh to use one that is not on the PATH).
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const which = (cmd) => { const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', [cmd], { encoding: 'utf8' }); return r.status === 0 ? r.stdout.split('\n')[0].trim() : null; };
+const PWSH = process.env.PWSH || which('pwsh');
+const skip = PWSH ? false : 'PowerShell (pwsh) is not installed';
+const root = path.join(__dirname, '..');
+const ACCOUNT = '123456789012';
+
+function sandbox() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'srca-aws-'));
+  fs.cpSync(path.join(root, 'infra'), path.join(dir, 'infra'), { recursive: true, filter: (p) => !/network-outputs|aws-resources/.test(p) });
+  fs.mkdirSync(path.join(dir, 'bin')); fs.copyFileSync(path.join(__dirname, 'powershell', 'aws'), path.join(dir, 'bin', 'aws')); fs.chmodSync(path.join(dir, 'bin', 'aws'), 0o755);
+  const state = path.join(dir, 'state'); fs.mkdirSync(state);
+  const env = { ...process.env, PATH: `${path.join(dir, 'bin')}${path.delimiter}${process.env.PATH}`, FAKE_AWS_STATE: state };
+  const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
+  /** Run a script: `args` as for `pwsh -File`; or pass {command} to run a PowerShell command line (needed for SecureString parameters). */
+  const run = (script, args = [], input = '', command = null) => {
+    const argv = command ? ['-NoProfile', '-Command', command.replace('@SCRIPT@', `'${path.join(dir, 'infra', script)}'`)] : ['-NoProfile', '-File', path.join(dir, 'infra', script), ...args];
+    const r = spawnSync(PWSH, argv, { input, encoding: 'utf8', cwd: dir, env });
+    return { code: r.status, out: strip(`${r.stdout}${r.stderr}`) };
+  };
+  const stateFile = (n) => path.join(state, n);
+  const has = (n) => fs.existsSync(stateFile(n));
+  const read = (n) => fs.readFileSync(stateFile(n), 'utf8');
+  const calls = () => (has('calls.log') ? read('calls.log') : '');
+  const resources = () => JSON.parse(fs.readFileSync(path.join(dir, 'infra', 'aws-resources.json'), 'utf8'));
+  return { run, has, read, calls, resources, state, write: (n, c = '') => fs.writeFileSync(stateFile(n), c) };
+}
+
+// ------------------------------------------------------------------------------------------------------------------ step 1: IAM
+test('aws-10-iam: -CheckOnly changes nothing', { skip }, () => {
+  const s = sandbox(); const r = s.run('aws-10-iam.ps1', ['-CheckOnly']);
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /will be created/); assert.doesNotMatch(s.calls(), /create-role|put-role-policy|create-instance-profile/);
+});
+
+test('aws-10-iam: the web servers get exactly the permissions they need, and running it twice is safe', { skip }, () => {
+  const s = sandbox(); const first = s.run('aws-10-iam.ps1', ['-Yes']);
+  assert.equal(first.code, 0, first.out);
+  const ec2Trust = JSON.parse(s.read('trust-srca-eb-ec2-role.json')); assert.equal(ec2Trust.Statement[0].Principal.Service, 'ec2.amazonaws.com');
+  const svcTrust = JSON.parse(s.read('trust-aws-elasticbeanstalk-service-role.json'));
+  assert.equal(svcTrust.Statement[0].Principal.Service, 'elasticbeanstalk.amazonaws.com'); assert.equal(svcTrust.Statement[0].Condition.StringEquals['sts:ExternalId'], 'elasticbeanstalk');
+  const policy = JSON.parse(s.read('inline-srca-eb-ec2-role.json')); const byId = Object.fromEntries(policy.Statement.map((x) => [x.Sid, x]));
+  assert.equal(byId.ReadSrcaSecrets.Resource, `arn:aws:secretsmanager:us-west-2:${ACCOUNT}:secret:srca/*`, 'only secrets named srca/*');
+  assert.deepEqual(byId.SrcaPhotos.Action.slice().sort(), ['s3:DeleteObject', 's3:GetObject', 's3:PutObject']);
+  assert.equal(byId.SrcaPhotos.Resource, `arn:aws:s3:::srca-photos-${ACCOUNT}-us-west-2/photos/*`, 'only the photos folder of our bucket');
+  assert.ok(policy.Statement.every((x) => x.Effect === 'Allow' && x.Resource !== '*'), 'no statement uses a bare "*" resource');
+  const attached = s.read('attached.txt'); assert.match(attached, /srca-eb-ec2-role .*AWSElasticBeanstalkWebTier/); assert.match(attached, /srca-eb-ec2-role .*AmazonSSMManagedInstanceCore/);
+  assert.ok(!/AdministratorAccess|FullAccess|PowerUser/.test(attached), 'no broad managed policy');
+  assert.equal(s.resources().photoBucket, `srca-photos-${ACCOUNT}-us-west-2`);
+  const second = s.run('aws-10-iam.ps1', ['-Yes']);
+  assert.equal(second.code, 0, second.out); assert.equal((s.calls().match(/iam create-role/g) || []).length, 2, 'the two roles were created only once');
+  assert.match(second.out, /already exists/);
+});
+
+test('aws-10-iam: an existing Beanstalk service role (from the labs) is left alone', { skip }, () => {
+  const s = sandbox(); s.write('role-aws-elasticbeanstalk-service-role');
+  const r = s.run('aws-10-iam.ps1', ['-Yes']); assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(s.calls(), /create-role --role-name aws-elasticbeanstalk-service-role/);
+});
+
+// ------------------------------------------------------------------------------------------------------------------ step 2: bucket and secrets
+const withPassword = (extra = '') => `& @SCRIPT@ -Yes -AdminEmail 'admin@example.org' -AdminPassword (ConvertTo-SecureString 'Correct-Horse-Battery-9' -AsPlainText -Force) ${extra}`;
+
+test('aws-20: a private encrypted bucket, and secrets whose values are never printed', { skip }, () => {
+  const s = sandbox(); const r = s.run('aws-20-bucket-and-secrets.ps1', [], '', withPassword());
+  assert.equal(r.code, 0, r.out);
+  assert.match(s.calls(), /s3api create-bucket --bucket srca-photos-123456789012-us-west-2 --create-bucket-configuration LocationConstraint=us-west-2/);
+  assert.equal(s.read('pab.txt').trim(), 'BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true');
+  assert.equal(JSON.parse(s.read('enc.json')).Rules[0].ApplyServerSideEncryptionByDefault.SSEAlgorithm, 'AES256');
+  const db = JSON.parse(s.read('secret-srca_database_app-role.json')); const app = JSON.parse(s.read('secret-srca_app_settings.json'));
+  assert.equal(db.username, 'srca_app_role'); assert.equal(db.password.length, 40); assert.match(db.password, /^[A-Za-z0-9]+$/, 'letters and digits only, so it is safe in every tool');
+  assert.match(app.SESSION_SECRET, /^[0-9a-f]{64}$/); assert.match(app.MFA_ENCRYPTION_KEY, /^[0-9a-f]{64}$/); assert.notEqual(app.SESSION_SECRET, app.MFA_ENCRYPTION_KEY);
+  assert.equal(app.ADMIN_EMAIL, 'admin@example.org'); assert.equal(app.ADMIN_PASSWORD, 'Correct-Horse-Battery-9');
+  // THE important one: no secret value reaches the screen or the command log
+  for (const secret of [db.password, app.SESSION_SECRET, app.MFA_ENCRYPTION_KEY, 'Correct-Horse-Battery-9']) {
+    assert.ok(!r.out.includes(secret), 'a secret value was printed to the screen');
+    assert.ok(!s.calls().includes(secret), 'a secret value was passed on a command line');
+  }
+  assert.match(s.calls(), /--secret-string file:\/\//, 'values are handed over in a temporary file');
+  assert.equal(JSON.stringify(s.resources()).includes(db.password), false, 'the saved resource list holds names and ARNs, not secrets');
+  assert.match(s.resources().dbAppSecretArn, /^arn:aws:secretsmanager:/);
+});
+
+test('aws-20: running it again never overwrites or recreates a secret', { skip }, () => {
+  const s = sandbox(); s.run('aws-20-bucket-and-secrets.ps1', [], '', withPassword());
+  const before = s.read('secret-srca_app_settings.json');
+  const again = s.run('aws-20-bucket-and-secrets.ps1', ['-Yes']);            // no password supplied: it must not even ask
+  assert.equal(again.code, 0, again.out); assert.equal(s.read('secret-srca_app_settings.json'), before, 'the secret is untouched');
+  assert.equal((s.calls().match(/secretsmanager create-secret/g) || []).length, 2);
+  assert.match(again.out, /left untouched/);
+});
+
+test('aws-20: a short admin password, or a bad email, stops before anything is created', { skip }, () => {
+  const s = sandbox();
+  const weak = s.run('aws-20-bucket-and-secrets.ps1', [], '', "& @SCRIPT@ -Yes -AdminEmail 'admin@example.org' -AdminPassword (ConvertTo-SecureString 'short' -AsPlainText -Force)");
+  assert.equal(weak.code, 1); assert.match(weak.out, /at least 12 characters/); assert.doesNotMatch(s.calls(), /create-bucket|create-secret/);
+  const bad = s.run('aws-20-bucket-and-secrets.ps1', [], '', "& @SCRIPT@ -Yes -AdminEmail 'not-an-email' -AdminPassword (ConvertTo-SecureString 'Correct-Horse-Battery-9' -AsPlainText -Force)");
+  assert.equal(bad.code, 1); assert.match(bad.out, /does not look like an email/); assert.doesNotMatch(s.calls(), /create-bucket|create-secret/);
+});
+
+// ------------------------------------------------------------------------------------------------------------------ step 3: database
+test('aws-30: refuses to run before the network exists', { skip }, () => {
+  const s = sandbox(); const r = s.run('aws-30-database.ps1', ['-Yes']);
+  assert.equal(r.code, 1); assert.match(r.out, /Could not find the network stack/); assert.doesNotMatch(s.calls(), /create-db-instance/);
+});
+
+test('aws-30: creates a private, encrypted, backed-up database with an AWS-managed admin password, once', { skip }, () => {
+  const s = sandbox(); s.write('status', 'CREATE_COMPLETE\n');
+  const check = s.run('aws-30-database.ps1', ['-CheckOnly']); assert.equal(check.code, 0, check.out); assert.doesNotMatch(s.calls(), /create-db-instance/);
+  const r = s.run('aws-30-database.ps1', ['-Yes']); assert.equal(r.code, 0, r.out);
+  const create = s.read('create-db.txt');
+  for (const must of ['--no-publicly-accessible', '--storage-encrypted', '--manage-master-user-password', '--backup-retention-period 7', '--db-instance-class db.t4g.micro', '--no-multi-az',
+    '--db-subnet-group-name srca-db-subnet-group', '--vpc-security-group-ids sg-0db', '--master-username srcaadmin', '--db-name srca', '--engine-version 17.5']) assert.ok(create.includes(must), `missing ${must}`);
+  assert.doesNotMatch(create, /--master-user-password|--deletion-protection/, 'we never handle the admin password');
+  assert.match(s.calls(), /rds wait db-instance-available/);
+  assert.equal(s.resources().dbEndpoint, 'srca-db.abc.us-west-2.rds.amazonaws.com');
+  assert.match(s.resources().dbMasterSecretArn, /^arn:aws:secretsmanager:/);
+  s.run('aws-30-database.ps1', ['-Yes']);
+  assert.equal((s.calls().match(/rds create-db-instance/g) || []).length, 1, 'a second run does not create a second database');
+});
+
+test('aws-30: -Delete needs the name typed, and keeps a final snapshot unless told not to', { skip }, () => {
+  const s = sandbox(); s.write('status', 'CREATE_COMPLETE\n'); s.write('db', 'available\n');
+  assert.match(s.run('aws-30-database.ps1', ['-Delete'], 'nope\n').out, /Cancelled/); assert.doesNotMatch(s.calls(), /delete-db-instance/);
+  const gone = s.run('aws-30-database.ps1', ['-Delete'], 'srca-db\n'); assert.equal(gone.code, 0, gone.out);
+  const del = s.read('delete-db.txt'); assert.match(del, /--no-skip-final-snapshot --final-db-snapshot-identifier srca-db-final-\d{8}-\d{4}/);
+  const s2 = sandbox(); s2.write('status', 'CREATE_COMPLETE\n'); s2.write('db', 'available\n');
+  s2.run('aws-30-database.ps1', ['-Delete', '-NoFinalSnapshot'], 'srca-db\n'); assert.match(s2.read('delete-db.txt'), /--skip-final-snapshot/);
+});
+
+test('every infra script: stops with a plain message when not signed in, and never touches anything', { skip }, () => {
+  for (const script of ['aws-10-iam.ps1', 'aws-20-bucket-and-secrets.ps1', 'aws-30-database.ps1']) {
+    const s = sandbox(); s.write('nologin');
+    const r = s.run(script, ['-Yes']); assert.equal(r.code, 1, script); assert.match(r.out, /did not accept your sign-in/);
+    assert.doesNotMatch(s.calls(), /create-|put-|attach-/, script);
+  }
+});

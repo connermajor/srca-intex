@@ -76,7 +76,7 @@ Everyone also writes their own lines in `AI-DISCLOSURE.md`, and everyone must be
 | Trello board, burndown, time tracking | Carlos | Nothing |
 | Research notes: phones and data in Honiara, history, WWII heritage (see `docs/is401/faculty-notes-2026-11-30.md`) | Sharon, Carlos | Nothing |
 | Review the brand and the public pages (read `brand/BRAND.md`, look at every page on a phone), and ask the TA the open questions in `docs/content-needed.md` | Sharon, Carlos | Brand PR |
-| Deploy the CloudFormation stack and screenshot it: run `.\infra\deploy-network.ps1` (see the AWS guide, section 2) | Conner | The script is tested against a fake AWS only; this is its first real run |
+| Build AWS with the scripts, in order: `deploy-network.ps1`, `aws-10-iam.ps1`, `aws-20-bucket-and-secrets.ps1`, `aws-30-database.ps1`, then the CloudShell database setup (AWS guide, "The Fast Path"). Screenshot the CloudFormation stack | Conner | The script is tested against a fake AWS only; this is its first real run |
 | Build the AWS environment from the guide | Conner | Schema for the final steps |
 | Inquiry form, CRM list, staff notifications | Conner | Schema |
 | Server routes for the field app (`docs/field-api.md`) | Conner | Schema |

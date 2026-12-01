@@ -14,6 +14,26 @@ Use **one Region for everything**. This guide assumes `us-west-2` (Oregon), the 
 
 ---
 
+## The Fast Path: Run These Scripts in Order
+
+Everything below can be done by clicking in the console (the numbered sections after this one), but each step has a PowerShell script that does the same thing, shows you **which AWS account and Region** it will use, asks before changing anything, and **never prints a secret**. Run each with `-CheckOnly` first to see what it would do. Every script is safe to run twice, and the ones that create things also have a way to remove them.
+
+| # | Run this (in PowerShell, from the repository folder) | What it makes | Cost | Takes |
+|---|---|---|---|---|
+| 0 | `.\infra\deploy-network.ps1` | The network (VPC, subnets, security groups) from the CloudFormation template. **Screenshot the stack's Events tab for the extra credit** | none | 2 min |
+| 1 | `.\infra\aws-10-iam.ps1` | The permission roles for the web servers and Beanstalk | none | 1 min |
+| 2 | `.\infra\aws-20-bucket-and-secrets.ps1` | The private photo bucket, and the secrets. **You type the first admin's email and a password (hidden)**; every other secret is generated and never shown | about $1/month | 1 min |
+| 3 | `.\infra\aws-30-database.ps1` | The PostgreSQL database (private, encrypted, daily backups) | **about $14 to $18/month starts here** | about 10 min |
+| 4 | see below | The tables and the website's restricted database account | none | 5 min |
+| 5 | `.\infra\aws-40-beanstalk.ps1` *(coming next)* | The web servers and load balancer | **about $36 to $56/month starts here** | about 10 min |
+
+**Step 4, the tables.** The database is private, so this runs from a shell inside the network:
+1. On your computer: `npm run db:bundle`. This makes one file, `dist/srca-db-setup.sql` (tables, migrations, and the website's account, with no password in it).
+2. In the AWS console open **CloudShell**, then create a **VPC environment**: VPC `srca-vpc`, one **private** subnet, security group `srca-db-admin-sg`. Use **Actions, Upload file** to upload `dist/srca-db-setup.sql` and `infra/cloudshell-db-setup.sh`.
+3. In that shell: `bash cloudshell-db-setup.sh`. It reads the two passwords from Secrets Manager (never shown), applies the setup file, and then **proves the website's account is restricted** (it can read and write rows; dropping or creating a table must fail). It ends with `RESULT: PASS`. **Copy that output into the IS 404 handoff, section 6.8.**
+
+The scripts remember what earlier ones made in `infra/aws-resources.json` (names and ARNs only; not committed). If something goes wrong, stop and tell the team. **To remove things, in reverse order:** `aws-30-database.ps1 -Delete`, then `deploy-network.ps1 -Delete`; the bucket and the secrets are removed in the console (empty the bucket first).
+
 ## 0. Decisions to Make First
 
 | Decision | Recommendation | Why |
