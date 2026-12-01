@@ -72,3 +72,28 @@ test('database setup bundle: builds, applies twice, and leaves the website accou
     await admin(async (c) => { await c.query(`DROP DATABASE IF EXISTS ${SCRATCH}`); await c.query('DROP ROLE IF EXISTS srca_app_role'); });
   }
 });
+
+test('infra/cloudshell-db-setup.sh: runs end to end, ends in PASS, and never prints a password', { skip }, async () => {
+  const url = new URL(process.env.TEST_DATABASE_URL);
+  const file = path.join(os.tmpdir(), `srca-db-setup-sh-${process.pid}.sql`); fs.writeFileSync(file, buildBundle());
+  const name = 'srca_cloudshell_test'; const appPw = 'TestOnlyAppPassword1234567890abcdef';
+  try {
+    await admin(async (c) => { await c.query(`DROP DATABASE IF EXISTS ${name}`); await c.query('DROP ROLE IF EXISTS srca_app_role'); await c.query(`CREATE DATABASE ${name}`); });
+    const run = (extra = {}, input = '') => spawnSync('bash', [path.join(__dirname, '..', 'infra', 'cloudshell-db-setup.sh')], { input, encoding: 'utf8',
+      env: { ...process.env, SQL_FILE: file, DB_NAME: name, DB_USER: decodeURIComponent(url.username), DB_PORT: url.port || '5432', SSLMODE: 'disable', ...extra } });
+    const ok = run({ DB_HOST: url.hostname, ADMIN_PW: decodeURIComponent(url.password) || 'unused-with-trust-login', APP_PW: appPw });
+    assert.equal(ok.status, 0, `${ok.stdout}\n${ok.stderr}`);
+    assert.match(ok.stdout, /RESULT: PASS/); assert.match(ok.stdout, /must be owner of table users/);
+    assert.ok(!(ok.stdout + ok.stderr).includes(appPw) && !(ok.stdout + ok.stderr).includes(decodeURIComponent(url.password) || '\u0000'), 'no password is printed');
+    const silent = run({ DB_HOST: url.hostname, ADMIN_PW: '', APP_PW: '' });                 // no input at all: it must say so, not just stop
+    assert.notEqual(silent.status, 0); assert.match(silent.stderr, /STOPPED: no input/);
+    // paste mistakes are caught before anything runs
+    const bad = run({ DB_HOST: url.hostname, ADMIN_PW: 'x', APP_PW: '{"username":"srca_app_role","password":"abc"}' });
+    assert.notEqual(bad.status, 0); assert.match(bad.stderr, /only letters and digits/);
+    const noFile = run({ DB_HOST: url.hostname, ADMIN_PW: 'x', APP_PW: appPw, SQL_FILE: '/nonexistent.sql' });
+    assert.notEqual(noFile.status, 0); assert.match(noFile.stderr, /Upload it first/);
+  } finally {
+    fs.rmSync(file, { force: true });
+    await admin(async (c) => { await c.query(`DROP DATABASE IF EXISTS ${name}`); await c.query('DROP ROLE IF EXISTS srca_app_role'); });
+  }
+});

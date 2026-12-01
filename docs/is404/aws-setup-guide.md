@@ -27,10 +27,11 @@ Everything below can be done by clicking in the console (the numbered sections a
 | 4 | see below | The tables and the website's restricted database account | none | 5 min |
 | 5 | `.\infra\aws-40-beanstalk.ps1` *(coming next)* | The web servers and load balancer | **about $36 to $56/month starts here** | about 10 min |
 
-**Step 4, the tables.** The database is private, so this runs from a shell inside the network:
+**Step 4, the tables.** The database is private, so this runs from a shell inside the network. A shell inside the network has **no internet access and cannot call AWS**, so you copy three values from the console in your browser (the same way you did in Lab 5):
 1. On your computer: `npm run db:bundle`. This makes one file, `dist/srca-db-setup.sql` (tables, migrations, and the website's account, with no password in it).
-2. In the AWS console open **CloudShell**, then create a **VPC environment**: VPC `srca-vpc`, one **private** subnet, security group `srca-db-admin-sg`. Use **Actions, Upload file** to upload `dist/srca-db-setup.sql` and `infra/cloudshell-db-setup.sh`.
-3. In that shell: `bash cloudshell-db-setup.sh`. It reads the two passwords from Secrets Manager (never shown), applies the setup file, and then **proves the website's account is restricted** (it can read and write rows; dropping or creating a table must fail). It ends with `RESULT: PASS`. **Copy that output into the IS 404 handoff, section 6.8.**
+2. In the AWS console open **CloudShell**, then create a **VPC environment**: name `srca-db-admin-shell`, VPC `srca-vpc`, subnet `srca-subnet-private1`, security group `srca-db-admin-sg`. Use **Actions, Upload file** to upload `dist/srca-db-setup.sql` and `infra/cloudshell-db-setup.sh`.
+3. In that shell: `bash cloudshell-db-setup.sh`. It asks for three things, which you copy from the console in another browser tab (the passwords are hidden as you paste): the database **Endpoint** (RDS, Databases, `srca-db`, Connectivity & security), the **admin password** (Secrets Manager, the secret named like `rds!db-...`, Retrieve secret value, `password`), and the **website account's password** (Secrets Manager, `srca/database/app-role`, Retrieve secret value, `password`). Copy only the value, not the quotes.
+4. It applies the setup file and then **proves the website's account is restricted** (it can read and write rows; dropping or creating a table must fail). It ends with `RESULT: PASS`. **Copy that output into the IS 404 handoff, section 6.8.**
 
 The scripts remember what earlier ones made in `infra/aws-resources.json` (names and ARNs only; not committed). If something goes wrong, stop and tell the team. **To remove things, in reverse order:** `aws-30-database.ps1 -Delete`, then `deploy-network.ps1 -Delete`; the bucket and the secrets are removed in the console (empty the bucket first).
 
