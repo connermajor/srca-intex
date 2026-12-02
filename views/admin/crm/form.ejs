@@ -3,7 +3,7 @@
    A new supporter must say whether they agreed to be contacted (the brief: consent on every form). On edit, consent is
    changed on the supporter's page instead, so every change is kept as history.
    =================================================================================================== %>
-<%- include('../../partials/header', { noindex: true }) %>
+<%- include('../../partials/admin-header') %>
 <%
   const v = (k) => (values[k] === null || values[k] === undefined ? '' : values[k]);
   const ERR_ORDER = ['contact_first_name', 'contact_last_name', 'contact_email', 'contact_phone', 'partner_org_id', 'contact_job_title',
@@ -83,4 +83,4 @@
   </div>
 </section>
 
-<%- include('../../partials/footer') %>
+<%- include('../../partials/admin-footer') %>

@@ -3,7 +3,7 @@
    and staff-logged interactions, newest first) in the main column. Forms appear only for roles that may use them; the
    server checks the role again on every POST.
    =================================================================================================== %>
-<%- include('../../partials/header', { noindex: true }) %>
+<%- include('../../partials/admin-header') %>
 <%
   const L = crm.labelOf;
   const when = (d) => new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
@@ -187,4 +187,4 @@
   </div>
 </section>
 
-<%- include('../../partials/footer') %>
+<%- include('../../partials/admin-footer') %>

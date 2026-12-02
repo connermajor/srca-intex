@@ -2,7 +2,7 @@
    views/admin/form.ejs: CREATE and UPDATE share this one form. "mode" is "new" or "edit".
    The fields are drawn from the table description in src/lib/tables.js.
    =================================================================================================== %>
-<%- include('../partials/header', { noindex: true }) %>
+<%- include('../partials/admin-header') %>
 
 <section class="page-head">
   <div class="container narrow">
@@ -67,4 +67,4 @@
   </div>
 </section>
 
-<%- include('../partials/footer') %>
+<%- include('../partials/admin-footer') %>

@@ -74,7 +74,7 @@ try {
     const staff = await context.newPage();
     await staff.goto(`${base}/login`);
     await staff.fill('#page-user_email', 'a11y@example.com'); await staff.fill('#page-user_password', 'long-enough-1');
-    await Promise.all([staff.waitForURL(`${base}/`), staff.click('form.signin-form button[type=submit]')]);
+    await Promise.all([staff.waitForURL(`${base}/admin`), staff.click('form.signin-form button[type=submit]')]);
     await staff.close();
     // The CRM pages too, including a form shown again with errors ("#submit" sends the empty Add form first).
     const crmPages = ['/admin/crm', '/admin/crm/new', '/admin/crm/new#submit', `/admin/crm/${contactId}`, `/admin/crm/${contactId}/edit`, '/admin/partner_orgs', '/admin/partner_orgs/new'];

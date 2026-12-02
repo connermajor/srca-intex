@@ -6,14 +6,15 @@
 // =====================================================================================================
 (function () {
   // 1. Mobile menu
-  var toggle = document.querySelector('.nav-toggle');
-  var nav = document.getElementById('site-nav');
-  if (toggle && nav) {
+  //    Any .nav-toggle opens the element its aria-controls names: the public menu (#site-nav) or the staff menu (#admin-nav).
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-toggle'), function (toggle) {
+    var nav = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (!nav) return;
     toggle.addEventListener('click', function () {
       var open = nav.classList.toggle('is-open');
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
-  }
+  });
 
   // 3. The "Admin sign in" button opens the sign-in pop-up (a <dialog>). Without JavaScript it is a plain link to /login.
   var dialog = document.getElementById('signin-dialog');

@@ -1,11 +1,10 @@
 <%# views/admin/dashboard.ejs: the admin home. One card per table, each with its "Maintain" button. %>
-<%- include('../partials/header', { noindex: true }) %>
+<%- include('../partials/admin-header') %>
 
 <section class="page-head">
   <div class="container">
-    <p class="eyebrow">Admin</p>
-    <h1>Maintain Your Site</h1>
-    <p class="lead">Add, edit and delete the content visitors see. Changes appear on the public pages right away.</p>
+    <h1>Dashboard</h1>
+    <p class="lead">What needs attention today, and the records you look after.</p>
   </div>
 </section>
 
@@ -120,4 +119,4 @@
   </div>
 </section>
 
-<%- include('../partials/footer') %>
+<%- include('../partials/admin-footer') %>

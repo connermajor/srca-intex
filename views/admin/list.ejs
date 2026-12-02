@@ -2,7 +2,7 @@
    views/admin/list.ejs: READ. Shows every row of one table, with Edit and Delete on each row and an
    Add button at the top and the bottom. Delete asks for confirmation (see public/js/site.js).
    =================================================================================================== %>
-<%- include('../partials/header', { noindex: true }) %>
+<%- include('../partials/admin-header') %>
 
 <section class="page-head">
   <div class="container">
@@ -69,4 +69,4 @@
   </div>
 </section>
 
-<%- include('../partials/footer') %>
+<%- include('../partials/admin-footer') %>

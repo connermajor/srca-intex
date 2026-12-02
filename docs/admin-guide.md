@@ -99,7 +99,7 @@ If **every** admin is locked out, a technical person must reset an account direc
 
 ## 10. Supporters (the CRM)
 
-**Supporters** (in the dark admin bar) lists every donor, partner and volunteer: who owns the relationship, its stage (New, Contacted, In Conversation, Partner or Donor, Closed), the last contact and the next follow-up. Everyone signed in can look. Editors and admins can add and change supporters. Only admins can delete or export.
+**Supporters** (in the staff menu on the left, or the Menu button on a phone) lists every donor, partner and volunteer: who owns the relationship, its stage (New, Contacted, In Conversation, Partner or Donor, Closed), the last contact and the next follow-up. Everyone signed in can look. Editors and admins can add and change supporters. Only admins can delete or export.
 
 - **Find someone:** type part of a name, email or organization in the search box, or choose a Type, Stage, Owner, Pillar or Tag, then press **Apply**. Tick **Follow-up due** or **Inquiry overdue** to see who needs attention.
 - **Add someone:** press **Add Supporter**, fill in the form, and answer **Consent to Contact** (did they agree, and how do you know). Each email can belong to only one supporter; if it is already there, the page links you to them.

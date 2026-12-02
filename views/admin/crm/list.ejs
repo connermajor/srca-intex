@@ -2,7 +2,7 @@
    views/admin/crm/list.ejs: the Supporters list. Search and filters are a plain GET form, so a filtered view is a link
    staff can bookmark or share, and the CSV export uses the same filters.
    =================================================================================================== %>
-<%- include('../../partials/header', { noindex: true }) %>
+<%- include('../../partials/admin-header') %>
 <% const L = crm.labelOf; %>
 
 <section class="page-head">
@@ -88,4 +88,4 @@
   </div>
 </section>
 
-<%- include('../../partials/footer') %>
+<%- include('../../partials/admin-footer') %>

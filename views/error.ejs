@@ -1,11 +1,13 @@
-<%# views/error.ejs: shown for 403, 404, 500 and 503. %>
-<%- include('partials/header', { noindex: true }) %>
+<%# views/error.ejs: shown for 403, 404, 500 and 503. A signed-in person inside /admin keeps the staff layout, so an error
+   there does not throw them back into the public site. %>
+<% const staffArea = user && path.startsWith('/admin'); %>
+<% if (staffArea) { %><%- include('partials/admin-header') %><% } else { %><%- include('partials/header', { noindex: true }) %><% } %>
 <section class="section">
   <div class="container narrow error-page">
     <p class="error-code"><%= status %></p>
     <h1><%= title %></h1>
     <p class="lead"><%= message %></p>
-    <p><a class="btn btn-primary" href="/">Back to the home page</a></p>
+    <p><a class="btn btn-primary" href="<%= staffArea ? '/admin' : '/' %>"><%= staffArea ? 'Back to the dashboard' : 'Back to the home page' %></a></p>
   </div>
 </section>
-<%- include('partials/footer') %>
+<% if (staffArea) { %><%- include('partials/admin-footer') %><% } else { %><%- include('partials/footer') %><% } %>
