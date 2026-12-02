@@ -1,5 +1,5 @@
 <%# ===================================================================================================
-   views/admin/crm/show.ejs: one supporter. Details and consent on the side, the relationship timeline (website inquiries
+   views/admin/crm/show.ejs: one contact. Details and consent on the side, the relationship timeline (website inquiries
    and staff-logged interactions, newest first) in the main column. Forms appear only for roles that may use them; the
    server checks the role again on every POST.
    =================================================================================================== %>
@@ -14,7 +14,7 @@
 
 <section class="page-head">
   <div class="container">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <a href="/admin/crm">Supporters</a> <span aria-hidden="true">/</span> <span><%= contact.name %></span></nav>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <a href="/admin/crm">CRM</a> <span aria-hidden="true">/</span> <span><%= contact.name %></span></nav>
     <div class="row-head">
       <div>
         <h1><%= contact.name %></h1>
@@ -25,7 +25,7 @@
         </p>
       </div>
       <div class="row-head-actions">
-        <% if (can.write) { %><a class="btn btn-primary" href="/admin/crm/<%= contact.contact_id %>/edit"><%- icon('pencil', 16) %> Edit Supporter</a><% } %>
+        <% if (can.write) { %><a class="btn btn-primary" href="/admin/crm/<%= contact.contact_id %>/edit"><%- icon('pencil', 16) %> Edit Contact</a><% } %>
         <% if (can.delete) { %>
           <form class="inline-form" method="post" action="/admin/crm/<%= contact.contact_id %>/delete" data-confirm="Delete <%= contact.name %> and ALL of their history (inquiries, interactions and consent records)? This cannot be undone.">
             <input type="hidden" name="_csrf" value="<%= csrfToken() %>">

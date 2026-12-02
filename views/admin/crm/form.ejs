@@ -1,7 +1,7 @@
 <%# ===================================================================================================
-   views/admin/crm/form.ejs: add or edit a supporter. "mode" is "new" or "edit".
-   A new supporter must say whether they agreed to be contacted (the brief: consent on every form). On edit, consent is
-   changed on the supporter's page instead, so every change is kept as history.
+   views/admin/crm/form.ejs: add or edit a contact. "mode" is "new" or "edit".
+   A new contact must say whether they agreed to be contacted (the brief: consent on every form). On edit, consent is
+   changed on the contact's page instead, so every change is kept as history.
    =================================================================================================== %>
 <%- include('../../partials/admin-header') %>
 <%
@@ -14,9 +14,9 @@
 
 <section class="page-head">
   <div class="container narrow">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <a href="/admin/crm">Supporters</a> <span aria-hidden="true">/</span>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <a href="/admin/crm">CRM</a> <span aria-hidden="true">/</span>
       <% if (contact) { %><a href="/admin/crm/<%= contact.contact_id %>"><%= contact.name %></a> <span aria-hidden="true">/</span> <span>Edit</span><% } else { %><span>Add</span><% } %></nav>
-    <h1><%= mode === 'new' ? 'Add a Supporter' : `Edit ${contact.name}` %></h1>
+    <h1><%= mode === 'new' ? 'Add a Contact' : `Edit ${contact.name}` %></h1>
   </div>
 </section>
 
@@ -27,7 +27,7 @@
       <div class="flash flash-error" role="alert" tabindex="-1" id="error-summary">
         <strong>Please fix <%= errorKeys.length === 1 ? 'this' : 'these' %>:</strong>
         <ul><% errorKeys.forEach((k) => { %><li><a href="#<%= anchor(k) %>"><%= errors[k] %></a></li><% }) %></ul>
-        <% if (typeof duplicateId !== 'undefined' && duplicateId) { %><p><a href="/admin/crm/<%= duplicateId %>">Open the supporter who already uses this email</a></p><% } %>
+        <% if (typeof duplicateId !== 'undefined' && duplicateId) { %><p><a href="/admin/crm/<%= duplicateId %>">Open the contact who already uses this email</a></p><% } %>
       </div>
     <% } %>
 
@@ -41,7 +41,7 @@
           <%- include('field', { id: 'contact_last_name', name: 'contact_last_name', label: 'Last Name', type: 'text', value: v('contact_last_name'), error: errors.contact_last_name, max: 60, autocomplete: 'off', hint: 'Leave blank if they use one name.' }) %>
         </div>
         <div class="field-row">
-          <%- include('field', { id: 'contact_email', name: 'contact_email', label: 'Email', type: 'email', value: v('contact_email'), error: errors.contact_email, required: true, max: 254, autocomplete: 'off', hint: 'Each supporter has one email. The CRM uses it to match repeat inquiries.' }) %>
+          <%- include('field', { id: 'contact_email', name: 'contact_email', label: 'Email', type: 'email', value: v('contact_email'), error: errors.contact_email, required: true, max: 254, autocomplete: 'off', hint: 'Each contact has one email. The CRM uses it to match repeat inquiries.' }) %>
           <%- include('field', { id: 'contact_phone', name: 'contact_phone', label: 'Phone', type: 'tel', value: v('contact_phone'), error: errors.contact_phone, max: 30, autocomplete: 'off' }) %>
         </div>
         <div class="field-row">
@@ -76,7 +76,7 @@
       <% } %>
 
       <div class="form-actions">
-        <button class="btn btn-primary" type="submit"><%- icon('check', 18) %> <%= mode === 'new' ? 'Add Supporter' : 'Save Changes' %></button>
+        <button class="btn btn-primary" type="submit"><%- icon('check', 18) %> <%= mode === 'new' ? 'Add Contact' : 'Save Changes' %></button>
         <a class="btn btn-secondary" href="<%= contact ? `/admin/crm/${contact.contact_id}` : '/admin/crm' %>">Cancel</a>
       </div>
     </form>

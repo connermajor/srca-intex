@@ -34,7 +34,7 @@ const accessFor = (cfg) => {
 };
 
 // The lite CRM (src/routes/crm.js) has its own screens, so it is not in TABLES, but its role rules live here with the rest.
-//   read    everyone signed in (a viewer can look up a supporter before a call)
+//   read    everyone signed in (a viewer can look up a contact before a call)
 //   write   editors and admins add and change contacts, log interactions and record consent
 //   delete  admins only: deleting a contact erases their whole history (a privacy request), so it is deliberately rare
 //   export  admins only: a CSV leaves the system with everyone's contact details, and every export is in the audit log
@@ -76,7 +76,7 @@ const TABLES = {
   // donations still point at it, so giving history is never lost by accident.
   partner_orgs: {
     key: 'partner_orgs', table: 'partner_orgs', labelField: 'partner_org_name', pk: 'partner_org_id', title: 'Organizations', singular: 'organization',
-    blurb: 'Funders, partners, universities and businesses SRCA works with. People at each one are in Supporters.',
+    blurb: 'Funders, partners, universities and businesses SRCA works with. People at each one are in the CRM.',
     fields: [
       { name: 'partner_org_name', label: 'Name', type: 'text', required: true, max: 200 },
       { name: 'partner_org_type', label: 'Type', type: 'select', required: true, options: Object.keys(ORG_TYPES), labels: ORG_TYPES, defaultValue: 'other' },

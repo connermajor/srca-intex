@@ -1,5 +1,5 @@
 // =====================================================================================================
-// src/routes/crm.js: the lite CRM in the admin area ("Supporters"). Mounted at /admin/crm by src/routes/admin.js, so every
+// src/routes/crm.js: the lite CRM in the admin area ("CRM"). Mounted at /admin/crm by src/routes/admin.js, so every
 // route here already has a signed-in user whose role was re-read from the database on this request.
 //
 //   GET  /admin/crm                              the list: search and filters (type, stage, owner, tag, pillar, due, overdue)
@@ -103,7 +103,7 @@ function crmRoutes(pool) {
     const active = Object.entries(filters).filter(([, v]) => v).length;
     // The export link carries the same filters, so "export what I am looking at" is one click.
     const exportQuery = new URLSearchParams(Object.entries(req.query).filter(([k, v]) => k in filters && typeof v === 'string' && v)).toString();
-    res.render('admin/crm/list', { title: 'Supporters', rows, filters, staff, tags, active, exportQuery, crm });
+    res.render('admin/crm/list', { title: 'CRM', rows, filters, staff, tags, active, exportQuery, crm });
   });
 
   // ---- EXPORT (admin only, always audited) ------------------------------------------------------------------------------
@@ -133,22 +133,22 @@ function crmRoutes(pool) {
     const csv = toCsv(columns, rows);
     const described = Object.entries(filters).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join(' ');
     await audit(pool, req, 'crm_exported', `${rows.length} rows${described ? ` (filters: ${described})` : ''}`);
-    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="srca-supporters-${today()}.csv"`, 'Cache-Control': 'no-store' });
+    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="srca-crm-${today()}.csv"`, 'Cache-Control': 'no-store' });
     res.send(csv);
   });
 
   // ---- CREATE -----------------------------------------------------------------------------------------------------------
   router.get('/new', need('write'), async (req, res) => {
     const values = { contact_type: 'donor', contact_stage: 'new', contact_owner_id: String(req.session.user.id), consent_method: '' };
-    res.render('admin/crm/form', { title: 'Add a Supporter', mode: 'new', values, errors: {}, contact: null, staff: await staffList(), orgs: await orgList(), crm });
+    res.render('admin/crm/form', { title: 'Add a Contact', mode: 'new', values, errors: {}, contact: null, staff: await staffList(), orgs: await orgList(), crm });
   });
 
   router.post('/', need('write'), async (req, res) => {
     const [staff, orgs] = await Promise.all([staffList(), orgList()]);
     const { values, errors } = crm.validateContact(req.body, { isNew: true, orgIds: idSet(orgs, 'partner_org_id'), userIds: idSet(staff, 'user_id') });
     let duplicateId = null;
-    if (!errors.contact_email && (duplicateId = await emailOwner(values.contact_email))) errors.contact_email = 'A supporter with this email is already in the CRM.';
-    const again = (status) => res.status(status).render('admin/crm/form', { title: 'Add a Supporter', mode: 'new', values: req.body, errors, duplicateId, contact: null, staff, orgs, crm });
+    if (!errors.contact_email && (duplicateId = await emailOwner(values.contact_email))) errors.contact_email = 'A contact with this email is already in the CRM.';
+    const again = (status) => res.status(status).render('admin/crm/form', { title: 'Add a Contact', mode: 'new', values: req.body, errors, duplicateId, contact: null, staff, orgs, crm });
     if (Object.keys(errors).length) return again(422);
 
     let id;
@@ -169,7 +169,7 @@ function crmRoutes(pool) {
     } catch (err) {
       // Two people adding the same email at the same moment: the UNIQUE rule catches the second one.
       if (err.code !== UNIQUE_VIOLATION) throw err;
-      errors.contact_email = 'A supporter with this email is already in the CRM.';
+      errors.contact_email = 'A contact with this email is already in the CRM.';
       duplicateId = await emailOwner(values.contact_email);
       return again(422);
     }
@@ -238,7 +238,7 @@ function crmRoutes(pool) {
     const [staff, orgs] = await Promise.all([staffList(), orgList()]);
     const { values, errors } = crm.validateContact(req.body, { orgIds: idSet(orgs, 'partner_org_id'), userIds: idSet(staff, 'user_id') });
     let duplicateId = null;
-    if (!errors.contact_email && (duplicateId = await emailOwner(values.contact_email, contact.contact_id))) errors.contact_email = 'Another supporter already uses this email.';
+    if (!errors.contact_email && (duplicateId = await emailOwner(values.contact_email, contact.contact_id))) errors.contact_email = 'Another contact already uses this email.';
     const again = () => res.status(422).render('admin/crm/form', { title: `Edit ${contact.name}`, mode: 'edit', values: req.body, errors, duplicateId, contact, staff, orgs, crm });
     if (Object.keys(errors).length) return again();
     try {
@@ -253,7 +253,7 @@ function crmRoutes(pool) {
       });
     } catch (err) {
       if (err.code !== UNIQUE_VIOLATION) throw err;
-      errors.contact_email = 'Another supporter already uses this email.';
+      errors.contact_email = 'Another contact already uses this email.';
       return again();
     }
     // Record what changed (field names only for personal details; stage and owner moves are worth seeing in full).

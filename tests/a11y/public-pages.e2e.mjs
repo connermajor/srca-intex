@@ -28,7 +28,7 @@ const quiet = { log() {}, warn() {}, error() {} };
 const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
 await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
 await initDb(pool, { ADMIN_EMAIL: 'a11y@example.com', ADMIN_PASSWORD: 'long-enough-1' }, quiet);
-// One CRM supporter with an inquiry, a follow-up and consent, so the CRM pages are checked with real content in them.
+// One CRM contact with an inquiry, a follow-up and consent, so the CRM pages are checked with real content in them.
 const { contactId } = await saveInquiry(pool, { inquiry_type: 'donor', name: 'Ada Lovelace', email: 'ada@example.com', phone: '', country_state: 'Fiji',
   pillars: ['education'], support_types: ['funding'], giving_range: 'under_500', message: 'I would like to help with school fees.', newsletter_opt_in: true,
   consent_to_contact: true, source_page: '/get-involved' });

@@ -34,7 +34,7 @@ test('CRM rules: bad input gets a friendly message per field, and forged ids are
   }), { isNew: true, orgIds: new Set([1]), userIds: new Set([1]) });
   for (const k of ['contact_first_name', 'contact_email', 'contact_phone', 'contact_country_or_state', 'contact_type', 'contact_stage', 'partner_org_id',
     'contact_owner_id', 'tags', 'consent_given', 'consent_method']) assert.ok(errors[k], `${k} has an error`);
-  // Editing does not ask for consent again (it is changed on the supporter's page, with history).
+  // Editing does not ask for consent again (it is changed on the contact's page, with history).
   assert.equal(crm.validateContact(goodContact({ consent_given: '' })).errors.consent_given, undefined);
 });
 
@@ -95,7 +95,7 @@ describe('CRM end to end', { skip: !process.env.TEST_DATABASE_URL && 'set TEST_D
     const page = await viewer.get(`/admin/crm/${id}`);
     assert.equal(page.status, 200);
     assert.match(page.text, /Ada Lovelace/);
-    assert.doesNotMatch(page.text, /Edit Supporter|Log an Interaction|Record Consent|Export CSV|>\s*Delete/, 'no change buttons are drawn for a viewer');
+    assert.doesNotMatch(page.text, /Edit Contact|Log an Interaction|Record Consent|Export CSV|>\s*Delete/, 'no change buttons are drawn for a viewer');
     assert.equal((await viewer.get('/admin/crm/new')).status, 403);
     assert.equal((await viewer.get(`/admin/crm/${id}/edit`)).status, 403);
     // Even with a valid CSRF token, every change is refused on the server.
@@ -128,19 +128,19 @@ describe('CRM end to end', { skip: !process.env.TEST_DATABASE_URL && 'set TEST_D
     assert.equal(await count("SELECT count(*)::int AS n FROM subscribers WHERE subscriber_email = 'grace@example.com' AND subscriber_unsubscribed_at IS NULL"), 1);
   });
 
-  test('DUPLICATES: the same email (in any case) is refused on add and on edit, with a link to the existing supporter', async () => {
+  test('DUPLICATES: the same email (in any case) is refused on add and on edit, with a link to the existing contact', async () => {
     const admin = await signIn('admin');
     const existing = (await ctx.pool.query("SELECT contact_id FROM contacts WHERE contact_email = 'ada@example.com'")).rows[0].contact_id;
     const before = await count('SELECT count(*)::int AS n FROM contacts');
     const r = await admin.submit('/admin/crm/new', '/admin/crm', newContact({ contact_email: '  ADA@EXAMPLE.com ' }));
     assert.equal(r.status, 422);
     assert.match(r.text, /already in the CRM/);
-    assert.match(r.text, new RegExp(`href="/admin/crm/${existing}"`), 'links to the existing supporter');
+    assert.match(r.text, new RegExp(`href="/admin/crm/${existing}"`), 'links to the existing contact');
     assert.match(r.text, /aria-invalid="true"[^>]*aria-describedby="[^"]*contact_email-error/, 'the error is tied to the email field');
     assert.equal(await count('SELECT count(*)::int AS n FROM contacts'), before, 'no second contact');
     const grace = (await ctx.pool.query("SELECT contact_id FROM contacts WHERE contact_email = 'grace@example.com'")).rows[0].contact_id;
     const e = await admin.submit(`/admin/crm/${grace}/edit`, `/admin/crm/${grace}`, newContact({ contact_email: 'Ada@Example.com', contact_first_name: 'Grace' }));
-    assert.equal(e.status, 422); assert.match(e.text, /Another supporter already uses this email/);
+    assert.equal(e.status, 422); assert.match(e.text, /Another contact already uses this email/);
     assert.equal((await ctx.pool.query('SELECT contact_email FROM contacts WHERE contact_id = $1', [grace])).rows[0].contact_email, 'grace@example.com');
   });
 
@@ -183,7 +183,7 @@ describe('CRM end to end', { skip: !process.env.TEST_DATABASE_URL && 'set TEST_D
     assert.match(byPillar, /Ada Lovelace/); assert.doesNotMatch(byPillar, /Grace Hopper/);
     const byTag = (await admin.get('/admin/crm?tag=board-referral&stage=in_conversation')).text;
     assert.match(byTag, /Grace Hopper/); assert.doesNotMatch(byTag, /Ada Lovelace/);
-    assert.match((await admin.get('/admin/crm?q=%25_')).text, /0 supporters/, 'wildcards are treated as plain text');
+    assert.match((await admin.get('/admin/crm?q=%25_')).text, /0 contacts/, 'wildcards are treated as plain text');
     const detail = (await admin.get(`/admin/crm/${ada}`)).text;
     assert.match(detail, /Website Inquiry/); assert.match(detail, /Overdue: reply was due/); assert.match(detail, /May Contact Them/);
     assert.equal((await admin.get('/admin/crm/999999')).status, 404);
@@ -196,7 +196,7 @@ describe('CRM end to end', { skip: !process.env.TEST_DATABASE_URL && 'set TEST_D
     const r = await admin.get('/admin/crm/export.csv?type=donor');
     assert.equal(r.status, 200);
     assert.match(r.headers.get('content-type'), /text\/csv/);
-    assert.match(r.headers.get('content-disposition'), /attachment; filename="srca-supporters-\d{4}-\d{2}-\d{2}\.csv"/);
+    assert.match(r.headers.get('content-disposition'), /attachment; filename="srca-crm-\d{4}-\d{2}-\d{2}\.csv"/);
     assert.match(r.text, /First Name,Last Name,Email/);
     assert.match(r.text, /'=HYPERLINK/, 'a formula is neutralized with an apostrophe');
     assert.doesNotMatch(r.text, /[^']=HYPERLINK/);
@@ -206,7 +206,7 @@ describe('CRM end to end', { skip: !process.env.TEST_DATABASE_URL && 'set TEST_D
     assert.equal(logged[0].detail, `${rows} rows (filters: type=donor)`);
   });
 
-  test('DELETE: an admin erases a supporter with all their history (inquiries included)', async () => {
+  test('DELETE: an admin erases a contact with all their history (inquiries included)', async () => {
     const admin = await signIn('admin');
     const ada = (await ctx.pool.query("SELECT contact_id FROM contacts WHERE contact_email = 'ada@example.com'")).rows[0].contact_id;
     assert.ok(await count('SELECT count(*)::int AS n FROM inquiries WHERE contact_id = $1', [ada]) > 0);

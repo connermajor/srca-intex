@@ -1,5 +1,5 @@
 <%# ===================================================================================================
-   views/admin/crm/list.ejs: the Supporters list. Search and filters are a plain GET form, so a filtered view is a link
+   views/admin/crm/list.ejs: the CRM list. Search and filters are a plain GET form, so a filtered view is a link
    staff can bookmark or share, and the CSV export uses the same filters.
    =================================================================================================== %>
 <%- include('../../partials/admin-header') %>
@@ -7,16 +7,16 @@
 
 <section class="page-head">
   <div class="container">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <span>Supporters</span></nav>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <span>CRM</span></nav>
     <div class="row-head">
-      <div><h1>Supporters</h1><p class="lead">Donors, partners and volunteers, who looks after each one, and what was last said.</p></div>
+      <div><h1>CRM</h1><p class="lead">Donors, partners and volunteers, who looks after each one, and what was last said.</p></div>
       <div class="row-head-actions">
-        <% if (can.export) { %><a class="btn btn-secondary" href="/admin/crm/export.csv<%= exportQuery ? `?${exportQuery}` : '' %>">Export CSV<span class="sr-only"> of the <%= rows.length %> supporters shown</span></a><% } %>
-        <% if (can.write) { %><a class="btn btn-primary" href="/admin/crm/new"><%- icon('plus', 18) %> Add Supporter</a><% } %>
+        <% if (can.export) { %><a class="btn btn-secondary" href="/admin/crm/export.csv<%= exportQuery ? `?${exportQuery}` : '' %>">Export CSV<span class="sr-only"> of the <%= rows.length %> contacts shown</span></a><% } %>
+        <% if (can.write) { %><a class="btn btn-primary" href="/admin/crm/new"><%- icon('plus', 18) %> Add Contact</a><% } %>
       </div>
     </div>
 
-    <form class="filter-bar crm-filters" method="get" action="/admin/crm" role="search" aria-label="Filter supporters">
+    <form class="filter-bar crm-filters" method="get" action="/admin/crm" role="search" aria-label="Filter contacts">
       <div class="field grow"><label for="q">Search Name, Email or Organization</label><input id="q" name="q" type="search" value="<%= filters.q %>" maxlength="80"></div>
       <div class="field"><label for="f-type">Type</label>
         <select id="f-type" name="type"><option value="">Any type</option><% crm.CONTACT_TYPES.forEach(([c, t]) => { %><option value="<%= c %>" <%= filters.type === c ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
@@ -44,14 +44,14 @@
 
 <section class="section tight">
   <div class="container">
-    <p class="result-count" role="status"><%= rows.length %> <%= rows.length === 1 ? 'supporter' : 'supporters' %><%= active ? ' match these filters' : '' %></p>
+    <p class="result-count" role="status"><%= rows.length %> <%= rows.length === 1 ? 'contact' : 'contacts' %><%= active ? ' match these filters' : '' %></p>
 
     <% if (!rows.length) { %>
-      <div class="empty card"><h2>No Supporters Found</h2><p><%= active ? 'Try clearing a filter.' : (can.write ? 'Use Add Supporter to create the first one.' : 'Nobody has been added yet.') %></p></div>
+      <div class="empty card"><h2>No Contacts Found</h2><p><%= active ? 'Try clearing a filter.' : (can.write ? 'Use Add Contact to create the first one.' : 'Nobody has been added yet.') %></p></div>
     <% } else { %>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Supporters table (scrolls sideways on small screens)">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Contacts table (scrolls sideways on small screens)">
         <table class="data-table crm-table">
-          <caption class="sr-only">Supporters</caption>
+          <caption class="sr-only">Contacts</caption>
           <thead>
             <tr>
               <th scope="col">Name</th><th scope="col">Type</th><th scope="col">Stage</th><th scope="col">Owner</th>
@@ -84,7 +84,7 @@
         </table>
       </div>
     <% } %>
-    <% if (can.export) { %><p class="hint">The export is for admins and is written to the audit log. It includes only the supporters shown above.</p><% } %>
+    <% if (can.export) { %><p class="hint">The export is for admins and is written to the audit log. It includes only the contacts shown above.</p><% } %>
   </div>
 </section>
 
