@@ -129,6 +129,24 @@ Staff in the field record their work in the field app, even with no signal. When
 
 **Who can do what:** viewers can read the queue; editors and admins can decide and see photos. Every decision is written to the **Audit Log** with who made it.
 
+## 12. Projects (What the Field App Records Against)
+
+The field app can only record a visit **against a project or business**, so the list in the staff menu under **Projects** is what field staff see in the app's drop-down. **Until at least one project exists, the field app has nothing to choose.**
+
+**To add one:**
+
+1. Choose **Projects** in the staff menu, then **Add Project**.
+2. Fill in the **Project Name** (for example "Tetere School Fees" or "Honiara Cafe"), the **Pillar**, and the **Status**.
+   - SR&C's own businesses, such as the cafe or the farm, are **Job Creation** projects. The app lists them as businesses.
+   - **Planned, Active and Paused** projects appear in the field app. **Completed** ones do not.
+3. Under **The Place**, type the **town or village** and its **province**. If that place already exists it is reused; otherwise it is created. Leave all four place boxes blank if there is no place yet.
+4. To put the place on the **public map**, also type its **latitude and longitude** (in Google Maps, right-click the spot to copy its numbers; the Solomon Islands are at about -6 to -12 and 155 to 170). A place appears on the map once it has a position **and** has an active or completed project, or an approved field entry.
+5. Press **Add Project**. The change is written to the audit log.
+
+**To change one,** press **Edit** beside it. **To remove one,** an admin presses **Delete**, but only if it has no field entries; otherwise set its status to **Completed** so it leaves the app's list and its history stays.
+
+**Who can do what:** viewers can look; editors and admins can add and change; only admins can delete.
+
 ## Coming Soon (Written When the Screens Exist)
 
 Before the project is handed over, a staff member with no developer's help must do these three things. Their steps will be added here, each with exact buttons:
