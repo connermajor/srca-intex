@@ -62,7 +62,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
         scriptSrc: ["'self'"],
         styleSrc: ["'self'"],
         fontSrc: ["'self'"],
-        // images.unsplash.com: placeholder photos until SRCA's own arrive (src/lib/photos.js). Remove it then.
+        // images.unsplash.com: placeholder photos until SR&C's own arrive (src/lib/photos.js). Remove it then.
         // tile.openstreetmap.org: the map background on /where-we-work (an outside service; the page still works without it).
         imgSrc: ["'self'", 'data:', 'https://images.unsplash.com', 'https://tile.openstreetmap.org'],
         connectSrc: ["'self'"],

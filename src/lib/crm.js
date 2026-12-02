@@ -94,7 +94,7 @@ function validateContact(body = {}, { isNew = false, orgIds = new Set(), userIds
   // "Consent on every form": a new contact must say whether they agreed to be contacted, and how we know.
   if (isNew) {
     values.consent_given = body.consent_given === 'yes' ? true : body.consent_given === 'no' ? false : null;
-    if (values.consent_given === null) errors.consent_given = 'Say whether this person agreed to be contacted by SRCA.';
+    if (values.consent_given === null) errors.consent_given = 'Say whether this person agreed to be contacted by SR&C.';
     values.consent_method = oneLine(body.consent_method);
     if (!codes(CONSENT_METHODS).includes(values.consent_method)) errors.consent_method = 'Choose how you know.';
   }

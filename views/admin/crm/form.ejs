@@ -52,7 +52,7 @@
       </fieldset>
 
       <fieldset class="form-section">
-        <legend>Their Relationship With SRCA</legend>
+        <legend>Their Relationship With SR&amp;C</legend>
         <div class="field-row">
           <%- include('field', { id: 'contact_type', name: 'contact_type', label: 'Type', type: 'select', value: v('contact_type'), error: errors.contact_type, required: true, empty: null, options: crm.CONTACT_TYPES }) %>
           <%- include('field', { id: 'contact_stage', name: 'contact_stage', label: 'Stage', type: 'select', value: v('contact_stage'), error: errors.contact_stage, required: true, empty: null, options: crm.STAGES }) %>
@@ -65,9 +65,9 @@
         <% const cErr = errors.consent_given; const given = v('consent_given'); %>
         <fieldset class="form-section <%= cErr ? 'has-error' : '' %>" <%- cErr ? 'aria-describedby="consent_given-error"' : '' %>>
           <legend>Consent to Contact <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></legend>
-          <p class="hint" id="consent-hint">Only add someone who has given SRCA their details. Record what they agreed to and how you know.</p>
+          <p class="hint" id="consent-hint">Only add someone who has given SR&amp;C their details. Record what they agreed to and how you know.</p>
           <div class="radio-list">
-            <label><input type="radio" id="consent_given-yes" name="consent_given" value="yes" <%= given === 'yes' ? 'checked' : '' %> aria-describedby="consent-hint"> Yes, they agreed SRCA may contact them</label>
+            <label><input type="radio" id="consent_given-yes" name="consent_given" value="yes" <%= given === 'yes' ? 'checked' : '' %> aria-describedby="consent-hint"> Yes, they agreed SR&amp;C may contact them</label>
             <label><input type="radio" id="consent_given-no" name="consent_given" value="no" <%= given === 'no' ? 'checked' : '' %> aria-describedby="consent-hint"> No, or not yet (we will not contact them)</label>
           </div>
           <% if (cErr) { %><p class="error-text" id="consent_given-error"><%= cErr %></p><% } %>

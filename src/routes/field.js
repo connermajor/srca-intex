@@ -49,7 +49,7 @@ function fieldRoutes(pool, { photoStore }) {
     const { rows } = await pool.query(
       `SELECT project_id AS id, project_name AS name, pillar_code FROM projects WHERE project_status IN ('planned', 'active', 'paused') ORDER BY project_name`);
     req.session.csrf ||= crypto.randomBytes(24).toString('hex');
-    // SRCA's own businesses (the café, the farm) are projects in the job_creation pillar; the phone lists them separately.
+    // SR&C's own businesses (the café, the farm) are projects in the job_creation pillar; the phone lists them separately.
     res.json({
       projects: rows.filter((r) => r.pillar_code !== 'job_creation').map(({ id, name }) => ({ id, name })),
       businesses: rows.filter((r) => r.pillar_code === 'job_creation').map(({ id, name }) => ({ id, name })),

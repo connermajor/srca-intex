@@ -1,7 +1,7 @@
 {
   "name": "srca-intex",
   "version": "1.0.0",
-  "description": "Solomon Rise & Care Association (SRCA): public site, admin site and offline field app (Node, Express, EJS, PostgreSQL). BYU INTEX Fall 2026.",
+  "description": "Solomon Rise & Care Association (SR&C): public site, admin site and offline field app (Node, Express, EJS, PostgreSQL). BYU INTEX Fall 2026.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

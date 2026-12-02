@@ -31,7 +31,7 @@ The form page itself must include: a hidden honeypot box named `website` (hidden
 
 ## CRM Rules That Use These Pieces
 
-- **Overdue flag:** `isOverdue(inquiry.received_at, new Date(), { holidays })` for every inquiry still in status `New` with no staff reply. The CRM list shows the flag and can filter on it. Ask SRCA for its holiday list.
+- **Overdue flag:** `isOverdue(inquiry.received_at, new Date(), { holidays })` for every inquiry still in status `New` with no staff reply. The CRM list shows the flag and can filter on it. Ask SR&C for its holiday list.
 - **CSV export:** admin only. Build with `toCsv(columns, rows)`; **always** use it rather than hand-joining text. Write an audit entry (`audit(pool, req, 'crm_exported', 'N rows')`) every time.
 - **Labels, not codes:** the database stores codes (`basic_human_needs`); people read labels. Use `labelOf(list, code)` and the exported lists everywhere (form, filters, emails, export) so they never disagree.
 

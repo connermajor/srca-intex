@@ -8,7 +8,7 @@ For the technical person (a developer, or a patient volunteer who can follow com
 
 | Thing | Where |
 |---|---|
-| Code, docs, tests | GitHub repository `connermajor/srca-intex` (SRCA should move it to an account SRCA owns at handoff) |
+| Code, docs, tests | GitHub repository `connermajor/srca-intex` (SR&C should move it to an account SR&C owns at handoff) |
 | The running site | Elastic Beanstalk environment `srca-env`, application `srca`, Region us-west-2 |
 | Database | RDS PostgreSQL `srca-db` (private; reachable only from a shell inside the VPC) |
 | Passwords and keys | AWS Secrets Manager: `srca/database/app-role`, `srca/app/settings` |
@@ -106,7 +106,7 @@ Backups run daily and are kept 7 days. To restore (also how the pre-launch resto
 
 ## Costs and Shutting Down
 
-The environment costs real money every hour it runs (about $54 to $89 a month; see the AWS guide, section 14). Watch the budget email. To stop the costs: terminate the Beanstalk environment, delete the databases (take a final snapshot if you want one), empty and delete the photo bucket, delete the secrets and the unused load balancer. The network itself costs nothing, but when you are completely done you can remove it with `.\infra\deploy-network.ps1 -Delete` (after the database and servers are gone). SRCA owns the accounts: agree with the team before deleting anything the client will keep.
+The environment costs real money every hour it runs (about $54 to $89 a month; see the AWS guide, section 14). Watch the budget email. To stop the costs: terminate the Beanstalk environment, delete the databases (take a final snapshot if you want one), empty and delete the photo bucket, delete the secrets and the unused load balancer. The network itself costs nothing, but when you are completely done you can remove it with `.\infra\deploy-network.ps1 -Delete` (after the database and servers are gone). SR&C owns the accounts: agree with the team before deleting anything the client will keep.
 
 ## Before You Hand Over, Rehearse
 

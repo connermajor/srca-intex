@@ -4,7 +4,7 @@ The tables come from the 3NF tab of the design sheet "SR&C DB Design" (Sheet1 = 
 
 ## Entity Relationship Diagram
 
-![SRCA entity relationship diagram](erd.png)
+![SR&C entity relationship diagram](erd.png)
 
 PK = primary key, FK = foreign key, UK = unique. Lines use crow's-foot notation: a double bar means exactly one, a circle and bar means zero or one, and a circle and crow's foot means zero or many. Each line is labeled with its foreign key column. Also available as [erd.svg](erd.svg) (sharp at any size) and [erd.mmd](erd.mmd) (Mermaid text).
 
@@ -19,10 +19,10 @@ The diagram is generated from the real database, so it always matches the SQL. A
 | Pillar | `pillars` | Keyed by code: `education`, `basic_human_needs`, `job_creation` |
 | Location | `locations` | Town, province, and the town centre's latitude and longitude |
 | Partner_Org | `partner_orgs` | Partners, funders, donors' trusts, universities and businesses |
-| Contact | `contacts` | Everyone outside SRCA. Email is unique, so a repeat sender is matched to the same contact |
+| Contact | `contacts` | Everyone outside SR&C. Email is unique, so a repeat sender is matched to the same contact |
 | Inquiry | `inquiries` | No IP address, on purpose (privacy policy) |
 | Inquiry_Pillar, Inquiry_Support_Type | `inquiry_pillars`, `inquiry_support_types` | One row per box ticked |
-| Project | `projects` | SRCA's own businesses are projects in the `job_creation` pillar |
+| Project | `projects` | SR&C's own businesses are projects in the `job_creation` pillar |
 | School, Student | `schools`, `students` | |
 | Field_Entry | `field_entries` | Matches `docs/field-api.md`. The pillar comes from the project |
 | Field_Entry_Metric, Field_Entry_Photo | `field_entry_metrics`, `field_entry_photos` | Photos are S3 keys, not URLs |
@@ -44,7 +44,7 @@ Deleting a contact cascades to tags, interactions and consents. Inquiries refere
 ## Where the SQL Differs From the Sheet, and Why
 
 - **Codes instead of labels.** Types and statuses are stored as lowercase codes checked by the database (`in_progress`, `people_served`). The lists are the same ones the form and the field app already use (`src/lib/inquiry.js`, `docs/field-api.md`), so the code, filters and exports agree.
-- **Real pillar names.** The sheet's sample pillars ("Water & Sanitation", "Livelihoods") are replaced by SRCA's three: Education, Clean Water and Shelter, Job Creation.
+- **Real pillar names.** The sheet's sample pillars ("Water & Sanitation", "Livelihoods") are replaced by SR&C's three: Education, Clean Water and Shelter, Job Creation.
 - **Roles.** The sheet's "Field Officer" is not a separate role. The sign-in code uses admin, editor and viewer, and editors record and review field entries.
 - **Integer ids.** The database creates the ids (`GENERATED ALWAYS AS IDENTITY`). The sheet's `U001`-style ids are only for the sample rows.
 - **Field-app consent and GPS.** The sheet's single photo-consent column became the consent fields the field app sends: recorded, names, includes a child, guardian consent. The database rejects a child without guardian consent. The entry also keeps the phone's own GPS reading.

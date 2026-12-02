@@ -107,10 +107,10 @@ test('csv injection: text that a spreadsheet would run as a formula is defused; 
 const okMail = { to: 'ada@example.com', subject: 'Hello', html: '<p>Hi</p>', text: 'Hi' };
 test('mailer: sends through the transport with clean values', async () => {
   const transport = memoryTransport();
-  const mailer = createMailer({ transport, from: 'SRCA <no-reply@example.org>', replyTo: 'team@example.org' });
+  const mailer = createMailer({ transport, from: 'SR&C <no-reply@example.org>', replyTo: 'team@example.org' });
   const result = await mailer.send({ ...okMail, to: [' ada@example.com '] });
   assert.equal(result.id, 'memory-1');
-  assert.deepEqual(transport.sent[0], { from: 'SRCA <no-reply@example.org>', to: ['ada@example.com'], subject: 'Hello', html: '<p>Hi</p>', text: 'Hi', replyTo: 'team@example.org' });
+  assert.deepEqual(transport.sent[0], { from: 'SR&C <no-reply@example.org>', to: ['ada@example.com'], subject: 'Hello', html: '<p>Hi</p>', text: 'Hi', replyTo: 'team@example.org' });
   await mailer.send({ ...okMail, replyTo: 'someone@example.org' });
   assert.equal(transport.sent[1].replyTo, 'someone@example.org');
 });
@@ -129,11 +129,11 @@ test('mailer: the Amazon SES transport builds the right request (tested with a f
   const calls = [];
   class FakeCommand { constructor(input) { this.input = input; } }
   const client = { send: async (command) => { calls.push(command.input); return { MessageId: 'abc123' }; } };
-  const mailer = createMailer({ transport: createSesTransport({ client, SendEmailCommand: FakeCommand, configurationSet: 'srca' }), from: 'SRCA <no-reply@example.org>' });
+  const mailer = createMailer({ transport: createSesTransport({ client, SendEmailCommand: FakeCommand, configurationSet: 'srca' }), from: 'SR&C <no-reply@example.org>' });
   const result = await mailer.send({ ...okMail, replyTo: 'team@example.org' });
   assert.equal(result.id, 'abc123');
   assert.deepEqual(calls[0], {
-    FromEmailAddress: 'SRCA <no-reply@example.org>', Destination: { ToAddresses: ['ada@example.com'] }, ReplyToAddresses: ['team@example.org'], ConfigurationSetName: 'srca',
+    FromEmailAddress: 'SR&C <no-reply@example.org>', Destination: { ToAddresses: ['ada@example.com'] }, ReplyToAddresses: ['team@example.org'], ConfigurationSetName: 'srca',
     Content: { Simple: { Subject: { Data: 'Hello', Charset: 'UTF-8' }, Body: { Html: { Data: '<p>Hi</p>', Charset: 'UTF-8' }, Text: { Data: 'Hi', Charset: 'UTF-8' } } } },
   });
 });
@@ -165,7 +165,7 @@ test('emails: the whole chain works together (form values to a sent confirmation
   const { values, errors } = inquiry.validateInquiry(good());
   assert.deepEqual(errors, {});
   const transport = memoryTransport();
-  const mailer = createMailer({ transport, from: 'SRCA <no-reply@example.org>' });
+  const mailer = createMailer({ transport, from: 'SR&C <no-reply@example.org>' });
   const mail = autoReply({ name: values.name, typeLabel: inquiry.labelOf(inquiry.INQUIRY_TYPES, values.inquiry_type), message: values.message });
   await mailer.send({ to: values.email, ...mail });
   assert.equal(transport.sent[0].to[0], 'ada@example.com'); assert.match(transport.sent[0].html, /Thank you, Ada/);

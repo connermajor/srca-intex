@@ -1,6 +1,6 @@
 // brand/build/build-logo.mjs: generates every logo SVG from code, so the logo is reproducible and editable.
 //
-// The mark: a sun rising over the water. "Rise" is the sun, "Care" is the water (clean water is one of SRCA's pillars).
+// The mark: a sun rising over the water. "Rise" is the sun, "Care" is the water (clean water is one of SR&C's pillars).
 // It is deliberately simple: a half circle and two wave lines. That keeps it legible at favicon size and in one color
 // on a low-cost printer. It uses no traditional patterns, carvings, or sacred symbols; it is our own geometry.
 //

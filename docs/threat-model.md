@@ -1,6 +1,6 @@
 # Threat Model
 
-A short, honest threat model for the SRCA website, admin site, and field app. It answers: what are we protecting, who might attack or make a mistake, how, what we did about it, and what is still open.
+A short, honest threat model for the SR&C website, admin site, and field app. It answers: what are we protecting, who might attack or make a mistake, how, what we did about it, and what is still open.
 
 **Status as of 2026-11-30.** "Built" means the code exists and has a test. Some of it is still in open pull requests (field app, admin login, AWS setup) and is marked as such. "Planned" means not built yet. We list the open items on purpose; a threat model that claims everything is solved is not credible.
 
@@ -11,7 +11,7 @@ A short, honest threat model for the SRCA website, admin site, and field app. It
 | **People in the field data**: names of people who gave consent, photos (including children), stories | Real people in a small country; a leak or misuse can harm them or embarrass the community | **Highest** |
 | **Donor, partner, and inquirer contact details** (names, emails, phones, giving range) | Privacy; phishing risk if leaked | High |
 | **Staff accounts and the authenticator secrets** | A stolen admin account exposes everything above | High |
-| **Public results and the "approved" flag** | If someone can fake or alter results, SRCA's credibility with funders is damaged | High |
+| **Public results and the "approved" flag** | If someone can fake or alter results, SR&C's credibility with funders is damaged | High |
 | **The AI service key and AI prompts** | Cost abuse; data leakage to a third party | Medium |
 | **Availability of the site and field sync** | Staff in the field need to record results; donors need to see the site | Medium |
 | **Backups** | A copy of everything, so they need the same protection | High |
@@ -52,7 +52,7 @@ Public inquiry form, staff sign-in, the admin pages, the field app's sync API an
 | 16 | **The site goes down, or data is lost** | 6 | One database instance with automated daily backups (7 days) and **one restore tested before launch** (the brief asks for this); two Availability Zones for the web tier; the field app keeps working offline and syncs later, so a short outage does not lose entries | Designed (AWS guide) | A single database instance is a single point of failure. Acceptable for the project; the handoff names Multi-AZ as an upgrade and its cost |
 | 17 | **Our own mistakes** (secrets in screenshots, wrong person granted access) | 3 | The team rule: no passwords, keys, or authenticator codes in chat, screenshots, the repository, or any AI tool. Pull requests need a reviewer. `main` is protected | Process | Needs everyone's habit, not code |
 
-| 18 | **The outside exchange-rate service** returns wrong data, is slow, or goes away | 7 | Server-side only (the visitor's browser never contacts it). We send nothing about SRCA or anyone it serves. The reply is treated as untrusted: accepted only if it says success and the rate is a sensible number; 3 second timeout; cached at least an hour (their rule), backs off 20 minutes on a rate-limit reply; if it fails the dashboard says "Unavailable" and everything else works. Tested with a fake network (`tests/units.test.js`) | Built | If the service were compromised it could show a wrong rate on the staff dashboard only. Money amounts shown to donors must say which rate and date they used |
+| 18 | **The outside exchange-rate service** returns wrong data, is slow, or goes away | 7 | Server-side only (the visitor's browser never contacts it). We send nothing about SR&C or anyone it serves. The reply is treated as untrusted: accepted only if it says success and the rate is a sensible number; 3 second timeout; cached at least an hour (their rule), backs off 20 minutes on a rate-limit reply; if it fails the dashboard says "Unavailable" and everything else works. Tested with a fake network (`tests/units.test.js`) | Built | If the service were compromised it could show a wrong rate on the staff dashboard only. Money amounts shown to donors must say which rate and date they used |
 | 19 | **The public inquiry form is abused**: bots fill it with junk; someone enters a victim's email so our confirmation reaches them (we would be a mail relay); a visitor tries to inject mail headers or script | 1, 6 | A signed, time-limited form token; a hidden trap field; a 3-second minimum; a limit of 5 messages an hour per address, kept only in memory; consent required; every value re-checked on the server and cleaned of line breaks and control characters; emails built from fixed templates with escaped text and one-line subjects; a bot is shown the normal thank-you and nothing is saved. An email failure never loses the inquiry and is written to the audit log | Built and tested (`tests/contact.test.js`) | A determined attacker with many addresses could still send some junk or cause a few confirmation emails to a victim; the limit keeps that small. A CAPTCHA would stop more but needs a third party and costs accessibility, so we did not add one |
 
 ## Residual Risks We Accept (and Say So)

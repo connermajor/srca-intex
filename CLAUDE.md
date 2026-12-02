@@ -1,10 +1,10 @@
-# CLAUDE.md: SRCA INTEX
+# CLAUDE.md: SR&C INTEX
 
 Shared context for every teammate's AI assistant. Read this before changing code. Keep it short and current.
 
 ## What This Is
 
-A website for Solomon Rise & Care Association (SRCA), a non-profit in the Solomon Islands (education, clean water and shelter, job creation). Three parts: a **public site**, an **admin site** (staff login with MFA and roles, a lite CRM, content management, consent records, AI helpers), and an **offline-first field app** (installable web app for low-cost Android phones). One product, graded by IS 401, 402, 403 and 404. Due Thu 2026-12-03 11:59 PM; presentations Fri 2026-12-04.
+A website for Solomon Rise & Care Association (SR&C), a non-profit in the Solomon Islands (education, clean water and shelter, job creation). Three parts: a **public site**, an **admin site** (staff login with MFA and roles, a lite CRM, content management, consent records, AI helpers), and an **offline-first field app** (installable web app for low-cost Android phones). One product, graded by IS 401, 402, 403 and 404. Due Thu 2026-12-03 11:59 PM; presentations Fri 2026-12-04.
 
 ## Hard Constraints (From the Brief)
 
@@ -15,6 +15,10 @@ A website for Solomon Rise & Care Association (SRCA), a non-profit in the Solomo
 - WCAG 2.2 AA. Consent on every form. HTTPS. Audit log of who changed or exported what.
 - IS 403: login, cookies, at least one external API call, comments that explain decisions.
 - IS 404: Elastic Beanstalk, multi-AZ with a load balancer, custom DNS, HTTPS with redirect, PostgreSQL (RDS or Aurora), DB credentials as Beanstalk environment properties backed by Secrets Manager, VPC CIDR must not overlap 10.10.0.0/16, least privilege. A merged PR from a feature branch into `main` must exist.
+
+## Naming: SR&C
+
+In anything a person reads (pages, emails, error messages, documents, the pitch) write **SR&C**, never "SRCA": the professor said to use the client's own spelling. In HTML templates (`.ejs`, `.svg`) write `SR&amp;C`; everywhere else plain `SR&C` is right, because text is escaped on its way to the page. The full name is "Solomon Rise & Care" (the "Association" is left off the wordmark). **Do not rename identifiers:** the repository `srca-intex`, the database `srca`, the secrets `srca/...`, the sign-in cookie `srca.sid`, the AWS names and the tag `Application=SRCA`. Changing those would break the live environment.
 
 ## Stack Rules
 

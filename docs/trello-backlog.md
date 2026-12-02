@@ -122,7 +122,7 @@ Not required by the brief; staff currently ask an admin.
 
 **Labels:** IS 402, Tier 1  |  **Points:** 8  |  **Suggested owner:** Heber  |  **Link:** https://github.com/connermajor/srca-intex/pull/5
 
-Decide what data SRCA needs (from the brief and its draft fields), then document each normalization step in a spreadsheet, one step per tab, then add surrogate keys in a separate tab.
+Decide what data SR&C needs (from the brief and its draft fields), then document each normalization step in a spreadsheet, one step per tab, then add surrogate keys in a separate tab.
 
 **Done when:**
 - [ ] Every table in 3NF with the steps shown
@@ -157,7 +157,7 @@ Public form with the draft fields (type, name, email, phone, organization, count
 **Done when:**
 - [ ] Required fields enforced on the server
 - [ ] Consent to be contacted is required
-- [ ] Auto-reply sent from SRCA's domain
+- [ ] Auto-reply sent from SR&C's domain
 
 ### Lite CRM: list, statuses, owners, notes, filters, CSV export
 
@@ -233,7 +233,7 @@ Each story and photo records who gave consent and when. Withdrawing consent take
 Separate paths for donors, universities, and businesses, each ending at the inquiry form with the type already chosen. Contact lists named people and a Messenger link. Our Businesses shows one profile per business.
 
 **Done when:**
-- [ ] Needs the content in docs/content-needed.md from SRCA
+- [ ] Needs the content in docs/content-needed.md from SR&C
 - [ ] Pages stay under 1 MB
 
 ### Impact Map
@@ -244,7 +244,7 @@ A map of the Solomon Islands showing projects and businesses from approved field
 
 **Done when:**
 - [ ] Only approved entries appear
-- [ ] Needs project locations from SRCA
+- [ ] Needs project locations from SR&C
 
 ### University Project Board with applications and rubric scoring
 
@@ -285,11 +285,11 @@ Follow docs/is404/aws-setup-guide.md: RDS PostgreSQL, secrets, Beanstalk across 
 - [ ] Live on a custom hostname over HTTPS, HTTP redirects to HTTPS
 - [ ] DROP TABLE fails as the app role (proves least privilege)
 
-### AWS: email from SRCA's domain with SPF, DKIM, DMARC
+### AWS: email from SR&C's domain with SPF, DKIM, DMARC
 
 **Labels:** IS 404, IS 403, Infrastructure, Tier 2  |  **Points:** 5  |  **Suggested owner:** Conner  |  **Link:** https://github.com/connermajor/srca-intex/pull/2
 
-Verify a domain in SES, add the records, request production access early. Demo may use a subdomain of a team member's own domain; the handoff explains moving to SRCA's own.
+Verify a domain in SES, add the records, request production access early. Demo may use a subdomain of a team member's own domain; the handoff explains moving to SR&C's own.
 
 **Done when:**
 - [ ] A test message passes SPF, DKIM, and DMARC in the recipient's "show original"
@@ -352,12 +352,12 @@ Every card for the whole week on the board, one burndown for every card, everyon
 
 **Labels:** IS 401, Research, Tier 2  |  **Points:** 3  |  **Suggested owner:** Sharon, Carlos
 
-A page each with sources: mobile data and phone realities in Honiara and the provinces, neutral history, heritage, and how SRCA identifies need. Feeds the pitch and design choices.
+A page each with sources: mobile data and phone realities in Honiara and the provinces, neutral history, heritage, and how SR&C identifies need. Feeds the pitch and design choices.
 
 **Done when:**
 - [ ] Sources cited; numbers not mixed up (internet use vs phone ownership)
 
-### Ask the TA: official logo? email DNS records? content from SRCA
+### Ask the TA: official logo? email DNS records? content from SR&C
 
 **Labels:** IS 401, Risk, Tier 2  |  **Points:** 1  |  **Suggested owner:** Conner
 
@@ -420,12 +420,12 @@ Palette with computed contrast ratios (all text pairs pass WCAG AA), headings in
 
 **Labels:** IS 403, IS 401, Feature  |  **Points:** 8  |  **Suggested owner:** Conner  |  **Link:** https://github.com/connermajor/srca-intex/pull/6
 
-Five public pages written from SRCA's own briefing. Headline numbers come from a data module with an as-of date, not typed into pages.
+Five public pages written from SR&C's own briefing. Headline numbers come from a data module with an as-of date, not typed into pages.
 
 **Done when:**
-- [ ] No fact on a page that SRCA did not give us
+- [ ] No fact on a page that SR&C did not give us
 - [ ] Heaviest page 89 KB
-- [ ] Privacy shows a Draft banner until SRCA reviews it
+- [ ] Privacy shows a Draft banner until SR&C reviews it
 
 ### Accessibility and page-weight checks in CI
 
@@ -571,7 +571,7 @@ Seventeen threats with what we did and an honest status (built, in a PR, planned
 Plain-language policy for the /privacy page, with a table of promises the product must keep (no cookie for visitors, consent rules, no photos to AI, and so on).
 
 **Done when:**
-- [ ] SRCA fills in the [bracketed] items and reviews it before launch
+- [ ] SR&C fills in the [bracketed] items and reviews it before launch
 
 ### Team plan, docs index, and faculty notes
 

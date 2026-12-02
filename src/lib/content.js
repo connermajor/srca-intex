@@ -83,18 +83,18 @@ const CONTACT_PEOPLE = [
 const MESSENGER_URL = null;
 
 // ---------------------------------------------------------------------------------------------------
-// The family behind SRCA, shown at the top of the About page ("Meet the Family").
+// The family behind SR&C, shown at the top of the About page ("Meet the Family").
 //
-// Words: SRCA's own "SRCA Founders Bio.docx" (sent to the student teams, Dec 2026), kept close to its wording on purpose so the
-// family reads as they describe themselves. Only small edits: "SRCA" for the full name the page already gives, "The Church" capitalized.
-// We add nothing that is not in that document. Only Corey and Janis are founders (Devin Lindley manages SRCA but did not found it).
+// Words: SR&C's own "SR&C Founders Bio.docx" (sent to the student teams, Dec 2026), kept close to its wording on purpose so the
+// family reads as they describe themselves. Only small edits: "SR&C" for the full name the page already gives, "The Church" capitalized.
+// We add nothing that is not in that document. Only Corey and Janis are founders (Devin Lindley manages SR&C but did not found it).
 //
 // Photos (public/img/people/, 4:5 portraits, about 2x the size shown): links the team chose (Dec 2, 2026), cropped and re-saved
 // without metadata. Corey: a press headshot (via Google Images); Janis: hope4orem.org.
-// TODO before launch: confirm with SRCA / the Lindleys that these photos may be used on the site, or swap in ones they send.
+// TODO before launch: confirm with SR&C / the Lindleys that these photos may be used on the site, or swap in ones they send.
 // ---------------------------------------------------------------------------------------------------
 const FOUNDERS_INTRO = 'Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance. '
-  + 'Together, and with support of local Solomon Islander citizens, they founded and continue to fund SRCA to solve the complex set of '
+  + 'Together, and with support of local Solomon Islander citizens, they founded and continue to fund SR&C to solve the complex set of '
   + 'humanitarian issues they observed while living in the Solomon Islands on an 18-month mission for The Church of Jesus Christ of Latter-day Saints.';
 
 const FOUNDERS = [
@@ -128,7 +128,7 @@ const FOUNDERS_FAMILY_NOTE = [
 ];
 
 // ---------------------------------------------------------------------------------------------------
-// About page, "Photos from the Field": SRCA's own photos from the materials it sent the student teams (Dec 2026).
+// About page, "Photos from the Field": SR&C's own photos from the materials it sent the student teams (Dec 2026).
 // Each `from` is the original file name. Captions say only what the file name and the picture show, nothing more.
 //
 // Chosen to show the work and the people doing it. Photos centred on children are left out: the brand guide needs a
@@ -138,8 +138,8 @@ const FOUNDERS_FAMILY_NOTE = [
 // Files: public/img/work/<slug>-480.jpg and -800.jpg, 4:3 crops re-saved without camera or location data.
 // ---------------------------------------------------------------------------------------------------
 const FIELD_PHOTOS = [
-  { slug: 'field-officers', from: 'Field Officers.JPG', caption: 'SRCA field officers',
-    alt: 'Two SRCA field officers in blue SRCA polo shirts, smiling on a veranda' },
+  { slug: 'field-officers', from: 'Field Officers.JPG', caption: 'SR&C field officers',
+    alt: 'Two SR&C field officers in blue SR&C polo shirts, smiling on a veranda' },
   { slug: 'water-tank-crew', from: 'Water Tank - 1.JPG', caption: 'A work crew at a new water tank',
     alt: 'Eight men in orange and yellow work shirts stand with Corey Lindley in front of a large water tank' },
   { slug: 'wash-station', from: 'WASH Station.JPG', caption: 'A WASH station: water tank and sink',
