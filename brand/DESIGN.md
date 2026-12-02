@@ -32,6 +32,10 @@ Supporting tokens provide dark-blue hover states, pale blue and green tints, bor
 
 Do not rely on color alone: "approved" also says "approved", errors also say what is wrong.
 
+### Pillars (map only)
+
+The Where We Work map shows each pillar by its icon (Education: book, Clean Water and Shelter: droplet, Job Creation: people), the same icons as the Our Work pages, always beside the pillar's name. Pillars have no colors of their own.
+
 ## Type
 
 | Token | Size | Font | Use |

@@ -12,6 +12,7 @@ const { adminRoutes } = require('./routes/admin');
 const { icon } = require('./lib/icons');
 const { clip, fmtDate, titleCase } = require('./lib/format');
 const { photo } = require('./lib/photos');
+const { createPhotoStore } = require('./lib/photo-store');
 
 // Links shown in the footer and available to every template as `links`.
 const LINKS = {
@@ -21,12 +22,13 @@ const LINKS = {
 /**
  * @param pool     the PostgreSQL connection pool
  * @param env      environment variables (a parameter so tests can pass their own)
+ * @param photoStore  optional replacement for where field photos are read from (tests pass a fake; see src/lib/photo-store.js)
  * @param getUsdToSbd  optional replacement for the exchange-rate lookup (tests pass a fake so they never use the internet)
  * @param ensureReady  an async function that resolves once the database is prepared (tables, starter content). The first
  *                     request waits for it (up to 25 seconds). On a serverless host there is no "startup", so this is
  *                     how the very first visit gets the database ready. Tests prepare the database themselves.
  */
-function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter, getUsdToSbd }) {
+function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter, getUsdToSbd, photoStore }) {
   const app = express();
   const production = env.NODE_ENV === 'production';
 
@@ -50,7 +52,8 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
         styleSrc: ["'self'"],
         fontSrc: ["'self'"],
         // images.unsplash.com: placeholder photos until SRCA's own arrive (src/lib/photos.js). Remove it then.
-        imgSrc: ["'self'", 'data:', 'https://images.unsplash.com'],
+        // tile.openstreetmap.org: the map background on /where-we-work (an outside service; the page still works without it).
+        imgSrc: ["'self'", 'data:', 'https://images.unsplash.com', 'https://tile.openstreetmap.org'],
         connectSrc: ["'self'"],
         formAction: ["'self'"],
         frameAncestors: ["'none'"],
@@ -107,7 +110,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.use(locals(LINKS));                                              // values every page can use
   app.use(verifyCsrf);                                                 // every POST must carry the form token
 
-  app.use('/', publicRoutes(pool));
+  app.use('/', publicRoutes(pool, { photoStore: photoStore || createPhotoStore(env) }));
   app.use('/', authRoutes(pool, limiter, env));
   app.use('/admin', adminRoutes(pool, { getUsdToSbd }));
 

@@ -21,7 +21,7 @@ const { initDb } = require('../../src/initDb');
 
 if (!process.env.TEST_DATABASE_URL) { console.log('Skipping accessibility tests: set TEST_DATABASE_URL.'); process.exit(0); }
 
-const PAGES = ['/', '/about', '/our-work', '/our-work/education', '/our-work/clean-water-and-shelter', '/our-work/jobs', '/accountability', '/privacy', '/login', '/field/'];
+const PAGES = ['/', '/about', '/our-work', '/our-work/education', '/our-work/clean-water-and-shelter', '/our-work/jobs', '/accountability', '/where-we-work', '/privacy', '/login', '/field/'];
 const quiet = { log() {}, warn() {}, error() {} };
 
 const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });

@@ -1,0 +1,19 @@
+<%# =====================================================================================================
+   views/where-we-work.ejs: the map of SRCA's field sites. The tool itself is views/partials/map-tool.ejs (also on the home page).
+   Variables: map (from src/lib/map-data.js getMapData), mapJson (the same, as safe JSON for public/js/map.js)
+   =================================================================================================== %>
+<%- include('partials/header') %>
+<section class="page-head">
+  <div class="container">
+    <p class="eyebrow">Where We Work</p>
+    <h1>Where We Work</h1>
+    <p class="lead">The towns and villages where SRCA teams work, and what they have recorded there. Every number and photo below comes from a field entry that a second staff member has reviewed.</p>
+  </div>
+</section>
+
+<section class="section tight map-section" aria-labelledby="places-heading">
+  <div class="container">
+    <%- include('partials/map-tool', { map, mapJson, level: 2 }) %>
+  </div>
+</section>
+<%- include('partials/footer') %>
