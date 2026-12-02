@@ -42,6 +42,7 @@
         <a href="/our-work" <%- path.startsWith('/our-work') ? 'aria-current="page"' : '' %>>Our Work</a>
         <a href="/where-we-work" <%- path.startsWith('/where-we-work') ? 'aria-current="page"' : '' %>>Where We Work</a>
         <a href="/accountability" <%- path.startsWith('/accountability') ? 'aria-current="page"' : '' %>>Accountability</a>
+        <a href="/contact" <%- path.startsWith('/contact') ? 'aria-current="page"' : '' %>>Contact</a>
         <% if (user) { %>
           <%# Signed in: the staff area is its own layout (partials/admin-header.ejs); the public site only links to it. %>
           <a class="btn btn-primary btn-sm nav-staff" href="/admin">Staff Admin</a>

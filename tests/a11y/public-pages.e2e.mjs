@@ -22,7 +22,7 @@ const { saveInquiry } = require('../../src/lib/crm');
 
 if (!process.env.TEST_DATABASE_URL) { console.log('Skipping accessibility tests: set TEST_DATABASE_URL.'); process.exit(0); }
 
-const PAGES = ['/', '/about', '/our-work', '/our-work/education', '/our-work/clean-water-and-shelter', '/our-work/jobs', '/accountability', '/where-we-work', '/privacy', '/login', '/field/'];
+const PAGES = ['/', '/about', '/our-work', '/our-work/education', '/our-work/clean-water-and-shelter', '/our-work/jobs', '/accountability', '/where-we-work', '/privacy', '/contact', '/contact#errors', '/contact/thanks', '/login', '/field/'];
 const quiet = { log() {}, warn() {}, error() {} };
 
 const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
@@ -63,6 +63,8 @@ try {
       await cdp.send('Network.enable');
       cdp.on('Network.loadingFinished', (e) => { bytes += e.encodedDataLength; });
       await page.goto(base + path, { waitUntil: 'networkidle' });
+      // The inquiry form's error state: wait past its 3-second anti-bot minimum, then send the empty form.
+      if (path.endsWith('#errors')) { await page.waitForTimeout(3300); await page.click('#inquiry-form button[type=submit]'); await page.waitForSelector('#error-summary'); }
       await page.evaluate(axeSource);
       const result = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } }));
       const bad = result.violations;

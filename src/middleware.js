@@ -58,7 +58,9 @@ function locals(links) {
 // "leave a cookie behind" (a new anonymous one). Skipping it is a deliberate trade-off: the worst a forged
 // sign-in can do here is sign someone in to an admin area that holds no personal data. Everything that
 // changes data (all of /admin and /logout) is protected.
-const CSRF_EXEMPT = new Set(['/login']);
+// The public inquiry form (/contact) is exempt for the same reason, and the privacy policy promises no cookie for visitors who only use the form.
+// It is protected by its own signed, time-limited form token, a hidden trap field and a per-address limit (src/routes/contact.js).
+const CSRF_EXEMPT = new Set(['/login', '/contact']);
 
 /** Every other POST must carry the secret token that only our own pages know. Otherwise: 403. */
 function verifyCsrf(req, res, next) {

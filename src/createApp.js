@@ -5,11 +5,13 @@
 const path = require('node:path');
 const express = require('express');
 const helmet = require('helmet');
-const { sessionMiddleware, locals, verifyCsrf } = require('./middleware');
+const { sessionMiddleware, locals, verifyCsrf, createLoginLimiter } = require('./middleware');
 const { publicRoutes } = require('./routes/public');
 const { authRoutes } = require('./routes/auth');
 const { adminRoutes } = require('./routes/admin');
 const { fieldRoutes } = require('./routes/field');
+const { contactRoutes } = require('./routes/contact');
+const { createMailer, transportFromEnv } = require('./lib/mailer');
 const { icon } = require('./lib/icons');
 const { clip, fmtDate, titleCase } = require('./lib/format');
 const { photo } = require('./lib/photos');
@@ -23,13 +25,21 @@ const LINKS = {
 /**
  * @param pool     the PostgreSQL connection pool
  * @param env      environment variables (a parameter so tests can pass their own)
+ * @param mailer  sends the inquiry emails (tests pass one that remembers them); @param inquiryLimiter  5 inquiries per address per hour, in memory only
  * @param photoStore  where field photos are kept, read and written (S3 on AWS; in tests a fake or memory); see src/lib/photo-store.js
  * @param getUsdToSbd  optional replacement for the exchange-rate lookup (tests pass a fake so they never use the internet)
  * @param ensureReady  an async function that resolves once the database is prepared (tables, starter content). The first
  *                     request waits for it (up to 25 seconds). On a serverless host there is no "startup", so this is
  *                     how the very first visit gets the database ready. Tests prepare the database themselves.
  */
-function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter, getUsdToSbd, photoStore = createPhotoStore(env) }) {
+/** The email sender chosen by EMAIL_TRANSPORT ("console" prints, "ses" sends). A setup mistake must not stop the whole site: log it and
+ *  run without email; the inquiry form still saves everything and records that the emails could not be sent. */
+function defaultMailer(env) {
+  try { return createMailer(transportFromEnv(env)); } catch (err) { console.error('Email is not set up, so no emails will be sent:', err.message); return null; }
+}
+
+function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter, getUsdToSbd, photoStore = createPhotoStore(env), mailer = defaultMailer(env),
+  inquiryLimiter = createLoginLimiter({ max: 5, windowMs: 60 * 60 * 1000 }) }) {
   const app = express();
   const production = env.NODE_ENV === 'production';
 
@@ -114,6 +124,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.use(verifyCsrf);                                                 // every POST must carry the form token
 
   app.use('/', publicRoutes(pool, { photoStore: photoStore || createPhotoStore(env) }));
+  app.use('/', contactRoutes(pool, { env, mailer, limiter: inquiryLimiter }));
   app.use('/', authRoutes(pool, limiter, env));
   app.use('/admin', adminRoutes(pool, { getUsdToSbd, photoStore }));
 
