@@ -22,7 +22,7 @@ const { CRM_ACCESS } = require('../lib/tables');
 const { audit } = require('../lib/audit');
 const { toCsv } = require('../lib/csv');
 const { isOverdue, dueDate } = require('../lib/business-days');
-const { GIVING_RANGES, SUPPORT_TYPES } = require('../lib/inquiry');
+const { GIVING_RANGES, SUPPORT_TYPES, splitAnswers } = require('../lib/inquiry');
 const crm = require('../lib/crm');
 
 const { labelOf } = crm;
@@ -206,6 +206,9 @@ function crmRoutes(pool) {
     for (const q of inquiries) {
       q.overdue = q.inquiry_status === 'new' && isOverdue(q.inquiry_submitted_at, now);
       q.due = dueDate(q.inquiry_submitted_at);
+      // The Get Involved form stores type-specific answers after the visitor's words (composeMessage); show them as a labelled list.
+      const { message, answers } = splitAnswers(q.inquiry_message);
+      q.own_message = message; q.answers = answers;
     }
     // One timeline, newest first: website inquiries and staff-logged interactions side by side.
     const timeline = [

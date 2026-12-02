@@ -1,0 +1,26 @@
+<%#  views/partials/choice-group.ejs: a group of radio buttons or tick boxes with a real <fieldset> and <legend> (WCAG 1.3.1).
+     Each input gets the id `${id}-${code}`, so an error summary can link straight to the first choice. The hint and error are tied to
+     every input with aria-describedby, and an error also sets aria-invalid, so a screen reader hears it on whichever choice has focus.
+     The error is written in words and marked with a border, never by color alone.
+     Locals: id, name, legend, type ('radio' | 'checkbox'), options ([code, label] pairs), value (a code, or a list of codes for checkboxes),
+             required, hint, error, layout ('list' stacks the choices, otherwise they wrap in a row), cls (extra classes). %>
+<%
+  const chosen = (code) => (Array.isArray(value) ? value.includes(code) : value === code);
+  const hintId = typeof hint !== 'undefined' && hint ? `${id}-hint` : '';
+  const errId = typeof error !== 'undefined' && error ? `${id}-error` : '';
+  const described = [hintId, errId].filter(Boolean).join(' ');
+  const req = typeof required !== 'undefined' && required;
+  const stacked = typeof layout !== 'undefined' && layout === 'list';
+  const extra = typeof cls !== 'undefined' && cls ? cls : '';
+%>
+<fieldset class="field <%= stacked ? 'radio-list-field' : 'check-group' %> <%= extra %> <%= errId ? 'has-error' : '' %>" id="<%= id %>">
+  <legend><%= legend %><% if (req) { %> <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required<%= type === 'checkbox' ? ', choose at least one' : '' %>)</span><% } %></legend>
+  <% if (hintId) { %><p class="hint" id="<%= hintId %>"><%= hint %></p><% } %>
+  <div class="<%= stacked ? 'radio-list' : 'choice-row' %>">
+    <% options.forEach(([code, text]) => { %>
+      <label><input type="<%= type %>" id="<%= id %>-<%= code %>" name="<%= name %>" value="<%= code %>" <%= chosen(code) ? 'checked' : '' %>
+             <%- described ? `aria-describedby="${described}"` : '' %> <%- errId ? 'aria-invalid="true"' : '' %>> <%= text %></label>
+    <% }) %>
+  </div>
+  <% if (errId) { %><p class="error-text" id="<%= errId %>"><%= error %></p><% } %>
+</fieldset>
