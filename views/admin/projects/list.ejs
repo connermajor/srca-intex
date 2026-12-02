@@ -1,0 +1,51 @@
+<%# views/admin/projects/list.ejs: the projects the field app can record against. Status is written as plain words (no colored labels). %>
+<%- include('../../partials/admin-header') %>
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <span>Projects</span></nav>
+    <div class="row-head">
+      <div>
+        <h1>Projects</h1>
+        <p class="lead">The projects and businesses the field team records visits against. Planned, active and paused projects appear in the field app's list.</p>
+      </div>
+      <div class="row-head-actions"><% if (can.write) { %><a class="btn btn-primary" href="/admin/projects/new"><%- icon('plus', 18) %> Add Project</a><% } %></div>
+    </div>
+  </div>
+</section>
+<section class="section tight">
+  <div class="container">
+    <% if (!rows.length) { %>
+      <div class="empty card"><h2>No Projects Yet</h2><p><%= can.write ? 'Use Add Project to create the first one. Until there is one, the field app has nothing to record against.' : 'Nobody has added a project yet.' %></p></div>
+    <% } else { %>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Projects table (scrolls sideways on small screens)">
+        <table class="data-table">
+          <caption class="sr-only">Projects</caption>
+          <thead><tr><th scope="col">Project</th><th scope="col">Pillar</th><th scope="col">Place</th><th scope="col">On The Map</th><th scope="col">Status</th><th scope="col">Field Entries</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            <% rows.forEach((r) => { %>
+              <tr>
+                <td><%= r.project_name %></td>
+                <td><%= labelOf(PILLAR_OPTIONS, r.pillar_code) %></td>
+                <td><%= r.location_town ? `${r.location_town}, ${r.location_province}` : 'No place yet' %></td>
+                <td><%= r.location_town ? (r.on_map ? 'Yes' : 'No position yet') : 'No' %></td>
+                <td><%= labelOf(STATUS_OPTIONS, r.project_status) %></td>
+                <td><%= r.entries %></td>
+                <td class="actions-col">
+                  <% if (can.write) { %><a class="btn btn-secondary btn-sm" href="/admin/projects/<%= r.project_id %>/edit"><%- icon('pencil', 16) %> Edit<span class="sr-only"> <%= r.project_name %></span></a><% } %>
+                  <% if (can.delete) { %>
+                    <form class="inline-form" method="post" action="/admin/projects/<%= r.project_id %>/delete">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                      <button class="btn btn-secondary btn-sm" type="submit"><%- icon('trash', 16) %> Delete<span class="sr-only"> <%= r.project_name %></span></button>
+                    </form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">A project that has field entries cannot be deleted: set its status to Completed instead. A project appears on the public map once its place has a map position and it is active or has approved entries.</p>
+    <% } %>
+  </div>
+</section>
+<%- include('../../partials/admin-footer') %>
