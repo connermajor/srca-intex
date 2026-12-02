@@ -158,7 +158,12 @@
                 <li class="timeline-item is-inquiry" id="inquiry-<%= q.inquiry_id %>">
                   <p class="timeline-meta"><span class="badge badge-ocean">Website Inquiry</span> <%= when(q.inquiry_submitted_at) %>, <%= L(crm.INQUIRY_TYPES, q.inquiry_type) %>
                     <% if (q.overdue) { %><span class="badge badge-err">Overdue: reply was due <%= fmtDate(q.due) %></span><% } %></p>
-                  <p class="timeline-body"><%= q.inquiry_message %></p>
+                  <% if (q.own_message) { %><p class="timeline-body"><%= q.own_message %></p><% } %>
+                  <% if (q.answers.length) { %>
+                    <dl class="crm-dl crm-answers" aria-label="Answers from the Get Involved form">
+                      <% q.answers.forEach(([label, text]) => { %><dt><%= label %></dt><dd><%= text %></dd><% }) %>
+                    </dl>
+                  <% } %>
                   <p class="crm-sub">
                     <% if (q.pillars.length) { %>Pillars: <%= q.pillars.map((p) => L(crm.PILLARS, p)).join(', ') %>.<% } %>
                     <% if (q.supports.length) { %> Help offered: <%= q.supports.map((s) => L(SUPPORT_TYPES, s)).join(', ') %>.<% } %>

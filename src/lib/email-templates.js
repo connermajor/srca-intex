@@ -73,7 +73,9 @@ function autoReply({ name, typeLabel, message, replyToEmail, logoUrl }) {
 function staffNotification({ inquiry, adminUrl, logoUrl }) {
   const rows = [['Type', inquiry.typeLabel], ['Name', inquiry.name], ['Email', inquiry.email], ['Phone', inquiry.phone], ['Organization and role', inquiry.organization_role],
     ['Country or state', inquiry.country_state], ['Pillars', inquiry.pillarsLabel], ['Ways to help', inquiry.supportLabel], ['Giving range', inquiry.givingLabel],
-    ['University and program', inquiry.university_program]].filter(([, v]) => v);
+    ['University and program', inquiry.university_program],
+    // The Get Involved form's type-specific answers, already labelled ([label, text] pairs from answerLines in inquiry.js).
+    ...(Array.isArray(inquiry.answers) ? inquiry.answers : [])].filter(([, v]) => v);
   const subject = subjectSafe(`New ${inquiry.typeLabel || 'inquiry'}: ${inquiry.name || 'someone'}`);
   const table = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px 0;font-size:15px;">${rows.map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#4b5563;vertical-align:top;white-space:nowrap;">${escapeHtml(k)}</td><td style="padding:4px 0;color:#1c2530;">${escapeHtml(v)}</td></tr>`).join('')}</table>`;
   const link = adminUrl ? `<p style="margin:0 0 14px 0;"><a href="${escapeHtml(adminUrl)}" target="_blank" style="display:inline-block;background-color:#12456f;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:bold;">Open in the Admin Site</a></p>` : '';

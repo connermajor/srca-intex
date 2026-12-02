@@ -69,7 +69,7 @@ We are starting two six-month pilots of businesses that SR&C owns. They hire loc
 
 const bySlug = (slug) => PILLARS.find((p) => p.slug === slug) || null;
 
-// ---- the Contact page ---------------------------------------------------------------------------------------------------
+// ---- the Get Involved page (was Contact): who to contact ------------------------------------------------------------
 // WHO to contact. The brief wants named contact people on the Contact page. We do not have SR&C's names yet (docs/content-needed.md),
 // and we will not invent people, so each entry has a role and a clearly marked "name coming soon" until `name` is filled in. When SR&C
 // gives us the names, set `name` (and optionally `title`) here and the page updates by itself; nothing else needs to change.
@@ -156,4 +156,26 @@ const FIELD_PHOTOS = [
     alt: 'About a dozen women sit around a table with papers and phones during a class' },
 ];
 
-module.exports = { PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };
+// ---- the Get Involved page: the ways to help ----------------------------------------------------------------------------
+// One card each. `type` is the first answer on the inquiry form (INVOLVEMENT_TYPES in inquiry.js): the card's button opens the form with it
+// chosen. Only facts SR&C gave us are used (the pillars above, the kickoff briefing). No prices, dates, trips or numbers are promised here;
+// what is still missing is listed in docs/content-needed.md. `links` are extra plain links shown under the text.
+const WAYS_TO_HELP = [
+  { type: 'give', icon: 'heart', title: 'Give',
+    text: 'Gifts pay school fees, build water and sanitation stations, repair homes for widows and the elderly, and create local jobs. There is no online donation page. Tell us how you would like to give, and a person on our team will talk it through with you.',
+    cta: 'Tell Us You Would Like to Give', links: [['/accountability', 'How we are funded and report']] },
+  { type: 'partner', icon: 'building', title: 'Partner as an Organization',
+    text: 'Foundations, businesses, universities and faith groups can fund a project, share expertise, give in-kind support, or set up student projects. We already partner with BYU Pathway to equip and mentor students.',
+    cta: 'Start a Partnership Conversation' },
+  { type: 'volunteer', icon: 'users', title: 'Volunteer or Bring a Group',
+    text: 'Mentor students, offer your professional skills, or bring a student or university team to work on a real SR&C problem. Tell us about yourself or your group and when you could help, and we will talk about what fits.',
+    cta: 'Offer Your Time' },
+  { type: null, icon: 'sparkles', title: 'Spread the Word',
+    text: 'Share our work with your friends, congregation, class or company. Every figure on our site shows the date it is current as of, so what you share stays honest. Tick "Send me updates" on the form for occasional news.',
+    links: [['/our-work', 'See our work'], ['/accountability', 'See our results']] },
+  { type: 'question', icon: 'chat', title: 'Ask a Question',
+    text: 'Not sure where you fit, or want to know more about the work in the Solomon Islands? Ask us anything. A person reads every message and writes back.',
+    cta: 'Ask a Question' },
+];
+
+module.exports = { PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, WAYS_TO_HELP, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };

@@ -2,10 +2,10 @@
 // src/lib/inquiry.js: the public inquiry form, as pure code (no database and no web server in here).
 //
 // Three jobs:
-//   1. The lists of choices (inquiry types, pillars, kinds of support, giving ranges, places), in ONE spot so the form, the
+//   1. The lists of choices (ways to get involved, inquiry types, pillars, kinds of support, giving ranges, places), in ONE spot so the form, the
 //      validation, the CRM filters, and the exports can never disagree.
-//   2. validateInquiry(): checks what a visitor sent, follows the brief's draft database fields exactly (which are required,
-//      and when), and returns clean values. The server ALWAYS runs this, whatever the browser already checked.
+//   2. validateInquiry(): checks what a visitor sent on the Get Involved form. Which questions count depends on the FIRST answer
+//      (how they want to get involved); it returns clean values. The server ALWAYS runs this, whatever the browser already checked or hid.
 //   3. Spam checks that cost a real person nothing: a hidden "honeypot" box a person never sees, a minimum time to fill in the
 //      form, and a signed timestamp so the timing cannot simply be faked.
 //
@@ -33,11 +33,28 @@ const LOCATIONS = [...US_STATES.map((s) => `United States: ${s}`), 'Solomon Isla
 const codes = (list) => list.map(([code]) => code);
 const labelOf = (list, code) => (list.find(([c]) => c === code) || [code, code])[1];
 
-// Which types of inquirer must give an organization (the brief: "if not an individual").
-const ORGANIZATION_TYPES = new Set(['funder', 'university', 'business']);
-const GIVING_TYPES = new Set(['donor', 'funder']);      // the giving range is for donors and funders only
+// ---- the Get Involved form: one first question, then only the questions for that kind of supporter -------------------------
+// The first question is HOW someone wants to be involved. Each answer maps to the CRM relationship type (contacts.contact_type,
+// db/migrations/003_crm.sql) and to the stored inquiry type (inquiries.inquiry_type, 002), so staff can filter by either.
+const INVOLVEMENT_TYPES = [['give', 'Give'], ['partner', 'Partner as an Organization'], ['volunteer', 'Volunteer or Bring a Group'], ['question', 'Ask a Question']];
+// How the choice reads in a sentence ("We received your message about ..."), for the visitor's email and the CRM.
+const INVOLVEMENT_ABOUT = { give: 'giving to SR&C', partner: 'partnering with SR&C', volunteer: 'volunteering with SR&C', question: 'your question' };
+const CONTACT_TYPE_FROM_INVOLVEMENT = { give: 'donor', partner: 'partner', volunteer: 'volunteer', question: 'other' };
 
-const LIMITS = { name: 120, email: 254, phone: 30, organization: 200, university: 160, messageMin: 10, messageMax: 4000 };
+// Donors: how they would like to give. There is no column for this, so it is stored in the inquiry's answers (composeMessage below).
+const GIVING_FREQUENCIES = [['one_time', 'A One-Time Gift'], ['monthly', 'A Monthly Gift'], ['not_sure', 'Not Sure Yet']];
+// Partners: the codes are exactly partner_orgs.partner_org_type (002), so staff can copy the answer when they add the organization.
+const ORG_TYPES = [['foundation', 'Foundation or Grant Maker'], ['family_trust', 'Family Trust'], ['business', 'Business'], ['university', 'University or School'],
+  ['church', 'Church or Faith Group'], ['ngo', 'Non-Profit (NGO)'], ['government', 'Government'], ['other', 'Other']];
+// The stored inquiry type for a partner follows their kind of organization (inquiries.inquiry_type only allows the six codes in INQUIRY_TYPES).
+const INQUIRY_TYPE_FROM_ORG = { foundation: 'funder', family_trust: 'funder', business: 'business', university: 'university', church: 'other', ngo: 'other', government: 'other', other: 'other' };
+// Volunteers: who is coming, and what they can offer. The offers are a subset of SUPPORT_TYPES, so they land in inquiry_support_types.
+const GROUP_KINDS = [['individual', 'Just Me'], ['group', 'A Group (Family, Church, Club or Company)'], ['student_group', 'A Student or University Group']];
+const VOLUNTEER_HELP = SUPPORT_TYPES.filter(([code]) => ['mentoring', 'expertise', 'student_projects', 'in_kind'].includes(code));
+
+
+const LIMITS = { name: 120, email: 254, phone: 30, organization: 200, role: 120, website: 300, university: 160, skills: 300, timeframe: 120,
+  groupMin: 2, groupMax: 1000, messageMin: 10, messageMax: 4000 };
 const EMAIL_PATTERN = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
 
 // ---- small helpers ------------------------------------------------------------------------------------------------------
@@ -49,7 +66,40 @@ const oneLine = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]
 const multiLine = (v) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim() : '');
 const isChecked = (v) => v === true || v === 'on' || v === 'true' || v === '1' || v === 'yes';
 
+/** A website the visitor typed: "example.org" or "https://example.org/about". Returns the full https?:// address, or null if it is not one. */
+function cleanWebsite(text) {
+  if (!text) return null;
+  const withScheme = /^[a-z][a-z0-9+.\-]*:/i.test(text) ? text : `https://${text}`;
+  try {
+    const url = new URL(withScheme);
+    // Only plain web addresses with a dotted host name. No "javascript:", no user:password@, no bare words.
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || !/^[a-z0-9\-.]+\.[a-z]{2,}$/i.test(url.hostname)) return null;
+    return url.href.length <= LIMITS.website ? url.href : null;
+  } catch { return null; }
+}
+
+/** Ticked boxes from a list: [] if none, or null if any value is not one of the list's codes (a forged form). */
+function pickList(value, list) {
+  const picked = [...new Set(asList(value))];
+  return picked.every((x) => codes(list).includes(x)) ? picked : null;
+}
+
 /**
+ * Check the Get Involved form. The FIRST answer (involvement) decides which other questions count:
+ *   give       giving_frequency*, giving_range*, pillars
+ *   partner    org_name*, org_website, org_role*, org_type*, partner_support* (one or more), pillars
+ *   volunteer  group_kind*, group_size* (groups only), school_program* (student groups only), volunteer_help* (one or more), skills, timeframe, pillars
+ *   question   nothing extra
+ *   everyone   name*, email*, phone, country_state*, message (* for questions; optional for the others), newsletter, consent*
+ * Answers to the OTHER types' questions are ignored, never required and never stored: without JavaScript every section is on the page,
+ * and someone may type in one and then pick another type. The browser's hiding is a convenience; this function is the rule.
+ *
+ * Besides the visitor's own answers, `values` carries what the database needs, worked out here so the rules live in ONE place:
+ *   inquiry_type        the inquiries.inquiry_type code (from the involvement, and for partners from their kind of organization)
+ *   support_types       inquiry_support_types rows (partner_support or volunteer_help; a donor is offering funding)
+ *   organization_role   contacts.contact_job_title for a partner ("Role, Organization")
+ *   university_program  contacts.contact_job_title for a student group
+ *
  * @param {Record<string, unknown>} body  what the visitor submitted (req.body)
  * @returns {{ values: Record<string, unknown>, errors: Record<string, string> }}  errors is empty when the inquiry is acceptable
  */
@@ -57,9 +107,11 @@ function validateInquiry(body = {}) {
   const errors = {};
   const values = {};
 
-  values.inquiry_type = oneLine(body.inquiry_type);
-  if (!codes(INQUIRY_TYPES).includes(values.inquiry_type)) errors.inquiry_type = 'Choose what you are contacting us about.';
+  values.involvement = oneLine(body.involvement);
+  if (!codes(INVOLVEMENT_TYPES).includes(values.involvement)) { errors.involvement = 'Choose how you would like to get involved.'; values.involvement = ''; }
+  const type = values.involvement;
 
+  // ---- about you (everyone) ----
   values.name = oneLine(body.name);
   if (values.name.length < 2) errors.name = 'Enter your name.';
   else if (values.name.length > LIMITS.name) errors.name = `Your name can be at most ${LIMITS.name} characters.`;
@@ -70,41 +122,86 @@ function validateInquiry(body = {}) {
   values.phone = oneLine(body.phone);                    // optional
   if (values.phone && (!/^[0-9+()\-.\s]{6,30}$/.test(values.phone) || values.phone.replace(/\D/g, '').length < 6)) errors.phone = 'Enter a valid phone number, or leave it blank.';
 
-  values.writing_for_organization = isChecked(body.writing_for_organization);
-  values.organization_role = oneLine(body.organization_role);
-  const needsOrganization = ORGANIZATION_TYPES.has(values.inquiry_type) || values.writing_for_organization;
-  if (needsOrganization && !values.organization_role) errors.organization_role = 'Enter your organization and your role.';
-  if (values.organization_role.length > LIMITS.organization) errors.organization_role = `This can be at most ${LIMITS.organization} characters.`;
-
   values.country_state = oneLine(body.country_state);
   if (!LOCATIONS.includes(values.country_state)) errors.country_state = 'Choose your country or state.';
 
-  values.pillars = [...new Set(asList(body.pillars))];
-  if (!values.pillars.length) errors.pillars = 'Choose at least one pillar you are interested in.';
-  else if (values.pillars.some((p) => !codes(PILLARS).includes(p))) errors.pillars = 'Choose pillars from the list.';
+  // ---- every type-specific answer starts empty; only the chosen type's section fills it in ----
+  Object.assign(values, {
+    giving_frequency: '', giving_range: '', org_name: '', org_website: '', org_role: '', org_type: '', partner_support: [],
+    group_kind: '', group_size: '', school_program: '', volunteer_help: [], skills: '', timeframe: '',
+    pillars: [], support_types: [], organization_role: '', university_program: '', inquiry_type: 'other',
+  });
 
-  values.support_types = [...new Set(asList(body.support_types))];
-  if (!values.support_types.length) errors.support_types = 'Choose at least one way you would like to help.';
-  else if (values.support_types.some((s) => !codes(SUPPORT_TYPES).includes(s))) errors.support_types = 'Choose ways to help from the list.';
-
-  values.giving_range = oneLine(body.giving_range);
-  if (GIVING_TYPES.has(values.inquiry_type)) {
-    if (!codes(GIVING_RANGES).includes(values.giving_range)) errors.giving_range = 'Choose a giving range.';
-  } else {
-    values.giving_range = '';                            // not asked of anyone else, so never stored for them
+  if (type === 'give') {
+    values.inquiry_type = 'donor';
+    values.support_types = ['funding'];                  // the help a donor offers; lets staff filter the CRM the same way for every type
+    values.giving_frequency = oneLine(body.giving_frequency);
+    if (!codes(GIVING_FREQUENCIES).includes(values.giving_frequency)) { errors.giving_frequency = 'Choose a one-time gift, a monthly gift, or not sure yet.'; values.giving_frequency = ''; }
+    values.giving_range = oneLine(body.giving_range);
+    if (!codes(GIVING_RANGES).includes(values.giving_range)) { errors.giving_range = 'Choose a giving range (or "Not Sure Yet").'; values.giving_range = ''; }
   }
 
-  values.university_program = oneLine(body.university_program);
-  if (values.inquiry_type === 'university') {
-    if (values.university_program.length < 2) errors.university_program = 'Enter your university and program.';
-    else if (values.university_program.length > LIMITS.university) errors.university_program = `This can be at most ${LIMITS.university} characters.`;
-  } else {
-    values.university_program = '';
+  if (type === 'partner') {
+    values.org_name = oneLine(body.org_name);
+    if (values.org_name.length < 2) errors.org_name = 'Enter the name of your organization.';
+    else if (values.org_name.length > LIMITS.organization) errors.org_name = `The name can be at most ${LIMITS.organization} characters.`;
+    const site = oneLine(body.org_website);
+    values.org_website = site;                           // shown back as typed if it is wrong; replaced by the cleaned address if right
+    if (site) { const clean = cleanWebsite(site); if (clean) values.org_website = clean; else errors.org_website = 'Enter a web address like example.org, or leave it blank.'; }
+    values.org_role = oneLine(body.org_role);
+    if (values.org_role.length < 2) errors.org_role = 'Enter your role at the organization.';
+    else if (values.org_role.length > LIMITS.role) errors.org_role = `Your role can be at most ${LIMITS.role} characters.`;
+    values.org_type = oneLine(body.org_type);
+    if (!codes(ORG_TYPES).includes(values.org_type)) { errors.org_type = 'Choose the kind of organization.'; values.org_type = ''; }
+    values.inquiry_type = INQUIRY_TYPE_FROM_ORG[values.org_type] || 'other';
+    const support = pickList(body.partner_support, SUPPORT_TYPES);
+    if (!support) errors.partner_support = 'Choose kinds of partnership from the list.';
+    else if (!support.length) errors.partner_support = 'Choose at least one kind of partnership.';
+    values.partner_support = support || [];
+    values.support_types = values.partner_support;
+    values.organization_role = values.org_role && values.org_name ? `${values.org_role}, ${values.org_name}` : '';
   }
 
+  if (type === 'volunteer') {
+    values.inquiry_type = 'volunteer_mentor';
+    values.group_kind = oneLine(body.group_kind);
+    if (!codes(GROUP_KINDS).includes(values.group_kind)) { errors.group_kind = 'Choose whether it is just you or a group.'; values.group_kind = ''; }
+    if (values.group_kind === 'group' || values.group_kind === 'student_group') {
+      values.group_size = oneLine(body.group_size);
+      const n = /^\d{1,4}$/.test(values.group_size) ? Number(values.group_size) : NaN;
+      if (!(n >= LIMITS.groupMin && n <= LIMITS.groupMax)) errors.group_size = `Enter how many people, as a number from ${LIMITS.groupMin} to ${LIMITS.groupMax}.`;
+      else values.group_size = String(n);
+    }
+    if (values.group_kind === 'student_group') {
+      values.school_program = oneLine(body.school_program);
+      if (values.school_program.length < 2) errors.school_program = 'Enter your school or university and program.';
+      else if (values.school_program.length > LIMITS.university) errors.school_program = `This can be at most ${LIMITS.university} characters.`;
+      values.university_program = values.school_program;
+    }
+    const help = pickList(body.volunteer_help, VOLUNTEER_HELP);
+    if (!help) errors.volunteer_help = 'Choose ways to help from the list.';
+    else if (!help.length) errors.volunteer_help = 'Choose at least one way you could help.';
+    values.volunteer_help = help || [];
+    values.support_types = values.volunteer_help;
+    values.skills = oneLine(body.skills);
+    if (values.skills.length > LIMITS.skills) errors.skills = `Skills can be at most ${LIMITS.skills} characters.`;
+    values.timeframe = oneLine(body.timeframe);
+    if (values.timeframe.length > LIMITS.timeframe) errors.timeframe = `This can be at most ${LIMITS.timeframe} characters.`;
+  }
+
+  // Pillars: optional, asked of everyone except a general question.
+  if (type && type !== 'question') {
+    const pillars = pickList(body.pillars, PILLARS);
+    if (!pillars) errors.pillars = 'Choose pillars from the list.';
+    values.pillars = pillars || [];
+  }
+
+  // The message: required for a question (it IS the question); optional for the others, whose answers above already say a lot.
   values.message = multiLine(body.message);
-  if (values.message.length < LIMITS.messageMin) errors.message = 'Tell us a little more (at least a sentence).';
-  else if (values.message.length > LIMITS.messageMax) errors.message = `Your message can be at most ${LIMITS.messageMax} characters.`;
+  if (values.message.length > LIMITS.messageMax) errors.message = `Your message can be at most ${LIMITS.messageMax} characters.`;
+  else if ((type === 'question' || values.message) && values.message.length < LIMITS.messageMin) {
+    errors.message = type === 'question' ? 'Write your question (at least a sentence).' : 'Tell us a little more (at least a sentence), or leave the message blank.';
+  }
 
   values.newsletter_opt_in = isChecked(body.newsletter_opt_in);          // optional
   values.consent_to_contact = isChecked(body.consent_to_contact);
@@ -115,6 +212,59 @@ function validateInquiry(body = {}) {
   values.source_page = /^\/[A-Za-z0-9\-._~\/]{0,199}$/.test(source) && !source.includes('//') && !source.includes('..') ? source : '/';
 
   return { values, errors };
+}
+
+/**
+ * The chosen type's answers that have no column of their own, as [label, text] lines (labels, not codes, so staff can read them).
+ * Answers WITH a home are not repeated here: giving range, pillars and kinds of help have their own columns and tables, and the CRM shows them.
+ */
+function answerLines(values = {}) {
+  const lines = [];
+  const add = (label, text) => { if (text) lines.push([label, String(text)]); };
+  if (values.involvement) add('Getting involved by', labelOf(INVOLVEMENT_TYPES, values.involvement));
+  if (values.involvement === 'give') add('Giving', labelOf(GIVING_FREQUENCIES, values.giving_frequency));
+  if (values.involvement === 'partner') {
+    add('Organization', values.org_name); add('Kind of organization', values.org_type ? labelOf(ORG_TYPES, values.org_type) : '');
+    add('Website', values.org_website); add('Role', values.org_role);
+  }
+  if (values.involvement === 'volunteer') {
+    add('Coming as', values.group_kind ? labelOf(GROUP_KINDS, values.group_kind) : ''); add('Group size', values.group_size);
+    add('School or university and program', values.school_program); add('Skills', values.skills); add('When', values.timeframe);
+  }
+  return lines;
+}
+
+/**
+ * What is stored in inquiries.inquiry_message: the visitor's own words, then their form answers under a fixed heading, one "Label: text"
+ * line each. Kept as text on purpose: these answers are for a person to read when replying, not for filtering, so they did not justify new
+ * columns in the schema owner's tables (docs/inquiry-and-email.md). An inquiry from before this form (no involvement) is just its message.
+ */
+const ANSWERS_HEADING = 'Answers from the Get Involved form:';
+function composeMessage(values = {}) {
+  const message = String(values.message || '').trim();
+  const lines = answerLines(values);
+  if (!lines.length) return message;
+  const block = [ANSWERS_HEADING, ...lines.map(([label, text]) => `- ${label}: ${text}`)].join('\n');
+  return message ? `${message}\n\n${block}` : block;
+}
+
+/**
+ * The reverse of composeMessage, for showing a stored inquiry in the CRM: { message, answers: [[label, text]] }.
+ * Only a block that starts with the exact heading on its own line, followed only by "- Label: text" lines, is read as answers;
+ * anything else is shown exactly as stored.
+ */
+function splitAnswers(stored = '') {
+  const text = String(stored);
+  const atStart = text.startsWith(`${ANSWERS_HEADING}\n`);
+  const at = atStart ? 0 : text.lastIndexOf(`\n\n${ANSWERS_HEADING}\n`);
+  if (at === -1) return { message: text, answers: [] };
+  const answers = [];
+  for (const line of text.slice(atStart ? 0 : at + 2).split('\n').slice(1)) {
+    const m = line.match(/^- ([^:]{1,60}): (.*)$/);
+    if (!m) return { message: text, answers: [] };
+    answers.push([m[1], m[2]]);
+  }
+  return { message: atStart ? '' : text.slice(0, at), answers };
 }
 
 // ---- spam checks --------------------------------------------------------------------------------------------------------
@@ -149,5 +299,6 @@ function checkSpam(body, secret, now = Date.now()) {
 
 module.exports = {
   INQUIRY_TYPES, PILLARS, SUPPORT_TYPES, GIVING_RANGES, LOCATIONS, codes, labelOf,
-  validateInquiry, issueFormToken, checkSpam, HONEYPOT_FIELD, TOKEN_FIELD, LIMITS,
+  INVOLVEMENT_TYPES, INVOLVEMENT_ABOUT, CONTACT_TYPE_FROM_INVOLVEMENT, GIVING_FREQUENCIES, ORG_TYPES, GROUP_KINDS, VOLUNTEER_HELP,
+  validateInquiry, answerLines, composeMessage, splitAnswers, ANSWERS_HEADING, cleanWebsite, issueFormToken, checkSpam, HONEYPOT_FIELD, TOKEN_FIELD, LIMITS,
 };

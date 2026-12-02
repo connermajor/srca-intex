@@ -543,6 +543,22 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
 fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px; padding: 0; }
 .radio-list { display: grid; gap: 4px; margin-bottom: 12px; }
 .radio-list label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+/* Get Involved page (views/contact.ejs): the "ways to help" cards, and the form whose sections show by type (public/js/get-involved.js). */
+.way-grid { list-style: none; padding: 0; margin: var(--space-5) 0 0; }
+.way-card { display: flex; flex-direction: column; gap: 10px; }
+.way-card h3 { margin-top: 4px; }
+.way-actions { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-top: 6px; }
+.choice-row { display: flex; flex-wrap: wrap; }
+.field.has-error .radio-list, .field.has-error .choice-row { border-left: 3px solid var(--err-ink); padding-left: 10px; }
+.gi-section { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 8px; }
+/* A legend normally sits ON a fieldset's top border; floating it puts it below the line, like a heading. */
+.gi-section > legend { float: left; width: 100%; }
+.gi-section > legend + * { clear: both; }
+fieldset.gi-first > legend { font-family: var(--font-head); font-size: 1.25rem; font-weight: 400; margin-bottom: 8px; }
+.only-for { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--color-secondary-soft); color: var(--color-secondary-dark);
+  font-family: var(--font); font-size: var(--text-small); font-weight: 600; vertical-align: middle; }
+.js .gi-nojs-note { display: none; }
+.is-dynamic [hidden] { display: none; }
 .timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
 .timeline-item { position: relative; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--ocean-line); border-radius: var(--radius-sm); padding: 14px 16px; }
 .timeline-item.is-inquiry { border-left-color: var(--color-accent); }
