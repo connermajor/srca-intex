@@ -1,0 +1,82 @@
+<%# ===================================================================================================
+   views/partials/admin-header.ejs: the top of every signed-in staff page (/admin/...). The staff area is its own
+   "app": a dark sidebar with the staff sections instead of the public site's header, and a light workspace for the
+   content. On a phone the sidebar becomes a top bar with a Menu button. Pages include this, their content, then
+   partials/admin-footer.ejs. Variables: title (required).
+   Buttons for Users and the Audit Log exist in the page only for admins (the server checks again on every request).
+   =================================================================================================== %>
+<%
+  const here = (prefix, exact) => (exact ? path === prefix || path === prefix + '/' : path === prefix || path.startsWith(prefix + '/'));
+  const navItems = [
+    { href: '/admin', label: 'Dashboard', iconName: 'home', on: here('/admin', true) },
+    { href: '/admin/crm', label: 'CRM', iconName: 'heart', on: here('/admin/crm') },
+    { href: '/admin/review', label: 'Field Review' + (locals.pendingReview ? ` (${locals.pendingReview})` : ''), iconName: 'check', on: here('/admin/review') },
+    { href: '/admin/partner_orgs', label: 'Organizations', iconName: 'building', on: here('/admin/partner_orgs') },
+    ...(user.role === 'admin' ? [
+      { href: '/admin/users', label: 'Users', iconName: 'users', on: here('/admin/users') },
+      { href: '/admin/audit', label: 'Audit Log', iconName: 'clipboard', on: here('/admin/audit') },
+    ] : []),
+  ];
+  const roleLabel = { admin: 'Admin', editor: 'Editor', viewer: 'Viewer' }[user.role] || user.role;
+%>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> | SRCA Staff</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B2D54">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/source-serif-4-latin-400-normal.woff2">
+  <link rel="stylesheet" href="/css/site.css">
+  <script src="/js/boot.js"></script>
+</head>
+<body class="admin-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="admin-shell">
+    <header class="admin-side">
+      <div class="admin-side-top">
+        <%# The same round mark as the public header, on a white disc so it reads on the dark sidebar, with the name as text. %>
+        <a class="admin-brand" href="/admin">
+          <span class="admin-brand-mark"><img src="/img/srca-mark.jpg" alt="" width="40" height="40"></span>
+          <span class="admin-brand-text">
+            <span class="admin-brand-name">Solomon Rise &amp; Care</span>
+            <span class="admin-brand-tag">Staff</span>
+          </span>
+          <span class="sr-only">, dashboard</span>
+        </a>
+        <button class="nav-toggle admin-nav-toggle" type="button" aria-expanded="false" aria-controls="admin-nav">
+          <%- icon('menu', 22) %><span class="sr-only">Menu</span>
+        </button>
+      </div>
+
+      <div id="admin-nav" class="admin-nav-wrap">
+        <nav class="admin-nav" aria-label="Staff">
+          <ul>
+            <% navItems.forEach((item) => { %>
+              <li><a href="<%= item.href %>" <%- item.on ? 'aria-current="page"' : '' %>><%- icon(item.iconName, 18) %> <%= item.label %></a></li>
+            <% }) %>
+          </ul>
+        </nav>
+
+        <div class="admin-side-bottom">
+          <a class="admin-public-link" href="/"><%- icon('link', 16) %> View Public Site</a>
+          <p class="admin-who">Signed in as <strong><%= user.name %></strong><span class="admin-role"><%= roleLabel %></span></p>
+          <form method="post" action="/logout">
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+            <button class="btn btn-light btn-sm btn-block" type="submit"><%- icon('logout', 16) %> Log Out</button>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <div class="admin-work">
+      <% if (flash) { %>
+        <div class="container">
+          <div class="flash flash-<%= flash.type %>" role="<%= flash.type === 'error' ? 'alert' : 'status' %>"><%= flash.message %></div>
+        </div>
+      <% } %>
+      <main id="main">

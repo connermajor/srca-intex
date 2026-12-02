@@ -47,11 +47,17 @@ test('a wrong password is refused with a message; a correct login shows the main
   assert.doesNotMatch((await b.get('/')).text, /Maintain Users/);
 
   const ok = await b.login();
-  assert.equal(ok.status, 302);
+  assert.equal(ok.status, 302); assert.equal(ok.location, '/admin', 'signing in lands in the staff area');
+  const dash = await b.get('/admin');
+  assert.equal(dash.status, 200);
+  assert.match(dash.text, /Welcome back/);
+  for (const label of ['Users', 'Audit Log', 'Log Out', 'View Public Site']) assert.match(dash.text, new RegExp(label), label);
+  assert.match(dash.text, /class="admin-body"/, 'the staff area has its own layout');
+  assert.doesNotMatch(dash.text, /class="site-header"/, 'and not the public header');
+  // The public site looks the same signed in: no staff items in the header, just "Back to Admin" in the footer.
   const home = (await b.get('/')).text;
-  assert.match(home, /Welcome back/);
-  for (const label of ['Maintain Users', 'Log Out']) assert.match(home, new RegExp(label), label);
-  assert.equal((await b.get('/admin')).status, 200);
+  assert.match(home, /class="site-header"/); assert.doesNotMatch(home, /Staff Admin|nav-logout/);
+  assert.match(home, /href="[/]admin">.*Back to Admin</);
 });
 
 test('a login with SQL in the email field simply fails', async () => {
@@ -75,7 +81,7 @@ test('anonymous visitors get no cookie, so logging out leaves none behind', asyn
   assert.equal(b.jar.size, 0);
   await b.login();
   assert.equal(b.jar.has('srca.sid'), true);
-  await b.submit('/', '/logout', {});
+  await b.submit('/admin', '/logout', {});
   await b.get('/'); await b.get('/about');
   assert.equal(b.jar.size, 0, 'no cookie anywhere after logging out and browsing');
 });
@@ -99,13 +105,13 @@ test('USERS: create hashes the password; duplicates, short passwords and self-de
   // The new person can sign in on their own.
   const ada = browser(ctx.base);
   await ada.login('ada@example.com', 'longenough1');
-  const adaHome = (await ada.get('/')).text;
-  assert.match(adaHome, /Signed in as <strong>Ada Lovelace/); assert.doesNotMatch(adaHome, /Maintain Users/, 'an editor does not get the users button');
+  const adaHome = (await ada.get('/admin')).text;
+  assert.match(adaHome, /Signed in as <strong>Ada Lovelace/); assert.doesNotMatch(adaHome, /href="[/]admin[/]users"/, 'an editor does not get the users link');
 
   // Editing with a blank password keeps the old one; the list never shows hashes.
   await b.submit(`/admin/users/${row.user_id}/edit`, `/admin/users/${row.user_id}`, make({ user_first_name: 'Augusta', user_password: '' }));
   const ada2 = browser(ctx.base); await ada2.login('ada@example.com', 'longenough1');
-  assert.match((await ada2.get('/')).text, /Signed in as/, 'old password still works');
+  assert.match((await ada2.get('/admin')).text, /Signed in as/, 'old password still works');
   assert.doesNotMatch((await b.get('/admin/users')).text, /\$2[aby]\$/);
 
   // You cannot delete yourself.
@@ -122,10 +128,13 @@ test('USERS: create hashes the password; duplicates, short passwords and self-de
 test('logout removes the cookie, ends the session and hides the buttons', async () => {
   const b = browser(ctx.base); await b.login();
   assert.ok(b.jar.has('srca.sid'), 'a session cookie exists');
-  const out = await b.submit('/', '/logout', {});
+  const out = await b.submit('/admin', '/logout', {});
   assert.equal(out.status, 302);
   assert.ok(out.setCookie.some((c) => c.startsWith('srca.sid=') && /expires=Thu, 01 Jan 1970/i.test(c)), 'the cookie is cleared');
   assert.equal(b.jar.has('srca.sid'), false);
+  const back = await b.get(out.location);
+  assert.match(back.text, /class="toast flash-success"[^>]*data-toast>[^<]*<span class="toast-msg">You have been signed out[.]</, 'the sign-out message is a pop-up');
+  assert.doesNotMatch(back.text, /class="notice"/, 'not a line in the hero');
   assert.doesNotMatch((await b.get('/')).text, /Maintain Users/);
   assert.equal((await b.get('/admin/users')).status, 302);
 });
@@ -172,7 +181,7 @@ test('ROLES: viewers and editors cannot open the users page or the audit log; ad
     const before = await count('users');
     assert.equal((await b.submit('/', '/admin/users', { user_first_name: 'X', user_last_name: 'Y', user_email: 'x@y.com', user_password: 'longenough1', user_role: 'admin' })).status, 403, 'cannot create users');
     assert.equal(await count('users'), before);
-    assert.doesNotMatch((await b.get('/')).text, /Maintain Users|Audit Log/, 'the buttons are not in the page');
+    assert.doesNotMatch((await b.get('/admin')).text, /href="[/]admin[/](users|audit)"/, 'the links are not in the page');
   }
   const admin = browser(ctx.base); await admin.login();
   assert.equal((await admin.get('/admin/users')).status, 200);
@@ -242,7 +251,7 @@ test('DATABASE_INIT=off: a role that cannot create tables can still start the ap
 // ---- where to go after signing in ----------------------------------------------------------------------------------------
 test('LOGIN: a safe ?next= page is where you land after signing in; hostile ones are ignored', async () => {
   const u = await makeUser('viewer', 'next@example.com');
-  for (const [next, expected] of [['/field/', '/field/'], ['/admin', '/admin'], ['//evil.example', '/'], ['https://evil.example/x', '/'], ['/a/../b', '/'], ['javascript:alert(1)', '/'], ['/ok?x=1', '/']]) {
+  for (const [next, expected] of [['/field/', '/field/'], ['/', '/'], ['//evil.example', '/admin'], ['https://evil.example/x', '/admin'], ['/a/../b', '/admin'], ['javascript:alert(1)', '/admin'], ['/ok?x=1', '/admin']]) {
     const b = browser(ctx.base);
     const r = await b.submit(`/login?next=${encodeURIComponent(next)}`, '/login', { user_email: u.email, user_password: u.password });
     assert.equal(r.status, 302); assert.equal(r.location, expected, `next=${next}`);
@@ -250,7 +259,7 @@ test('LOGIN: a safe ?next= page is where you land after signing in; hostile ones
   // already signed in: visiting the sign-in page with a safe next just goes there
   const b = browser(ctx.base); await b.login(u.email, u.password);
   assert.equal((await b.get('/login?next=%2Ffield%2F')).location, '/field/');
-  assert.equal((await b.get('/login?next=%2F%2Fevil.example')).location, '/', 'an unsafe one is ignored even when signed in');
+  assert.equal((await b.get('/login?next=%2F%2Fevil.example')).location, '/admin', 'an unsafe one is ignored even when signed in');
 });
 
 // ---- dashboard metrics -----------------------------------------------------------------------------------------------

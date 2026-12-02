@@ -25,9 +25,30 @@
 //   viewer  can look at content tables
 //   editor  can also add, change and delete content
 //   admin   can do everything, including manage users and see the audit log
+// `delete` defaults to the same roles as `write`; a table that holds people's data narrows it to admins.
 const ROLES = ['viewer', 'editor', 'admin'];
 const DEFAULT_ACCESS = { read: ['viewer', 'editor', 'admin'], write: ['editor', 'admin'] };
-const accessFor = (cfg) => ({ ...DEFAULT_ACCESS, ...(cfg.access || {}) });
+const accessFor = (cfg) => {
+  const access = { ...DEFAULT_ACCESS, ...(cfg.access || {}) };
+  return { ...access, delete: access.delete || access.write };
+};
+
+// The lite CRM (src/routes/crm.js) has its own screens, so it is not in TABLES, but its role rules live here with the rest.
+//   read    everyone signed in (a viewer can look up a contact before a call)
+//   write   editors and admins add and change contacts, log interactions and record consent
+//   delete  admins only: deleting a contact erases their whole history (a privacy request), so it is deliberately rare
+//   export  admins only: a CSV leaves the system with everyone's contact details, and every export is in the audit log
+const CRM_ACCESS = { read: ['viewer', 'editor', 'admin'], write: ['editor', 'admin'], delete: ['admin'], export: ['admin'] };
+
+// Who may do what in the field review queue (/admin/review), where staff approve or reject what the field app sent.
+//   read    everyone who can sign in can see the queue and each entry's numbers
+//   write   editors and admins decide: approve, reject, or send an entry back to pending
+//   photos  editors and admins see the photos (they show people, so a viewer does not)
+const REVIEW_ACCESS = { read: ['viewer', 'editor', 'admin'], write: ['editor', 'admin'], photos: ['editor', 'admin'] };
+
+const ORG_TYPES = { ngo: 'NGO', foundation: 'Foundation', family_trust: 'Family Trust', university: 'University', business: 'Business',
+  church: 'Church', government: 'Government', other: 'Other' };
+const ORG_STATUSES = { prospect: 'Prospect', active: 'Active', inactive: 'Inactive' };
 
 const TABLES = {
   // ---- users: who may sign in to this admin area ---------------------------------------------------
@@ -56,6 +77,30 @@ const TABLES = {
     access: { read: ['admin'], write: ['admin'] },     // only admins manage users
   },
 
+  // ---- partner_orgs: organizations in the CRM (funders, NGOs, universities, businesses, family trusts) ----------------
+  // Contacts link to these from the CRM screens. Deleting one keeps its people (their link is cleared), but is refused while
+  // donations still point at it, so giving history is never lost by accident.
+  partner_orgs: {
+    key: 'partner_orgs', table: 'partner_orgs', labelField: 'partner_org_name', pk: 'partner_org_id', title: 'Organizations', singular: 'organization',
+    blurb: 'Funders, partners, universities and businesses SRCA works with. People at each one are in the CRM.',
+    fields: [
+      { name: 'partner_org_name', label: 'Name', type: 'text', required: true, max: 200 },
+      { name: 'partner_org_type', label: 'Type', type: 'select', required: true, options: Object.keys(ORG_TYPES), labels: ORG_TYPES, defaultValue: 'other' },
+      { name: 'partner_org_status', label: 'Status', type: 'select', required: true, options: Object.keys(ORG_STATUSES), labels: ORG_STATUSES, defaultValue: 'prospect' },
+      { name: 'partner_org_country', label: 'Country', type: 'text', max: 80 },
+      { name: 'partner_org_website', label: 'Website', type: 'url', max: 300, help: 'Starts with https://' },
+      { name: 'partner_org_notes', label: 'Notes', type: 'textarea', max: 2000, rows: 4 },
+    ],
+    listColumns: [
+      { name: 'partner_org_name', label: 'Name' }, { name: 'partner_org_type', label: 'Type', labels: ORG_TYPES },
+      { name: 'partner_org_status', label: 'Status', labels: ORG_STATUSES }, { name: 'partner_org_country', label: 'Country' },
+      { name: 'partner_org_notes', label: 'Notes', clip: 60 },
+    ],
+    orderBy: 'partner_org_name',
+    search: ['partner_org_name', 'partner_org_country', 'partner_org_notes'],
+    uniqueMessage: { partner_org_name: 'An organization with that name already exists.' },
+    access: { delete: ['admin'] },
+  },
 };
 
-module.exports = { TABLES, ROLES, accessFor };
+module.exports = { TABLES, ROLES, accessFor, CRM_ACCESS, REVIEW_ACCESS };

@@ -1,45 +1,131 @@
-<%# views/about.ejs %>
+<%# views/about.ejs: who SR&C is.
+    Order, top to bottom, and why:
+      1. Heading and four quick facts: the answer to "what is this?" in one glance.
+      2. Meet the Family: a donor's first question is who started it and who stands behind it, so the founders come next.
+      3. Our Mission, with a photo of the islands.
+      4. How We Work: who SR&C serves, how it finds families and how it is run, as three short cards instead of one long column.
+      5. Photos from the Field: SR&C's own photos of the work, so the page shows the real organization, not only stock images.
+      6. The three pillars, linking on to Our Work.
+    Every sentence here was already on this page or comes from src/lib/content.js; this layout adds no new claims. %>
 <%- include('partials/header') %>
-<section class="page-head">
+<section class="page-head about-head">
   <div class="container">
     <p class="eyebrow">About</p>
     <h1>About Solomon Rise &amp; Care</h1>
     <p class="lead">A charitable association in the Solomon Islands, founded in 2025 by a couple serving a mission there.</p>
+    <%# Plain facts about the organization (they were the old "At a Glance" box), not program results, so they are fixed text.
+        Results always come from approved field entries; see the Accountability page. %>
+    <ul class="about-facts" aria-label="SR&amp;C at a glance">
+      <li><strong>2025</strong><span>Founded</span></li>
+      <li><strong>Honiara</strong><span>Based in the Solomon Islands</span></li>
+      <li><strong>100+</strong><span>People on the local team</span></li>
+      <li><strong>3</strong><span>Pillars: education, clean water and shelter, job creation</span></li>
+    </ul>
   </div>
 </section>
-<%- include('partials/page-photo', { key: 'island' }) %>
 
-<section class="section tight">
+<%# Meet the Family. Words and photos come from src/lib/content.js (FOUNDERS), which records where each one came from.
+    All text uses the escaping tag even though it is ours, so moving it into the database later stays safe. %>
+<section class="section section-tint founders" aria-labelledby="founders-h">
   <div class="container">
-    <div class="page-split">
-      <div class="prose">
-        <h2>Our Mission</h2>
-        <p>To uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p>
+    <div class="section-head">
+      <p class="eyebrow">The Founders</p>
+      <h2 id="founders-h">Meet the Family</h2>
+      <p class="section-lead"><%= foundersIntro %></p>
+    </div>
+    <ul class="founder-list" role="list">
+      <% founders.forEach((f) => { %>
+        <li class="founder-card">
+          <img class="founder-photo" src="<%= f.photo.src %>" alt="<%= f.photo.alt %>" width="<%= f.photo.width %>" height="<%= f.photo.height %>" decoding="async">
+          <div class="founder-text">
+            <h3><%= f.name %></h3>
+            <% if (f.role) { %><p class="founder-role"><%= f.role %></p><% } %>
+            <% f.bio.forEach((para) => { %><p><%= para %></p><% }) %>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+    <div class="founders-note">
+      <% foundersFamilyNote.forEach((para) => { %><p><%= para %></p><% }) %>
+      <p class="small muted">Biographies provided by Solomon Rise &amp; Care Association.</p>
+    </div>
+  </div>
+</section>
 
-        <h2>Who We Serve</h2>
+<section class="section mission-section" aria-labelledby="mission-h">
+  <div class="container mission-split">
+    <div>
+      <p class="eyebrow">Our Mission</p>
+       <h2 id="mission-h">Why SR&amp;C Exists</h2>
+      <p class="mission-statement">To uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p>
+    </div>
+    <% const island = photo('island'); %>
+    <% if (island) { %>
+      <figure class="mission-photo"><img src="<%= island.src %>" srcset="<%= island.srcset %>" sizes="(max-width: 860px) 100vw, 560px" alt="<%= island.alt %>" width="1200" height="900" loading="lazy"></figure>
+    <% } %>
+  </div>
+</section>
+
+<section class="section tight" aria-labelledby="how-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">How We Work</p>
+       <h2 id="how-h">How SR&amp;C Works</h2>
+    </div>
+    <div class="about-grid">
+      <article class="card about-card">
+        <span class="pillar-mark"><%- icon('users', 22) %></span>
+        <h3>Who We Serve</h3>
         <p>Members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the community when Church leaders direct.</p>
-
-        <h2>How We Find Families in Need</h2>
+      </article>
+      <article class="card about-card">
+        <span class="pillar-mark"><%- icon('heart', 22) %></span>
+        <h3>How We Find Families in Need</h3>
         <p>Local Church leaders, Relief Society sisters and ministering visits identify the families most in need. People who know a family well, not a form or a stranger, tell us where help is needed.</p>
+      </article>
+      <article class="card about-card">
+        <span class="pillar-mark"><%- icon('building', 22) %></span>
+        <h3>How We Are Run</h3>
+        <p>A local team based in Honiara runs the work. SR&amp;C has been funded mainly by Orchard Charities so far, with plans to widen its base of donors and to earn income from businesses it owns.</p>
+      </article>
+    </div>
+  </div>
+</section>
 
-        <h2>How We Are Run</h2>
-        <p>A local team based in Honiara runs the work. SR&C has been funded mainly by Orchard Charities so far, with plans to widen its base of donors and to earn income from businesses it owns.</p>
+<%# SR&C's own photos (src/lib/content.js, FIELD_PHOTOS). Lazy-loaded and sized by srcset (480 or 800 px wide), so the
+    eight photos add about 300 KB, and only as the reader scrolls to them. %>
+<section class="section tight" aria-labelledby="gallery-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">In the Solomon Islands</p>
+      <h2 id="gallery-h">Photos from the Field</h2>
+      <p class="section-lead">Photos taken by Solomon Rise &amp; Care Association.</p>
+    </div>
+    <ul class="field-gallery" role="list">
+      <% fieldPhotos.forEach((ph) => { %>
+        <li>
+          <figure>
+            <img src="/img/work/<%= ph.slug %>-480.jpg" srcset="/img/work/<%= ph.slug %>-480.jpg 480w, /img/work/<%= ph.slug %>-800.jpg 800w"
+              sizes="(max-width: 1100px) 50vw, 290px" alt="<%= ph.alt %>" width="800" height="600" loading="lazy" decoding="async">
+            <figcaption><%= ph.caption %></figcaption>
+          </figure>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
 
-        <h2>Three Pillars</h2>
-        <ul>
-          <% pillars.forEach((p) => { %><li><a href="/our-work/<%= p.slug %>"><%= p.title %></a>: <%= p.summary %></li><% }) %>
-        </ul>
-      </div>
-      <aside class="aside-card" aria-labelledby="facts-h">
-        <h2 id="facts-h">At a Glance</h2>
-        <ul>
-          <li>Founded in 2025</li>
-          <li>Based in Honiara, Solomon Islands</li>
-          <li>A local team of more than 100 people</li>
-          <li>Education, clean water and shelter, job creation</li>
-        </ul>
-        <p class="small muted">See the <a href="/accountability">Accountability</a> page for how results are counted.</p>
-      </aside>
+<section class="section section-tint" aria-labelledby="pillars-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Our Work</p>
+      <h2 id="pillars-h">Three Pillars</h2>
+      <p class="section-lead">See the <a href="/accountability">Accountability</a> page for how results are counted.</p>
+    </div>
+    <div class="card-grid">
+      <% pillars.forEach((p) => { %>
+        <%- include('partials/pillar-card', { p, headingTag: 'h3' }) %>
+      <% }) %>
     </div>
   </div>
 </section>

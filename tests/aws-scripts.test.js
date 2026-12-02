@@ -138,7 +138,7 @@ test('aws-30: -Delete needs the name typed, and keeps a final snapshot unless to
 });
 
 test('every infra script: stops with a plain message when not signed in, and never touches anything', { skip }, () => {
-  for (const script of ['aws-10-iam.ps1', 'aws-20-bucket-and-secrets.ps1', 'aws-30-database.ps1', 'aws-40-beanstalk.ps1']) {
+  for (const script of ['aws-00-find-resources.ps1', 'aws-05-budget.ps1', 'aws-10-iam.ps1', 'aws-20-bucket-and-secrets.ps1', 'aws-30-database.ps1', 'aws-40-beanstalk.ps1']) {
     const s = sandbox(); s.write('nologin');
     const r = s.run(script, ['-Yes']); assert.equal(r.code, 1, script); assert.match(r.out, /did not accept your sign-in/);
     assert.doesNotMatch(s.calls(), /create-|put-|attach-/, script);
@@ -191,6 +191,8 @@ test('aws-40: two servers in two zones, the database login from Secrets Manager 
   assert.match(opt(options, secretNs, 'DATABASE_PASSWORD'), /secret:srca\/database\/app-role-AbCdEf:password$/);
   for (const k of ['SESSION_SECRET', 'MFA_ENCRYPTION_KEY', 'ADMIN_EMAIL', 'ADMIN_PASSWORD']) assert.match(opt(options, secretNs, k), new RegExp(`secret:srca/app/settings-AbCdEf:${k}$`));
   const plainNs = 'aws:elasticbeanstalk:application:environment';
+  assert.equal(opt(options, plainNs, 'PHOTO_BUCKET'), `srca-photos-${ACCOUNT}-us-west-2`, 'photos go to the private bucket');
+  assert.equal(opt(options, plainNs, 'SITE_URL'), 'https://www.solomonrise-care.org', 'the site knows its own address (for links in emails)');
   assert.equal(opt(options, plainNs, 'DATABASE_INIT'), 'off'); assert.equal(opt(options, plainNs, 'DATABASE_TLS_MODE'), 'verify-full'); assert.equal(opt(options, plainNs, 'MFA_REQUIRED'), 'true');
   assert.equal(opt(options, plainNs, 'DATABASE_HOST'), 'srca-db.abc.us-west-2.rds.amazonaws.com');
   for (const secretName of ['DATABASE_PASSWORD', 'SESSION_SECRET', 'MFA_ENCRYPTION_KEY', 'ADMIN_PASSWORD']) assert.equal(opt(options, plainNs, secretName), undefined, `${secretName} must not be a plain-text property`);
@@ -206,6 +208,9 @@ test('aws-40: running it again deploys the new zip instead of making a second en
   const again = s.run('aws-40-beanstalk.ps1', ['-Yes']); assert.equal(again.code, 0, again.out);
   assert.equal((s.calls().match(/elasticbeanstalk create-environment/g) || []).length, 1); assert.match(s.read('eb-update.txt'), /--version-label 1\.2\.3-/);
   assert.match(again.out, /Already allowed/);
+  const refreshed = JSON.parse(s.read('eb-update-options.json'));
+  assert.ok(refreshed.length > 5 && refreshed.every((o) => o.Namespace.startsWith('aws:elasticbeanstalk:application:')), 'an update refreshes only the environment properties, not the network or server settings');
+  assert.equal(opt(refreshed, 'aws:elasticbeanstalk:application:environment', 'PHOTO_BUCKET'), `srca-photos-${ACCOUNT}-us-west-2`);
 });
 
 test('aws-40: -Delete needs the environment name typed, and leaves the database alone', { skip }, () => {
@@ -213,4 +218,76 @@ test('aws-40: -Delete needs the environment name typed, and leaves the database 
   assert.match(s.run('aws-40-beanstalk.ps1', ['-Delete'], 'nope\n').out, /Cancelled/); assert.doesNotMatch(s.calls(), /terminate-environment/);
   const gone = s.run('aws-40-beanstalk.ps1', ['-Delete'], 'srca-intex-prod\n'); assert.equal(gone.code, 0, gone.out);
   assert.match(s.calls(), /terminate-environment --environment-name srca-intex-prod/); assert.doesNotMatch(s.calls(), /delete-db-instance|delete-secret/);
+});
+
+// ------------------------------------------------------------------------------------------------------------------ the spending alarm (aws-05)
+test('aws-05: -CheckOnly says what it would do and creates nothing', { skip }, () => {
+  const s = sandbox(); const r = s.run('aws-05-budget.ps1', ['-CheckOnly', '-Email', 'me@example.com']);
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /\$25, \$50, \$75, \$90/); assert.doesNotMatch(s.calls(), /create-budget/);
+});
+
+test('aws-05: a $100 budget that counts spend BEFORE credits, with four email alerts, read back to prove it', { skip }, () => {
+  const s = sandbox(); const r = s.run('aws-05-budget.ps1', ['-Yes', '-Email', 'me@example.com']);
+  assert.equal(r.code, 0, r.out);
+  const budget = JSON.parse(s.read('budget.json'));
+  assert.equal(budget.BudgetLimit.Amount, '100'); assert.equal(budget.BudgetLimit.Unit, 'USD'); assert.equal(budget.TimeUnit, 'MONTHLY'); assert.equal(budget.BudgetType, 'COST');
+  assert.equal(budget.CostTypes.IncludeCredit, false, 'credits must NOT be subtracted, or free credits would hide real usage and the alarm would never fire');
+  assert.equal(budget.CostTypes.IncludeRefund, false);
+  const alerts = JSON.parse(s.read('budget-notify.json'));
+  assert.deepEqual(alerts.map((a) => a.Notification.Threshold), [25, 50, 75, 90]);
+  for (const a of alerts) {
+    assert.equal(a.Notification.NotificationType, 'ACTUAL'); assert.equal(a.Notification.ComparisonOperator, 'GREATER_THAN'); assert.equal(a.Notification.ThresholdType, 'ABSOLUTE_VALUE');
+    assert.deepEqual(a.Subscribers, [{ SubscriptionType: 'EMAIL', Address: 'me@example.com' }]);
+  }
+  assert.match(r.out, /Counts credits: False/); assert.match(r.out, /confirm/i);
+});
+
+test('aws-05: -Limit scales the alert steps, a bad email stops before anything is made, and running twice makes one budget', { skip }, () => {
+  const s = sandbox(); s.run('aws-05-budget.ps1', ['-Yes', '-Email', 'me@example.com', '-Limit', '40']);
+  assert.deepEqual(JSON.parse(s.read('budget-notify.json')).map((a) => a.Notification.Threshold), [10, 20, 30, 36]);
+  const again = s.run('aws-05-budget.ps1', ['-Yes', '-Email', 'me@example.com']);
+  assert.equal(again.code, 0, again.out); assert.match(again.out, /Found it: 40/); assert.equal((s.calls().match(/budgets create-budget/g) || []).length, 1);
+  const bad = sandbox(); const r = bad.run('aws-05-budget.ps1', ['-Yes', '-Email', 'not-an-email']);
+  assert.equal(r.code, 1); assert.match(r.out, /does not look like an email/); assert.doesNotMatch(bad.calls(), /create-budget/);
+});
+
+test('aws-05: -Delete needs the budget name typed', { skip }, () => {
+  const s = sandbox(); s.run('aws-05-budget.ps1', ['-Yes', '-Email', 'me@example.com']);
+  assert.match(s.run('aws-05-budget.ps1', ['-Delete'], 'nope\n').out, /Cancelled/); assert.ok(s.has('budget.json'));
+  assert.equal(s.run('aws-05-budget.ps1', ['-Delete'], 'srca-project-cap\n').code, 0); assert.ok(!s.has('budget.json'));
+});
+
+// ------------------------------------------------------------------------------------------------------------------ any teammate can deploy (aws-00)
+/** A sandbox where the AWS environment exists (as the earlier scripts left it) but this computer has NO aws-resources.json: a teammate's laptop. */
+function teammateLaptop() {
+  const s = sandbox();
+  s.write(`bucket-srca-photos-${ACCOUNT}-us-west-2`); s.write('profile-srca-eb-ec2-profile'); s.write('role-aws-elasticbeanstalk-service-role');
+  s.write('secret-srca_database_app-role.json', '{}'); s.write('secret-srca_app_settings.json', '{}'); s.write('db', 'available\n'); s.write('status', 'CREATE_COMPLETE\n');
+  return s;
+}
+
+test('aws-00: rebuilds aws-resources.json from AWS alone, with names and addresses only', { skip }, () => {
+  const s = teammateLaptop(); const r = s.run('aws-00-find-resources.ps1');
+  assert.equal(r.code, 0, r.out);
+  const found = s.resources();
+  assert.equal(found.photoBucket, `srca-photos-${ACCOUNT}-us-west-2`); assert.equal(found.ec2InstanceProfile, 'srca-eb-ec2-profile'); assert.equal(found.ebServiceRole, 'aws-elasticbeanstalk-service-role');
+  assert.match(found.dbAppSecretArn, /^arn:aws:secretsmanager:.*:secret:srca\/database\/app-role/); assert.match(found.appSettingsSecretArn, /^arn:aws:secretsmanager:.*:secret:srca\/app\/settings/);
+  assert.equal(found.dbEndpoint, 'srca-db.abc.us-west-2.rds.amazonaws.com'); assert.equal(found.siteUrl, 'https://www.solomonrise-care.org');
+  assert.doesNotMatch(s.calls(), /get-secret-value/, 'it never reads a secret VALUE');
+  assert.doesNotMatch(s.calls(), /\b(create|put|delete|update|attach|terminate)-/, 'it only looks');
+  assert.match(r.out, /aws-40-beanstalk\.ps1 -CheckOnly/);
+});
+
+test('aws-00 then aws-40: a teammate who ran nothing before can deploy', { skip }, () => {
+  const s = teammateLaptop();
+  fs.writeFileSync(path.join(s.dir, 'package.json'), JSON.stringify({ name: 'srca-intex', version: '1.2.3' })); fs.mkdirSync(path.join(s.dir, 'dist')); fs.writeFileSync(path.join(s.dir, 'dist', 'srca-intex-1.2.3.zip'), 'zip');
+  const before = s.run('aws-40-beanstalk.ps1', ['-Yes']); assert.equal(before.code, 1); assert.match(before.out, /aws-resources\.json has no/, 'without the file the deploy stops and says why');
+  assert.equal(s.run('aws-00-find-resources.ps1').code, 0);
+  const deploy = s.run('aws-40-beanstalk.ps1', ['-Yes']); assert.equal(deploy.code, 0, deploy.out); assert.match(deploy.out, /Health: Green/);
+});
+
+test('aws-00: names what is missing and saves nothing when this is the wrong account or the environment is not built', { skip }, () => {
+  const s = sandbox(); const r = s.run('aws-00-find-resources.ps1');
+  assert.equal(r.code, 1); assert.match(r.out, /Could not find:/); assert.match(r.out, /photo bucket/); assert.match(r.out, /different account/);
+  assert.ok(!fs.existsSync(path.join(s.dir, 'infra', 'aws-resources.json')), 'nothing was saved');
 });

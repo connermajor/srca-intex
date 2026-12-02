@@ -1,0 +1,21 @@
+<%# views/contact-thanks.ejs: shown after the inquiry form is sent (and, on purpose, also when a bot is turned away). %>
+<%- include('partials/header', { noindex: true }) %>
+<section class="page-head">
+  <div class="container">
+    <p class="eyebrow">Contact</p>
+    <h1>Thank You</h1>
+    <p class="lead">Your message is on its way to the SR&amp;C team. A person will read it and write back, and we aim to reply within five business days.</p>
+  </div>
+</section>
+<section class="section tight">
+  <div class="container prose">
+    <h2>What Happens Next</h2>
+    <ul>
+      <li>If your message reached us, you will get a short confirmation email. If it does not arrive, check your spam folder.</li>
+      <li>A member of the team replies personally. Nothing is answered automatically on their behalf.</li>
+      <li>You can ask us to delete your details at any time. See the <a href="/privacy">privacy policy</a>.</li>
+    </ul>
+    <p><a class="btn btn-secondary" href="/">Back to the Home Page</a></p>
+  </div>
+</section>
+<%- include('partials/footer') %>

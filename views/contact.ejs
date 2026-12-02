@@ -1,0 +1,121 @@
+<%# ===================================================================================================
+   views/contact.ejs: the public Contact page: who to contact, Messenger, and the inquiry form.
+   The form follows docs/inquiry-and-email.md. Every field has a real label, hints and errors are tied to the field, and an error
+   summary links to each problem. The trap field is hidden from people AND from screen readers (class, aria-hidden, no tab stop).
+   Nothing here asks for a cookie: no CSRF token is used (see src/routes/contact.js for why).
+   =================================================================================================== %>
+<%- include('partials/header', { description: 'Contact Solomon Rise & Care: named contacts, Messenger, and a form for donors, partners, universities and volunteers.' }) %>
+<%
+  const L = lists;
+  const v = (name) => (values[name] === undefined || values[name] === null ? '' : values[name]);
+  const ticked = (name, code) => { const x = values[name]; return Array.isArray(x) ? x.includes(code) : x === code; };
+  const errorKeys = Object.keys(errors);
+  const FIELD_IDS = { inquiry_type: 'f-inquiry_type', name: 'f-name', email: 'f-email', phone: 'f-phone', organization_role: 'f-organization_role', country_state: 'f-country_state',
+    pillars: 'f-pillars', support_types: 'f-support_types', giving_range: 'f-giving_range', university_program: 'f-university_program', message: 'f-message', consent_to_contact: 'f-consent' };
+%>
+
+<section class="page-head">
+  <div class="container">
+    <p class="eyebrow">Contact</p>
+    <h1>Contact Solomon Rise &amp; Care</h1>
+    <p class="lead">Whether you want to give, partner, mentor, or bring a university team to work on a real problem, start here. A person reads every message and writes back, usually within five business days.</p>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container">
+    <div class="page-split">
+      <div>
+        <% if (notice) { %><div class="flash flash-error" role="alert"><%= notice %></div><% } %>
+        <% if (errorKeys.length) { %>
+          <div class="flash flash-error" role="alert" tabindex="-1" id="error-summary">
+            <strong>Please fix <%= errorKeys.length === 1 ? 'this' : 'these' %>:</strong>
+            <ul><% errorKeys.forEach((k) => { %><li><a href="#<%= FIELD_IDS[k] || 'inquiry-form' %>"><%= errors[k] %></a></li><% }) %></ul>
+          </div>
+        <% } %>
+
+        <form id="inquiry-form" class="card form-card wide" method="post" action="/contact" novalidate>
+          <h2>Send Us a Message</h2>
+          <p class="hint">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
+
+          <%# The trap field. People never see it; bots fill every box they find. %>
+          <div class="hp-field" aria-hidden="true">
+            <label for="f-<%= honeypot %>">Leave this field empty</label>
+            <input id="f-<%= honeypot %>" name="<%= honeypot %>" type="text" tabindex="-1" autocomplete="off" value="">
+          </div>
+          <input type="hidden" name="<%= tokenField %>" value="<%= formToken %>">
+          <input type="hidden" name="source_page" value="<%= sourcePage %>">
+
+          <%- include('admin/crm/field', { id: 'f-inquiry_type', name: 'inquiry_type', label: 'What Are You Contacting Us About?', type: 'select', required: true, value: v('inquiry_type'),
+              options: L.INQUIRY_TYPES, empty: 'Choose one', error: errors.inquiry_type }) %>
+          <%- include('admin/crm/field', { id: 'f-name', name: 'name', label: 'Your Name', type: 'text', required: true, value: v('name'), max: 120, autocomplete: 'name', error: errors.name }) %>
+          <%- include('admin/crm/field', { id: 'f-email', name: 'email', label: 'Email', type: 'email', required: true, value: v('email'), max: 254, autocomplete: 'email', error: errors.email }) %>
+          <%- include('admin/crm/field', { id: 'f-phone', name: 'phone', label: 'Phone (Optional)', type: 'tel', value: v('phone'), max: 30, autocomplete: 'tel', error: errors.phone }) %>
+          <%- include('admin/crm/field', { id: 'f-country_state', name: 'country_state', label: 'Country or State', type: 'select', required: true, value: v('country_state'),
+              options: L.LOCATIONS.map((x) => [x, x]), empty: 'Choose one', error: errors.country_state }) %>
+          <%- include('admin/crm/field', { id: 'f-organization_role', name: 'organization_role', label: 'Organization and Your Role', type: 'text', value: v('organization_role'), max: 200,
+              hint: 'Required for funders, universities and businesses, or if you are writing for an organization. Leave blank if you are writing as an individual.', error: errors.organization_role }) %>
+          <%- include('admin/crm/field', { id: 'f-university_program', name: 'university_program', label: 'University and Program', type: 'text', value: v('university_program'), max: 160,
+              hint: 'Universities only.', error: errors.university_program }) %>
+
+          <fieldset class="field check-group <%= errors.pillars ? 'has-error' : '' %>" id="f-pillars" tabindex="-1">
+            <legend>Which Pillars Interest You? <span class="req" aria-hidden="true">*</span><span class="sr-only">(required, choose at least one)</span></legend>
+            <% L.PILLARS.forEach(([code, text]) => { %>
+              <label><input type="checkbox" name="pillars" value="<%= code %>" <%= ticked('pillars', code) ? 'checked' : '' %> <%- errors.pillars ? 'aria-describedby="f-pillars-error"' : '' %>> <%= text %></label>
+            <% }) %>
+            <% if (errors.pillars) { %><p class="error-text" id="f-pillars-error"><%= errors.pillars %></p><% } %>
+          </fieldset>
+
+          <fieldset class="field check-group <%= errors.support_types ? 'has-error' : '' %>" id="f-support_types" tabindex="-1">
+            <legend>How Would You Like to Help? <span class="req" aria-hidden="true">*</span><span class="sr-only">(required, choose at least one)</span></legend>
+            <% L.SUPPORT_TYPES.forEach(([code, text]) => { %>
+              <label><input type="checkbox" name="support_types" value="<%= code %>" <%= ticked('support_types', code) ? 'checked' : '' %> <%- errors.support_types ? 'aria-describedby="f-support_types-error"' : '' %>> <%= text %></label>
+            <% }) %>
+            <% if (errors.support_types) { %><p class="error-text" id="f-support_types-error"><%= errors.support_types %></p><% } %>
+          </fieldset>
+
+          <%- include('admin/crm/field', { id: 'f-giving_range', name: 'giving_range', label: 'Giving Range', type: 'select', value: v('giving_range'), options: L.GIVING_RANGES, empty: 'Choose one',
+              hint: 'Donors and funders only. This is a rough idea, not a promise. There is no donation on this page.', error: errors.giving_range }) %>
+          <%- include('admin/crm/field', { id: 'f-message', name: 'message', label: 'Your Message', type: 'textarea', required: true, value: v('message'), max: 4000, rows: 6,
+              hint: 'Tell us a little about what you have in mind (up to 4,000 characters).', error: errors.message }) %>
+
+          <div class="field check-group">
+            <label><input type="checkbox" name="newsletter_opt_in" value="on" <%= v('newsletter_opt_in') === true ? 'checked' : '' %>> Send me occasional updates about SR&amp;C (optional).</label>
+          </div>
+          <div class="field check-group <%= errors.consent_to_contact ? 'has-error' : '' %>">
+            <label><input id="f-consent" type="checkbox" name="consent_to_contact" value="on" <%= v('consent_to_contact') === true ? 'checked' : '' %> required
+                    aria-describedby="consent-help<%= errors.consent_to_contact ? ' f-consent-error' : '' %>" <%- errors.consent_to_contact ? 'aria-invalid="true"' : '' %>>
+              I agree that SR&amp;C may contact me about this message. <span class="req" aria-hidden="true">*</span><span class="sr-only">(required)</span></label>
+            <p class="hint" id="consent-help">We use your details only to answer you. We do not store your internet address with your message. Read the <a href="/privacy">privacy policy</a>.</p>
+            <% if (errors.consent_to_contact) { %><p class="error-text" id="f-consent-error"><%= errors.consent_to_contact %></p><% } %>
+          </div>
+
+          <button class="btn btn-primary" type="submit">Send Message</button>
+        </form>
+      </div>
+
+      <aside class="side-panel">
+        <h2>Who to Contact</h2>
+        <ul class="plain-list">
+          <% people.forEach((p) => { %>
+            <li>
+              <strong><%= p.area %></strong><br>
+              <%= p.name ? `${p.name}${p.title ? `, ${p.title}` : ''}` : 'Name coming soon' %><br>
+              <span class="hint"><%= p.blurb %></span>
+            </li>
+          <% }) %>
+        </ul>
+        <p class="hint">All three reach the same team through the form on this page.</p>
+
+        <h2>Message Us on Messenger</h2>
+        <% if (messengerUrl) { %>
+          <p>Messenger is the easiest way to reach SR&amp;C from the Solomon Islands. <a href="<%= messengerUrl %>" rel="noopener">Open Messenger</a>.</p>
+        <% } else { %>
+          <p>Messenger is the easiest way to reach SR&amp;C from the Solomon Islands. The link will be added here as soon as SR&amp;C confirms it.</p>
+        <% } %>
+        <p class="hint">Looking to give? There is no donation page. Send an inquiry here and a person will talk with you about how to help.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+<%- include('partials/footer') %>

@@ -1,0 +1,91 @@
+<%# ===================================================================================================
+   views/admin/crm/list.ejs: the CRM list. Search and filters are a plain GET form, so a filtered view is a link
+   staff can bookmark or share, and the CSV export uses the same filters.
+   =================================================================================================== %>
+<%- include('../../partials/admin-header') %>
+<% const L = crm.labelOf; %>
+
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <span>CRM</span></nav>
+    <div class="row-head">
+      <div><h1>CRM</h1><p class="lead">Donors, partners and volunteers, who looks after each one, and what was last said.</p></div>
+      <div class="row-head-actions">
+        <% if (can.export) { %><a class="btn btn-secondary" href="/admin/crm/export.csv<%= exportQuery ? `?${exportQuery}` : '' %>">Export CSV<span class="sr-only"> of the <%= rows.length %> contacts shown</span></a><% } %>
+        <% if (can.write) { %><a class="btn btn-primary" href="/admin/crm/new"><%- icon('plus', 18) %> Add Contact</a><% } %>
+      </div>
+    </div>
+
+    <form class="filter-bar crm-filters" method="get" action="/admin/crm" role="search" aria-label="Filter contacts">
+      <div class="field grow"><label for="q">Search Name, Email or Organization</label><input id="q" name="q" type="search" value="<%= filters.q %>" maxlength="80"></div>
+      <div class="field"><label for="f-type">Type</label>
+        <select id="f-type" name="type"><option value="">Any type</option><% crm.CONTACT_TYPES.forEach(([c, t]) => { %><option value="<%= c %>" <%= filters.type === c ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
+      <div class="field"><label for="f-stage">Stage</label>
+        <select id="f-stage" name="stage"><option value="">Any stage</option><% crm.STAGES.forEach(([c, t]) => { %><option value="<%= c %>" <%= filters.stage === c ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
+      <div class="field"><label for="f-owner">Owner</label>
+        <select id="f-owner" name="owner"><option value="">Anyone</option><option value="none" <%= filters.owner === 'none' ? 'selected' : '' %>>Nobody yet</option>
+          <% staff.forEach((s) => { %><option value="<%= s.user_id %>" <%= filters.owner === String(s.user_id) ? 'selected' : '' %>><%= s.name %></option><% }) %></select></div>
+      <div class="field"><label for="f-pillar">Pillar of Interest</label>
+        <select id="f-pillar" name="pillar"><option value="">Any pillar</option><% crm.PILLARS.forEach(([c, t]) => { %><option value="<%= c %>" <%= filters.pillar === c ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
+      <div class="field"><label for="f-tag">Tag</label>
+        <select id="f-tag" name="tag"><option value="">Any tag</option><% tags.forEach((t) => { %><option value="<%= t %>" <%= filters.tag === t ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
+      <fieldset class="field check-group">
+        <legend>Needs Attention</legend>
+        <label><input type="checkbox" name="due" value="1" <%= filters.due ? 'checked' : '' %>> Follow-up due</label>
+        <label><input type="checkbox" name="overdue" value="1" <%= filters.overdue ? 'checked' : '' %>> Inquiry overdue</label>
+      </fieldset>
+      <div class="filter-buttons">
+        <button class="btn btn-primary" type="submit"><%- icon('search', 18) %> Apply</button>
+        <% if (active) { %><a class="btn btn-secondary" href="/admin/crm">Clear</a><% } %>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container">
+    <p class="result-count" role="status"><%= rows.length %> <%= rows.length === 1 ? 'contact' : 'contacts' %><%= active ? ' match these filters' : '' %></p>
+
+    <% if (!rows.length) { %>
+      <div class="empty card"><h2>No Contacts Found</h2><p><%= active ? 'Try clearing a filter.' : (can.write ? 'Use Add Contact to create the first one.' : 'Nobody has been added yet.') %></p></div>
+    <% } else { %>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Contacts table (scrolls sideways on small screens)">
+        <table class="data-table crm-table">
+          <caption class="sr-only">Contacts</caption>
+          <thead>
+            <tr>
+              <th scope="col">Name</th><th scope="col">Type</th><th scope="col">Stage</th><th scope="col">Owner</th>
+              <th scope="col">Last Contact</th><th scope="col">Next Follow-Up</th><th scope="col">Consent</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows.forEach((r) => { %>
+              <tr>
+                <td>
+                  <a class="crm-name" href="/admin/crm/<%= r.contact_id %>"><%= r.name %></a>
+                  <span class="crm-sub"><%= r.partner_org_name || r.contact_email %></span>
+                  <% if (r.overdue) { %><span class="badge badge-err">Inquiry overdue</span><% } %>
+                  <% if (r.tags) { %><span class="crm-tags"><span class="sr-only">Tags: </span><% r.tags.split(', ').forEach((t) => { %><span class="tag"><%= t %></span><% }) %></span><% } %>
+                </td>
+                <td><%= L(crm.CONTACT_TYPES, r.contact_type) %></td>
+                <td><span class="badge stage-<%= r.contact_stage %>"><%= L(crm.STAGES, r.contact_stage) %></span></td>
+                <td><%= r.owner_name || 'Nobody yet' %></td>
+                <td><%= r.last_interaction ? fmtDate(r.last_interaction) : 'None logged' %></td>
+                <td>
+                  <% if (r.next_follow_up) { %>
+                    <% const late = toDay(r.next_follow_up) <= toDay(new Date()); %>
+                    <span class="<%= late ? 'due-now' : '' %>"><%= fmtDate(r.next_follow_up) %><%= late ? ' (due)' : '' %></span>
+                  <% } else { %>None<% } %>
+                </td>
+                <td><%= r.consent_contact === null ? 'Not recorded' : r.consent_contact ? 'Yes' : 'Withdrawn' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+    <% if (can.export) { %><p class="hint">The export is for admins and is written to the audit log. It includes only the contacts shown above.</p><% } %>
+  </div>
+</section>
+
+<%- include('../../partials/admin-footer') %>

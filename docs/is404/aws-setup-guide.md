@@ -20,6 +20,8 @@ Everything below can be done by clicking in the console (the numbered sections a
 
 | # | Run this (from the repository folder) | What it makes | Cost | Takes |
 |---|---|---|---|---|
+| 00 | `.\infra\aws-00-find-resources.ps1` | **For a teammate's computer:** finds the names of what already exists in AWS (read-only) and saves them locally, so that person can run the deploy script without having built anything. See `docs/DEPLOY.md` | none | 1 min |
+| 0a | `.\infra\aws-05-budget.ps1` | **A spending alarm, run before anything that costs money.** One AWS budget (default $100 a month, counted BEFORE free credits) that emails you at $25, $50, $75 and $90 of actual spend. Free. It is a warning, not a brake: AWS updates figures about once a day | none | 1 min |
 | 0 | `.\infra\deploy-network.ps1` | The network (VPC, subnets, security groups) from the CloudFormation template. **Screenshot the stack's Events tab for the extra credit** | none | 2 min |
 | 1 | `.\infra\aws-10-iam.ps1` | The permission roles for the web servers and Beanstalk | none | 1 min |
 | 2 | `.\infra\aws-20-bucket-and-secrets.ps1` | The private photo bucket, and the secrets. **You type the first admin's email and a password (hidden)**; every other secret is generated and never shown | about $1/month | 1 min |
@@ -317,6 +319,12 @@ curl -i http://YOUR_ENV_DOMAIN/health/ready    # 200 {"status":"ready"} once the
 ```
 
 ## 11. Custom DNS and HTTPS
+
+> **Done 2026-12-02.** The site is **https://www.solomonrise-care.org** (domain registered at Squarespace, DNS kept at Squarespace).
+> - ACM certificate in us-west-2 for `solomonrise-care.org` and `www.solomonrise-care.org`, DNS-validated. Its two `_…acm-validations.aws` CNAME records in Squarespace must stay, or the certificate cannot renew.
+> - Squarespace DNS: the "Squarespace Defaults" preset was deleted; `www` is a CNAME to `srca-intex-prod.eba-mfzudhj4.us-west-2.elasticbeanstalk.com`. Squarespace cannot point the bare domain at a load balancer, so a Squarespace **domain forwarding** rule sends `solomonrise-care.org` to `https://www.solomonrise-care.org` (301, keeps the path).
+> - Beanstalk: 443 HTTPS listener with that certificate. Load balancer: port 80 redirects to HTTPS (301).
+> - Both load balancer settings are also in `.ebextensions/https.config` (bundled by `npm run bundle`), so later Beanstalk changes keep them.
 
 1. **Get the hostname.** Either the course gives you one (ask the TA how the CNAME is created, as in Lab 6) or you own a domain. For a domain bought in Route 53, a hosted zone is created automatically.
 2. **Request a certificate:** **Certificate Manager (ACM)** in **us-west-2** (the same Region as the load balancer), **Request**, **Request a public certificate**, your hostname, **DNS validation**. Open the request, and either click **Create records in Route 53** or add the shown CNAME record where your DNS lives. Wait for **Issued**.

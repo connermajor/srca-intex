@@ -13,8 +13,9 @@ const root = path.join(__dirname, '..');
 const { version } = require(path.join(root, 'package.json'));
 const out = path.join(root, 'dist', `srca-intex-${version}.zip`);
 
-// Only these files and folders go into the zip.
-const INCLUDE = ['server.js', 'package.json', 'package-lock.json', 'src', 'views', 'public', 'database', 'db', 'content'];
+// Only these files and folders go into the zip. .ebextensions holds load balancer settings (HTTPS listener and the
+// HTTP-to-HTTPS redirect); Beanstalk only reads it from the top of the zip.
+const INCLUDE = ['server.js', 'package.json', 'package-lock.json', 'src', 'views', 'public', 'database', 'db', 'content', '.ebextensions'];
 for (const item of INCLUDE) {
   if (!fs.existsSync(path.join(root, item))) throw new Error(`Cannot bundle: "${item}" is missing.`);
 }

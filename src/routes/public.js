@@ -14,7 +14,7 @@
 const express = require('express');
 const fs = require('node:fs');
 const path = require('node:path');
-const { PILLARS, bySlug } = require('../lib/content');
+const { PILLARS, bySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS } = require('../lib/content');
 const { getHeadlineResults } = require('../lib/results');
 const { renderBody } = require('../lib/format');
 const { getMapData, getPublicPhotoKey } = require('../lib/map-data');
@@ -42,7 +42,8 @@ function publicRoutes(pool, deps = {}) {
     res.render('index', {
       title: 'Solomon Rise & Care Association',
       description: 'Solomon Rise & Care Association helps families in the Solomon Islands stay in school, have clean water and safe homes, and find a first job.',
-      signedOut: req.query.signedout === '1',
+      // Logging out ends the session, so there is nowhere to keep a flash; /logout adds ?signedout=1 and the header shows it as the pop-up.
+      ...(req.query.signedout === '1' && !res.locals.flash ? { flash: { type: 'success', message: 'You have been signed out.' } } : {}),
       results: await getHeadlineResults(pool),
       pillars: PILLARS,
       ...(await mapLocals(pool)),           // the "Where We Work" map section, after the three pillars
@@ -52,8 +53,12 @@ function publicRoutes(pool, deps = {}) {
   router.get('/about', (req, res) => {
     res.render('about', {
       title: 'About',
-      description: 'Who Solomon Rise & Care Association is, who it serves, how it finds families in need, and how it is run.',
+      description: 'Who Solomon Rise & Care Association is, the family who founded it, who it serves, how it finds families in need, and how it is run.',
       pillars: PILLARS,
+      founders: FOUNDERS,
+      foundersIntro: FOUNDERS_INTRO,
+      foundersFamilyNote: FOUNDERS_FAMILY_NOTE,
+      fieldPhotos: FIELD_PHOTOS,
     });
   });
 
