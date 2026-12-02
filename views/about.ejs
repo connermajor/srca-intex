@@ -20,21 +20,12 @@
     </div>
     <ul class="founder-list" role="list">
       <% founders.forEach((f) => { %>
-        <li class="founder-card<%= f.placeholder ? ' is-placeholder' : '' %>">
-          <% if (f.photo) { %>
-            <img class="founder-photo" src="<%= f.photo.src %>" alt="<%= f.photo.alt %>" width="<%= f.photo.width %>" height="<%= f.photo.height %>" decoding="async">
-          <% } else { %>
-            <%# No photo yet: initials on a tint, hidden from screen readers because the name is right beside it. %>
-            <div class="founder-photo founder-initials" aria-hidden="true"><%= f.name.split(' ').map((w) => w[0]).join('') %></div>
-          <% } %>
+        <li class="founder-card">
+          <img class="founder-photo" src="<%= f.photo.src %>" alt="<%= f.photo.alt %>" width="<%= f.photo.width %>" height="<%= f.photo.height %>" decoding="async">
           <div class="founder-text">
             <h3><%= f.name %></h3>
             <% if (f.role) { %><p class="founder-role"><%= f.role %></p><% } %>
-            <% if (f.placeholder) { %>
-              <p class="founder-pending">Biography coming soon.</p>
-            <% } else { %>
-              <% f.bio.forEach((para) => { %><p><%= para %></p><% }) %>
-            <% } %>
+            <% f.bio.forEach((para) => { %><p><%= para %></p><% }) %>
           </div>
         </li>
       <% }) %>

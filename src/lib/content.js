@@ -87,10 +87,10 @@ const MESSENGER_URL = null;
 //
 // Words: SRCA's own "SRCA Founders Bio.docx" (sent to the student teams, Dec 2026), kept close to its wording on purpose so the
 // family reads as they describe themselves. Only small edits: "SRCA" for the full name the page already gives, "The Church" capitalized.
-// We add nothing that is not in that document. It says nothing about Devin Lindley, so his card has a photo and no bio until SRCA sends one.
+// We add nothing that is not in that document. Only Corey and Janis are founders (Devin Lindley manages SRCA but did not found it).
 //
 // Photos (public/img/people/, 4:5 portraits, about 2x the size shown): links the team chose (Dec 2, 2026), cropped and re-saved
-// without metadata. Corey: a press headshot (via Google Images); Janis: hope4orem.org; Devin: his LinkedIn profile photo.
+// without metadata. Corey: a press headshot (via Google Images); Janis: hope4orem.org.
 // TODO before launch: confirm with SRCA / the Lindleys that these photos may be used on the site, or swap in ones they send.
 // ---------------------------------------------------------------------------------------------------
 const FOUNDERS_INTRO = 'Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance. '
@@ -117,15 +117,6 @@ const FOUNDERS = [
       'Janis previously founded and supports several charities, including Bridle Up Hope Mapleton, an equine therapy non-profit that blends '
         + 'the healing power of connecting with horses with the proven principles of The 7 Habits to create life-changing experiences for girls and women.',
     ],
-  },
-  {
-    // SRCA's founders bio does not mention Devin, so there is no role or bio. Do not fill these in from memory or the web.
-    name: 'Devin Lindley',
-    role: null,
-    placeholder: true,
-    photo: { src: '/img/people/devin-lindley.jpg', width: 400, height: 500,
-      alt: 'Devin Lindley, smiling, in a light T-shirt, with hills behind him' },
-    bio: [],
   },
 ];
 
