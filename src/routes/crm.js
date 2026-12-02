@@ -1,0 +1,382 @@
+// =====================================================================================================
+// src/routes/crm.js: the lite CRM in the admin area ("CRM"). Mounted at /admin/crm by src/routes/admin.js, so every
+// route here already has a signed-in user whose role was re-read from the database on this request.
+//
+//   GET  /admin/crm                              the list: search and filters (type, stage, owner, tag, pillar, due, overdue)
+//   GET  /admin/crm/export.csv                   CSV of the filtered list            (admin only, audited)
+//   GET  /admin/crm/new      POST /admin/crm     add a contact                       (editor, admin)
+//   GET  /admin/crm/:id                          one contact: details, consent, timeline of inquiries and interactions
+//   GET  /admin/crm/:id/edit POST /admin/crm/:id change a contact                    (editor, admin)
+//   POST /admin/crm/:id/delete                   erase a contact and their history   (admin only)
+//   POST /admin/crm/:id/interactions             log a call, email, meeting, Messenger chat or note (editor, admin)
+//   POST /admin/crm/:id/interactions/:iid/done   mark a follow-up done               (editor, admin)
+//   POST /admin/crm/:id/interactions/:iid/delete remove one timeline entry           (admin only)
+//   POST /admin/crm/:id/consent                  record consent given or withdrawn   (editor, admin)
+//   POST /admin/crm/:id/inquiries/:qid           change an inquiry's status or who it is assigned to (editor, admin)
+//
+// Who may do what comes from CRM_ACCESS in src/lib/tables.js. Every change and every export writes an audit entry.
+// The CSRF check runs for every POST before this router (src/createApp.js).
+// =====================================================================================================
+const express = require('express');
+const { CRM_ACCESS } = require('../lib/tables');
+const { audit } = require('../lib/audit');
+const { toCsv } = require('../lib/csv');
+const { isOverdue, dueDate } = require('../lib/business-days');
+const { GIVING_RANGES, SUPPORT_TYPES } = require('../lib/inquiry');
+const crm = require('../lib/crm');
+
+const { labelOf } = crm;
+const notFound = () => Object.assign(new Error('That contact could not be found.'), { status: 404 });
+const forbidden = () => Object.assign(new Error('Your role does not allow that. Ask an admin if you need it.'), { status: 403 });
+const UNIQUE_VIOLATION = '23505';
+const today = () => new Date().toISOString().slice(0, 10);
+
+function crmRoutes(pool) {
+  const router = express.Router();
+
+  // Work out this person's CRM permissions once per request, for the checks below AND for the templates (so a viewer never
+  // even sees an Edit button). The server check is what protects the data; hiding buttons is only courtesy.
+  router.use((req, res, next) => {
+    const role = req.session.user.role;
+    if (!CRM_ACCESS.read.includes(role)) return next(forbidden());
+    req.crm = Object.fromEntries(['write', 'delete', 'export'].map((k) => [k, CRM_ACCESS[k].includes(role)]));
+    res.locals.can = req.crm;
+    res.locals.toDay = toDay;
+    return next();
+  });
+  const need = (permission) => (req, res, next) => (req.crm[permission] ? next() : next(forbidden()));
+
+  for (const name of ['id', 'iid', 'qid']) {
+    router.param(name, (req, res, next, value) => (/^\d{1,9}$/.test(value) ? next() : next(notFound())));
+  }
+
+  // ---- lookups used by several forms ------------------------------------------------------------------------------------
+  const staffList = async () => (await pool.query(
+    "SELECT user_id, trim(user_first_name || ' ' || user_last_name) AS name FROM users ORDER BY user_first_name, user_last_name")).rows;
+  const orgList = async () => (await pool.query('SELECT partner_org_id, partner_org_name FROM partner_orgs ORDER BY partner_org_name')).rows;
+  const idSet = (rows, key) => new Set(rows.map((r) => r[key]));
+
+  async function findContact(id) {
+    const { rows: [row] } = await pool.query(
+      `SELECT c.*, o.partner_org_name, nullif(trim(coalesce(u.user_first_name, '') || ' ' || coalesce(u.user_last_name, '')), '') AS owner_name,
+              coalesce((SELECT string_agg(t.tag, ', ' ORDER BY t.tag) FROM contact_tags t WHERE t.contact_id = c.contact_id), '') AS tags
+         FROM contacts c
+         LEFT JOIN partner_orgs o ON o.partner_org_id = c.partner_org_id
+         LEFT JOIN users u ON u.user_id = c.contact_owner_id
+        WHERE c.contact_id = $1`, [id]);
+    if (row) row.name = crm.fullName(row);
+    return row || null;
+  }
+
+  /** The id of the OTHER contact that already uses this email, or null. Emails are stored lowercase (see validateContact). */
+  async function emailOwner(email, exceptId = null) {
+    const { rows: [row] } = await pool.query('SELECT contact_id FROM contacts WHERE contact_email = $1 AND contact_id IS DISTINCT FROM $2', [email, exceptId]);
+    return row ? row.contact_id : null;
+  }
+
+  /** Replace a contact's tags with exactly this list (inside the caller's transaction). */
+  async function saveTags(client, contactId, tags) {
+    await client.query('DELETE FROM contact_tags WHERE contact_id = $1', [contactId]);
+    for (const tag of tags) await client.query('INSERT INTO contact_tags (contact_id, tag) VALUES ($1, $2)', [contactId, tag]);
+  }
+
+  async function inTransaction(work) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await work(client);
+      await client.query('COMMIT');
+      return result;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  // ---- READ: the list ---------------------------------------------------------------------------------------------------
+  router.get('/', async (req, res) => {
+    const filters = crm.readFilters(req.query);
+    const [rows, staff, tags] = await Promise.all([crm.listContacts(pool, filters), staffList(),
+      pool.query('SELECT DISTINCT tag FROM contact_tags ORDER BY tag').then((r) => r.rows.map((x) => x.tag))]);
+    const active = Object.entries(filters).filter(([, v]) => v).length;
+    // The export link carries the same filters, so "export what I am looking at" is one click.
+    const exportQuery = new URLSearchParams(Object.entries(req.query).filter(([k, v]) => k in filters && typeof v === 'string' && v)).toString();
+    res.render('admin/crm/list', { title: 'CRM', rows, filters, staff, tags, active, exportQuery, crm });
+  });
+
+  // ---- EXPORT (admin only, always audited) ------------------------------------------------------------------------------
+  router.get('/export.csv', need('export'), async (req, res) => {
+    const filters = crm.readFilters(req.query);
+    const rows = (await crm.listContacts(pool, filters)).map((r) => ({
+      ...r,
+      type_label: labelOf(crm.CONTACT_TYPES, r.contact_type),
+      stage_label: labelOf(crm.STAGES, r.contact_stage),
+      consent_contact_label: r.consent_contact === null ? 'Not recorded' : r.consent_contact ? 'Yes' : 'Withdrawn',
+      consent_newsletter_label: r.consent_newsletter === null ? 'Not recorded' : r.consent_newsletter ? 'Yes' : 'Withdrawn',
+      overdue_label: r.overdue ? 'Yes' : 'No',
+      last_interaction: r.last_interaction ? toDay(r.last_interaction) : '',
+      next_follow_up: r.next_follow_up ? toDay(r.next_follow_up) : '',
+      created: toDay(r.created_at),
+    }));
+    const columns = [
+      { key: 'contact_id', label: 'ID' }, { key: 'contact_first_name', label: 'First Name' }, { key: 'contact_last_name', label: 'Last Name' },
+      { key: 'contact_email', label: 'Email' }, { key: 'contact_phone', label: 'Phone' }, { key: 'partner_org_name', label: 'Organization' },
+      { key: 'contact_job_title', label: 'Role or Title' }, { key: 'contact_country_or_state', label: 'Country or State' },
+      { key: 'type_label', label: 'Type' }, { key: 'stage_label', label: 'Stage' }, { key: 'owner_name', label: 'Owner' }, { key: 'tags', label: 'Tags' },
+      { key: 'consent_contact_label', label: 'Consent to Contact' }, { key: 'consent_newsletter_label', label: 'Newsletter Consent' },
+      { key: 'last_interaction', label: 'Last Interaction' }, { key: 'next_follow_up', label: 'Next Follow-Up' },
+      { key: 'overdue_label', label: 'Inquiry Overdue' }, { key: 'created', label: 'Added' },
+    ];
+    // toCsv() neutralizes cells that start with = + - @ (CSV injection; see src/lib/csv.js). Never hand-join CSV text.
+    const csv = toCsv(columns, rows);
+    const described = Object.entries(filters).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`).join(' ');
+    await audit(pool, req, 'crm_exported', `${rows.length} rows${described ? ` (filters: ${described})` : ''}`);
+    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="srca-crm-${today()}.csv"`, 'Cache-Control': 'no-store' });
+    res.send(csv);
+  });
+
+  // ---- CREATE -----------------------------------------------------------------------------------------------------------
+  router.get('/new', need('write'), async (req, res) => {
+    const values = { contact_type: 'donor', contact_stage: 'new', contact_owner_id: String(req.session.user.id), consent_method: '' };
+    res.render('admin/crm/form', { title: 'Add a Contact', mode: 'new', values, errors: {}, contact: null, staff: await staffList(), orgs: await orgList(), crm });
+  });
+
+  router.post('/', need('write'), async (req, res) => {
+    const [staff, orgs] = await Promise.all([staffList(), orgList()]);
+    const { values, errors } = crm.validateContact(req.body, { isNew: true, orgIds: idSet(orgs, 'partner_org_id'), userIds: idSet(staff, 'user_id') });
+    let duplicateId = null;
+    if (!errors.contact_email && (duplicateId = await emailOwner(values.contact_email))) errors.contact_email = 'A contact with this email is already in the CRM.';
+    const again = (status) => res.status(status).render('admin/crm/form', { title: 'Add a Contact', mode: 'new', values: req.body, errors, duplicateId, contact: null, staff, orgs, crm });
+    if (Object.keys(errors).length) return again(422);
+
+    let id;
+    try {
+      id = await inTransaction(async (client) => {
+        const { rows: [row] } = await client.query(
+          `INSERT INTO contacts (contact_first_name, contact_last_name, contact_email, contact_phone, contact_job_title, contact_country_or_state,
+                                 partner_org_id, contact_type, contact_stage, contact_owner_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING contact_id`,
+          [values.contact_first_name, values.contact_last_name || null, values.contact_email, values.contact_phone || null, values.contact_job_title || null,
+            values.contact_country_or_state || null, values.partner_org_id, values.contact_type, values.contact_stage, values.contact_owner_id]);
+        await saveTags(client, row.contact_id, values.tags);
+        await client.query(
+          "INSERT INTO contact_consents (contact_id, consent_type, consent_given, consent_method, consent_note, consent_recorded_by) VALUES ($1, 'contact', $2, $3, 'Recorded when the contact was added', $4)",
+          [row.contact_id, values.consent_given, values.consent_method, req.session.user.id]);
+        return row.contact_id;
+      });
+    } catch (err) {
+      // Two people adding the same email at the same moment: the UNIQUE rule catches the second one.
+      if (err.code !== UNIQUE_VIOLATION) throw err;
+      errors.contact_email = 'A contact with this email is already in the CRM.';
+      duplicateId = await emailOwner(values.contact_email);
+      return again(422);
+    }
+    await audit(pool, req, 'crm_contact_created', `contact id ${id}: ${values.contact_first_name} ${values.contact_last_name}`.trim());
+    req.flash('success', `Added ${values.contact_first_name} ${values.contact_last_name}`.trim() + '.');
+    return res.redirect(`/admin/crm/${id}`);
+  });
+
+  // ---- READ: one contact ------------------------------------------------------------------------------------------------
+  async function renderDetail(req, res, extra = {}, status = 200) {
+    const contact = await findContact(req.params.id);
+    if (!contact) throw notFound();
+    const id = contact.contact_id;
+    const [{ rows: interactions }, { rows: inquiries }, { rows: consents }, staff, { rows: [gifts] }] = await Promise.all([
+      pool.query(
+        `SELECT i.*, nullif(trim(coalesce(u.user_first_name, '') || ' ' || coalesce(u.user_last_name, '')), '') AS staff_name
+           FROM interactions i LEFT JOIN users u ON u.user_id = i.interaction_staff_id
+          WHERE i.contact_id = $1 ORDER BY i.interaction_date DESC, i.interaction_id DESC`, [id]),
+      pool.query(
+        `SELECT q.*, nullif(trim(coalesce(u.user_first_name, '') || ' ' || coalesce(u.user_last_name, '')), '') AS assigned_name,
+                coalesce((SELECT array_agg(p.pillar_code ORDER BY p.pillar_code) FROM inquiry_pillars p WHERE p.inquiry_id = q.inquiry_id), '{}') AS pillars,
+                coalesce((SELECT array_agg(s.support_type ORDER BY s.support_type) FROM inquiry_support_types s WHERE s.inquiry_id = q.inquiry_id), '{}') AS supports
+           FROM inquiries q LEFT JOIN users u ON u.user_id = q.inquiry_assigned_to
+          WHERE q.contact_id = $1 ORDER BY q.inquiry_submitted_at DESC`, [id]),
+      pool.query(
+        `SELECT k.*, nullif(trim(coalesce(u.user_first_name, '') || ' ' || coalesce(u.user_last_name, '')), '') AS recorded_by_name
+           FROM contact_consents k LEFT JOIN users u ON u.user_id = k.consent_recorded_by
+          WHERE k.contact_id = $1 ORDER BY k.consent_recorded_at DESC, k.consent_id DESC`, [id]),
+      staffList(),
+      pool.query('SELECT count(*)::int AS n, coalesce(sum(donation_amount_usd), 0)::numeric AS total, max(donation_date) AS latest FROM donations WHERE partner_org_id = $1',
+        [contact.partner_org_id]),
+    ]);
+    const now = new Date();
+    for (const q of inquiries) {
+      q.overdue = q.inquiry_status === 'new' && isOverdue(q.inquiry_submitted_at, now);
+      q.due = dueDate(q.inquiry_submitted_at);
+    }
+    // One timeline, newest first: website inquiries and staff-logged interactions side by side.
+    const timeline = [
+      ...interactions.map((i) => ({ kind: 'interaction', when: new Date(i.interaction_date), item: i })),
+      ...inquiries.map((q) => ({ kind: 'inquiry', when: new Date(q.inquiry_submitted_at), item: q })),
+    ].sort((a, b) => b.when - a.when);
+    // Current consent per type = the newest record of that type (records are append-only).
+    const currentConsent = Object.fromEntries(crm.CONSENT_TYPES.map(([code]) => [code, consents.find((k) => k.consent_type === code) || null]));
+    res.status(status).render('admin/crm/show', {
+      title: contact.name, contact, timeline, consents, currentConsent, staff, gifts: contact.partner_org_id ? gifts : null, crm,
+      GIVING_RANGES, SUPPORT_TYPES, today: today(),
+      interactionValues: { interaction_type: 'call', interaction_date: today(), interaction_staff_id: String(req.session.user.id) },
+      interactionErrors: {}, consentValues: { consent_type: 'contact', consent_method: '' }, consentErrors: {},
+      ...extra,
+    });
+  }
+  router.get('/:id', (req, res) => renderDetail(req, res));
+
+  // ---- UPDATE -----------------------------------------------------------------------------------------------------------
+  router.get('/:id/edit', need('write'), async (req, res) => {
+    const contact = await findContact(req.params.id);
+    if (!contact) throw notFound();
+    const values = { ...contact, partner_org_id: contact.partner_org_id ? String(contact.partner_org_id) : '', contact_owner_id: contact.contact_owner_id ? String(contact.contact_owner_id) : '' };
+    res.render('admin/crm/form', { title: `Edit ${contact.name}`, mode: 'edit', values, errors: {}, contact, staff: await staffList(), orgs: await orgList(), crm });
+  });
+
+  router.post('/:id', need('write'), async (req, res) => {
+    const contact = await findContact(req.params.id);
+    if (!contact) throw notFound();
+    const [staff, orgs] = await Promise.all([staffList(), orgList()]);
+    const { values, errors } = crm.validateContact(req.body, { orgIds: idSet(orgs, 'partner_org_id'), userIds: idSet(staff, 'user_id') });
+    let duplicateId = null;
+    if (!errors.contact_email && (duplicateId = await emailOwner(values.contact_email, contact.contact_id))) errors.contact_email = 'Another contact already uses this email.';
+    const again = () => res.status(422).render('admin/crm/form', { title: `Edit ${contact.name}`, mode: 'edit', values: req.body, errors, duplicateId, contact, staff, orgs, crm });
+    if (Object.keys(errors).length) return again();
+    try {
+      await inTransaction(async (client) => {
+        await client.query(
+          `UPDATE contacts SET contact_first_name = $1, contact_last_name = $2, contact_email = $3, contact_phone = $4, contact_job_title = $5,
+                  contact_country_or_state = $6, partner_org_id = $7, contact_type = $8, contact_stage = $9, contact_owner_id = $10, contact_updated_at = now()
+            WHERE contact_id = $11`,
+          [values.contact_first_name, values.contact_last_name || null, values.contact_email, values.contact_phone || null, values.contact_job_title || null,
+            values.contact_country_or_state || null, values.partner_org_id, values.contact_type, values.contact_stage, values.contact_owner_id, contact.contact_id]);
+        await saveTags(client, contact.contact_id, values.tags);
+      });
+    } catch (err) {
+      if (err.code !== UNIQUE_VIOLATION) throw err;
+      errors.contact_email = 'Another contact already uses this email.';
+      return again();
+    }
+    // Record what changed (field names only for personal details; stage and owner moves are worth seeing in full).
+    const changed = ['contact_first_name', 'contact_last_name', 'contact_email', 'contact_phone', 'contact_job_title', 'contact_country_or_state',
+      'partner_org_id', 'contact_type', 'contact_owner_id'].filter((k) => String(contact[k] ?? '') !== String(values[k] ?? ''));
+    if (contact.tags !== values.tags.join(', ')) changed.push('tags');
+    const stageNote = contact.contact_stage !== values.contact_stage ? `, stage ${contact.contact_stage} to ${values.contact_stage}` : '';
+    await audit(pool, req, 'crm_contact_updated', `contact id ${contact.contact_id}${stageNote}${changed.length ? `, changed ${changed.join(' ')}` : ''}`);
+    req.flash('success', 'Saved.');
+    return res.redirect(`/admin/crm/${contact.contact_id}`);
+  });
+
+  // ---- DELETE (admin only) ----------------------------------------------------------------------------------------------
+  // Erases the person completely: their inquiries (which point at the contact with no cascade in 002) go first, then the
+  // contact; tags, interactions and consent records cascade. Used for a privacy "please delete my information" request.
+  router.post('/:id/delete', need('delete'), async (req, res) => {
+    const contact = await findContact(req.params.id);
+    if (!contact) throw notFound();
+    const inquiries = await inTransaction(async (client) => {
+      const { rowCount } = await client.query('DELETE FROM inquiries WHERE contact_id = $1', [contact.contact_id]);
+      await client.query('DELETE FROM contacts WHERE contact_id = $1', [contact.contact_id]);
+      return rowCount;
+    });
+    // The audit keeps the id and name so the erase itself is provable, but no email or phone.
+    await audit(pool, req, 'crm_contact_deleted', `contact id ${contact.contact_id}: ${contact.name} (and ${inquiries} inquir${inquiries === 1 ? 'y' : 'ies'})`);
+    req.flash('success', `Deleted ${contact.name} and their history.`);
+    return res.redirect('/admin/crm');
+  });
+
+  // ---- interactions -----------------------------------------------------------------------------------------------------
+  router.post('/:id/interactions', need('write'), async (req, res) => {
+    const contact = await findContact(req.params.id);
+    if (!contact) throw notFound();
+    const staff = await staffList();
+    const { values, errors } = crm.validateInteraction(req.body, { userIds: idSet(staff, 'user_id'), today: today() });
+    if (Object.keys(errors).length) return renderDetail(req, res, { interactionValues: req.body, interactionErrors: errors }, 422);
+    const { rows: [row] } = await pool.query(
+      `INSERT INTO interactions (contact_id, interaction_type, interaction_date, interaction_staff_id, interaction_summary, interaction_follow_up_date)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING interaction_id`,
+      [contact.contact_id, values.interaction_type, values.interaction_date, values.interaction_staff_id, values.interaction_summary, values.interaction_follow_up_date]);
+    // Logging a conversation with a brand-new contact moves them to "Contacted" (one less click); later stages are never moved back.
+    if (contact.contact_stage === 'new' && values.interaction_type !== 'note') {
+      await pool.query("UPDATE contacts SET contact_stage = 'contacted', contact_updated_at = now() WHERE contact_id = $1 AND contact_stage = 'new'", [contact.contact_id]);
+    } else {
+      await pool.query('UPDATE contacts SET contact_updated_at = now() WHERE contact_id = $1', [contact.contact_id]);
+    }
+    await audit(pool, req, 'crm_interaction_added', `contact id ${contact.contact_id}, ${values.interaction_type} ${values.interaction_date} (interaction ${row.interaction_id})`);
+    req.flash('success', `Logged the ${labelOf(crm.INTERACTION_TYPES, values.interaction_type).toLowerCase()}.`);
+    return res.redirect(`/admin/crm/${contact.contact_id}#timeline`);
+  });
+
+  router.post('/:id/interactions/:iid/done', need('write'), async (req, res) => {
+    const { rowCount } = await pool.query(
+      'UPDATE interactions SET interaction_follow_up_done = TRUE WHERE interaction_id = $1 AND contact_id = $2 AND interaction_follow_up_date IS NOT NULL',
+      [req.params.iid, req.params.id]);
+    if (!rowCount) throw notFound();
+    await audit(pool, req, 'crm_follow_up_done', `contact id ${req.params.id}, interaction ${req.params.iid}`);
+    req.flash('success', 'Follow-up marked done.');
+    // Only ever redirect to our own two pages (never to a URL taken from the request).
+    return res.redirect(req.body.back === 'dashboard' ? '/admin' : `/admin/crm/${req.params.id}#timeline`);
+  });
+
+  router.post('/:id/interactions/:iid/delete', need('delete'), async (req, res) => {
+    const { rowCount } = await pool.query('DELETE FROM interactions WHERE interaction_id = $1 AND contact_id = $2', [req.params.iid, req.params.id]);
+    if (!rowCount) throw notFound();
+    await audit(pool, req, 'crm_interaction_deleted', `contact id ${req.params.id}, interaction ${req.params.iid}`);
+    req.flash('success', 'Removed the timeline entry.');
+    return res.redirect(`/admin/crm/${req.params.id}#timeline`);
+  });
+
+  // ---- consent ----------------------------------------------------------------------------------------------------------
+  router.post('/:id/consent', need('write'), async (req, res) => {
+    const contact = await findContact(req.params.id);
+    if (!contact) throw notFound();
+    const { values, errors } = crm.validateConsent(req.body);
+    if (Object.keys(errors).length) return renderDetail(req, res, { consentValues: req.body, consentErrors: errors }, 422);
+    await pool.query(
+      `INSERT INTO contact_consents (contact_id, consent_type, consent_given, consent_method, consent_note, consent_recorded_by)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [contact.contact_id, values.consent_type, values.consent_given, values.consent_method, values.consent_note || null, req.session.user.id]);
+    // The newsletter list follows the newsletter consent, so the two never disagree.
+    if (values.consent_type === 'newsletter') {
+      if (values.consent_given) {
+        await pool.query('INSERT INTO subscribers (subscriber_email) VALUES ($1) ON CONFLICT (subscriber_email) DO UPDATE SET subscriber_unsubscribed_at = NULL', [contact.contact_email]);
+      } else {
+        await pool.query('UPDATE subscribers SET subscriber_unsubscribed_at = now() WHERE subscriber_email = $1 AND subscriber_unsubscribed_at IS NULL', [contact.contact_email]);
+      }
+    }
+    await audit(pool, req, 'crm_consent_recorded', `contact id ${contact.contact_id}, ${values.consent_type} ${values.consent_given ? 'given' : 'withdrawn'} via ${values.consent_method}`);
+    req.flash('success', 'Consent recorded.');
+    return res.redirect(`/admin/crm/${contact.contact_id}#consent`);
+  });
+
+  // ---- inquiries: status and assignment ---------------------------------------------------------------------------------
+  router.post('/:id/inquiries/:qid', need('write'), async (req, res) => {
+    const { rows: [inquiry] } = await pool.query('SELECT inquiry_id, inquiry_status, inquiry_assigned_to FROM inquiries WHERE inquiry_id = $1 AND contact_id = $2',
+      [req.params.qid, req.params.id]);
+    if (!inquiry) throw notFound();
+    const status = typeof req.body.inquiry_status === 'string' ? req.body.inquiry_status : '';
+    const assigned = typeof req.body.inquiry_assigned_to === 'string' && /^\d{1,9}$/.test(req.body.inquiry_assigned_to) ? Number(req.body.inquiry_assigned_to) : null;
+    const staff = await staffList();
+    if (!crm.INQUIRY_STATUSES.some(([c]) => c === status) || (assigned !== null && !staff.some((s) => s.user_id === assigned))) {
+      req.flash('error', 'Choose a status and a staff member from the lists.');
+      return res.redirect(`/admin/crm/${req.params.id}#inquiry-${inquiry.inquiry_id}`);
+    }
+    // The first time an inquiry is marked Responded, stamp when; that is what stops the overdue flag.
+    await pool.query(
+      `UPDATE inquiries SET inquiry_status = $1, inquiry_assigned_to = $2,
+              inquiry_responded_at = CASE WHEN $1 = 'responded' AND inquiry_responded_at IS NULL THEN now() ELSE inquiry_responded_at END
+        WHERE inquiry_id = $3`, [status, assigned, inquiry.inquiry_id]);
+    await audit(pool, req, 'crm_inquiry_updated', `inquiry ${inquiry.inquiry_id} (contact id ${req.params.id}), status ${inquiry.inquiry_status} to ${status}, assigned ${inquiry.inquiry_assigned_to ?? 'nobody'} to ${assigned ?? 'nobody'}`);
+    req.flash('success', 'Inquiry updated.');
+    return res.redirect(`/admin/crm/${req.params.id}#inquiry-${inquiry.inquiry_id}`);
+  });
+
+  return router;
+}
+
+/** "2026-12-02" for a DATE or TIMESTAMPTZ value from pg (DATE values arrive as a local-midnight Date). */
+function toDay(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+module.exports = { crmRoutes, toDay };

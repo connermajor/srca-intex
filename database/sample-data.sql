@@ -5,6 +5,7 @@
 -- exist):   psql "$DATABASE_URL" -f database/sample-data.sql
 --
 -- These are the sample rows from the 3NF tab of the design sheet. Every person and email is invented (example.org/.com).
+-- The CRM section at the end (db/migrations/003_crm.sql) adds relationship stages, tags, consent records and a timeline.
 -- The sample staff accounts have a hash that matches no password, so nobody can sign in as them.
 -- It refuses to run twice: if any partner organization exists, it stops and changes nothing.
 -- =====================================================================================================
@@ -191,5 +192,75 @@ SELECT o.partner_org_id, p.project_id, d.amount, d.day::date
                ('Morris Family Trust', 'Gizo Shave Ice Pilot', 2500, '2026-11-28')) AS d (org, project, amount, day)
   JOIN partner_orgs o ON o.partner_org_name = d.org
   JOIN projects p ON p.project_name = d.project;
+
+-- ---- Lite CRM (db/migrations/003_crm.sql) ------------------------------------------------------------------------------
+-- More supporters with no organization (individual donors and volunteers). Invented names, example.com addresses.
+INSERT INTO contacts (contact_first_name, contact_last_name, contact_email, contact_phone, contact_country_or_state) VALUES
+  ('Emily',  'Carter', 'emily.carter@example.com', '+1 801 555 0123', 'United States: Utah'),
+  ('Lina',   'Sasa',   'lina.sasa@example.com',    '+677 7520 118',   'Solomon Islands'),
+  ('Marcus', 'Bell',   'marcus.bell@example.com',  NULL,              'United States: Idaho'),
+  ('Ruth',   'Ngata',  'ruth.ngata@example.com',   '+64 9 555 0192',  'New Zealand')
+ON CONFLICT (contact_email) DO NOTHING;
+
+-- Relationship type, stage and owner for every sample supporter
+UPDATE contacts c SET contact_type = v.type, contact_stage = v.stage, contact_owner_id = u.user_id
+  FROM (VALUES
+    ('sarah.pita@example.org',   'partner',   'partner_donor',   'mary.tagini@example.org'),
+    ('anna.lee@example.org',     'partner',   'in_conversation', 'grace.fiu@example.org'),
+    ('tyler.hansen@example.com', 'partner',   'new',             'john.kele@example.org'),
+    ('david.morris@example.com', 'donor',     'in_conversation', 'mary.tagini@example.org'),
+    ('emily.carter@example.com', 'donor',     'partner_donor',   'grace.fiu@example.org'),
+    ('lina.sasa@example.com',    'volunteer', 'contacted',       'john.kele@example.org'),
+    ('marcus.bell@example.com',  'donor',     'closed',          'mary.tagini@example.org'),
+    ('ruth.ngata@example.com',   'other',     'new',             NULL)
+  ) AS v (email, type, stage, owner)
+  LEFT JOIN users u ON u.user_email = v.owner
+ WHERE c.contact_email = v.email;
+
+INSERT INTO contact_tags (contact_id, tag)
+SELECT c.contact_id, t.tag FROM contacts c
+  JOIN (VALUES ('sarah.pita@example.org', 'school-registration'), ('anna.lee@example.org', 'water'), ('anna.lee@example.org', 'grant-2027'),
+               ('david.morris@example.com', 'gizo-pilot'), ('david.morris@example.com', 'board-referral'), ('emily.carter@example.com', 'monthly-giver'),
+               ('lina.sasa@example.com', 'honiara'), ('tyler.hansen@example.com', 'byu-students')) AS t (email, tag)
+    ON t.email = c.contact_email
+ON CONFLICT DO NOTHING;
+
+-- Consent: the three inquiry senders gave it on the web form; the rest were recorded by staff. Marcus later withdrew.
+INSERT INTO contact_consents (contact_id, consent_type, consent_given, consent_method, consent_note, consent_recorded_at, consent_recorded_by)
+SELECT c.contact_id, k.type, k.given, k.method, k.note, k.at::timestamptz, u.user_id
+  FROM (VALUES
+    ('sarah.pita@example.org',   'contact',    TRUE,  'web_form',  'Inquiry form (/get-involved)',      '2026-11-23 14:02+11', NULL),
+    ('sarah.pita@example.org',   'newsletter', TRUE,  'web_form',  'Inquiry form',                      '2026-11-23 14:02+11', NULL),
+    ('tyler.hansen@example.com', 'contact',    TRUE,  'web_form',  'Inquiry form (/get-involved)',      '2026-11-28 21:10+11', NULL),
+    ('tyler.hansen@example.com', 'newsletter', TRUE,  'web_form',  'Inquiry form',                      '2026-11-28 21:10+11', NULL),
+    ('david.morris@example.com', 'contact',    TRUE,  'web_form',  'Inquiry form (/get-involved)',      '2026-11-27 16:45+11', NULL),
+    ('anna.lee@example.org',     'contact',    TRUE,  'email',     'Replied to our introduction email', '2026-10-02 09:00+10', 'grace.fiu@example.org'),
+    ('emily.carter@example.com', 'contact',    TRUE,  'in_person', 'Met at a Provo fireside',           '2026-09-14 19:30-06', 'grace.fiu@example.org'),
+    ('emily.carter@example.com', 'newsletter', TRUE,  'in_person', 'Signed the sign-up sheet',          '2026-09-14 19:30-06', 'grace.fiu@example.org'),
+    ('lina.sasa@example.com',    'contact',    TRUE,  'messenger', NULL,                                '2026-11-15 10:00+11', 'john.kele@example.org'),
+    ('marcus.bell@example.com',  'contact',    TRUE,  'phone',     NULL,                                '2026-08-01 12:00-06', 'mary.tagini@example.org'),
+    ('marcus.bell@example.com',  'contact',    FALSE, 'email',     'Asked not to be contacted again',   '2026-11-20 08:00-07', 'mary.tagini@example.org')
+  ) AS k (email, type, given, method, note, at, recorder)
+  JOIN contacts c ON c.contact_email = k.email
+  LEFT JOIN users u ON u.user_email = k.recorder;
+
+-- The timeline. Dates are relative to the day this file is loaded, so a demo always has follow-ups late, due and coming up.
+INSERT INTO interactions (contact_id, interaction_type, interaction_date, interaction_staff_id, interaction_summary, interaction_follow_up_date)
+SELECT c.contact_id, i.type, current_date - i.days_ago, u.user_id, i.summary, current_date + i.follow_in
+  FROM (VALUES
+    ('sarah.pita@example.org',   'meeting',   9, 'mary.tagini@example.org', 'Planned joint school registration days in Guadalcanal for the new term.', NULL),
+    ('sarah.pita@example.org',   'email',     3, 'mary.tagini@example.org', 'Sent the draft registration schedule. Waiting on World Vision sign-off.', 2),
+    ('anna.lee@example.org',     'call',     20, 'grace.fiu@example.org',   'Intro call. Their 2027 grant round opens in February; water projects in Melanesia fit.', NULL),
+    ('anna.lee@example.org',     'email',     6, 'grace.fiu@example.org',   'Sent the Auki wash station results and budget.', -1),
+    ('david.morris@example.com', 'call',      2, 'mary.tagini@example.org', 'Discussed funding the Gizo shave ice pilot. Wants a one-page budget before the board meets.', 0),
+    ('emily.carter@example.com', 'note',     40, 'grace.fiu@example.org',   'Gives monthly by check. Prefers email over phone.', NULL),
+    ('emily.carter@example.com', 'email',    12, 'grace.fiu@example.org',   'Thanked her for six months of giving; sent the November update.', 5),
+    ('lina.sasa@example.com',    'messenger', 4, 'john.kele@example.org',   'Offered to help with registration days in Honiara on Saturdays.', 3),
+    ('tyler.hansen@example.com', 'email',     1, 'john.kele@example.org',   'Acknowledged the wash station question; will reply after checking summer dates.', 4),
+    ('marcus.bell@example.com',  'note',     12, 'mary.tagini@example.org', 'Asked not to be contacted again. Consent withdrawn; stage set to Closed.', NULL),
+    ('ruth.ngata@example.com',   'note',      5, NULL,                      'Business card from the Auckland Pacific NGO forum. Consent not recorded yet: do not email.', 10)
+  ) AS i (email, type, days_ago, staff, summary, follow_in)
+  JOIN contacts c ON c.contact_email = i.email
+  LEFT JOIN users u ON u.user_email = i.staff;
 
 COMMIT;

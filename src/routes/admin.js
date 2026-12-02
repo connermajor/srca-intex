@@ -8,6 +8,7 @@
 //   GET  /admin/:table/:id/edit     the form filled with a row's current values
 //   POST /admin/:table/:id          UPDATE  saves the changes
 //   POST /admin/:table/:id/delete   DELETE  removes the row
+//   /admin/crm/...                  the lite CRM has its own screens (src/routes/crm.js), mounted before ":table"
 //
 // ":table" is any table described in tables.js. The same code serves every table.
 // Every route here requires a signed-in user, and every POST is protected by the CSRF check in server setup.
@@ -22,10 +23,15 @@ const { getUsdToSbd } = require('../lib/fx');
 const { validateForm, blankValues } = require('../lib/validate');
 const { requireLogin } = require('../middleware');
 const { BCRYPT_ROUNDS } = require('../initDb');
+const { crmRoutes } = require('./crm');
+const { crmSummary, followUpsDue } = require('../lib/crm');
 
 const notFound = () => Object.assign(new Error('That page could not be found.'), { status: 404 });
 const forbidden = () => Object.assign(new Error('Your role does not allow that. Ask an admin if you need it.'), { status: 403 });
 const UNIQUE_VIOLATION = '23505';   // the PostgreSQL error code for "this value must be unique"
+const FK_VIOLATION = '23503';       // "other rows still point at this one"
+/** The friendly message for a duplicate value, per table (users: email; organizations: name). */
+const uniqueErrors = (cfg) => cfg.uniqueMessage || { user_email: 'Someone already uses that email.' };
 
 /** @param {{ getUsdToSbd?: () => Promise<object|null> }} [deps]  the exchange-rate lookup can be swapped for a fake in tests, so tests never touch the internet */
 function adminRoutes(pool, deps = {}) {
@@ -50,6 +56,8 @@ function adminRoutes(pool, deps = {}) {
   const requireAdmin = (req, res, next) => (req.session.user.role === 'admin' ? next() : next(forbidden()));
   // Only a role that may WRITE this table may continue (used by every route that changes data).
   const requireWrite = (req, res, next) => (req.canWrite ? next() : next(forbidden()));
+  // Only a role that may DELETE from this table (defaults to the writers; narrower for tables with people's data).
+  const requireDelete = (req, res, next) => (req.canDelete ? next() : next(forbidden()));
 
   // Turn ":table" into its description (or a 404 for a table that does not exist).
   router.param('table', (req, res, next, key) => {
@@ -58,7 +66,9 @@ function adminRoutes(pool, deps = {}) {
     const access = accessFor(req.cfg);
     if (!access.read.includes(req.session.user.role)) return next(forbidden());
     req.canWrite = access.write.includes(req.session.user.role);
+    req.canDelete = access.delete.includes(req.session.user.role);
     res.locals.canWrite = req.canWrite;
+    res.locals.canDelete = req.canDelete;
     return next();
   });
   // ":id" must be a plain whole number.
@@ -89,8 +99,9 @@ function adminRoutes(pool, deps = {}) {
       tables.push({ ...cfg, canWrite: access.write.includes(req.session.user.role) });
     }
     // The two extras never stop the page: the exchange rate has its own timeout and cache, and a failure just hides that tile.
-    const [metrics, fx] = await Promise.all([getDashboardMetrics(pool, req.session.user), lookupRate().catch(() => null)]);
-    res.render('admin/dashboard', { title: 'Admin', tables, counts, metrics, fx });
+    const [metrics, fx, crm, followUps] = await Promise.all([getDashboardMetrics(pool, req.session.user), lookupRate().catch(() => null),
+      crmSummary(pool), followUpsDue(pool)]);
+    res.render('admin/dashboard', { title: 'Admin', tables, counts, metrics, fx, crm, followUps });
   });
 
   // ---- the audit log (admins only, read only) ---------------------------------------------------------------
@@ -98,6 +109,9 @@ function adminRoutes(pool, deps = {}) {
     const { rows } = await pool.query('SELECT audit_id, created_at, actor_email, action, detail, ip FROM audit_log ORDER BY audit_id DESC LIMIT 300');
     res.render('admin/audit', { title: 'Audit Log', rows });
   });
+
+  // ---- the lite CRM (its own screens; registered before ":table" so "crm" is never looked up as a table) ----------------
+  router.use('/crm', crmRoutes(pool));
 
   // ---- READ: the list -------------------------------------------------------------------------------
   router.get('/:table', async (req, res) => {
@@ -132,7 +146,7 @@ function adminRoutes(pool, deps = {}) {
         `INSERT INTO ${cfg.table} (${cols.join(', ')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(', ')})`,
         cols.map((c) => toSave[c]));
     } catch (err) {
-      if (err.code === UNIQUE_VIOLATION) return renderForm(res, cfg, 'new', req.body, { user_email: 'Someone already uses that email.' }, null, 422);
+      if (err.code === UNIQUE_VIOLATION) return renderForm(res, cfg, 'new', req.body, uniqueErrors(cfg), null, 422);
       throw err;
     }
     await audit(pool, req, `${cfg.key}_created`, `${values[cfg.labelField]}${cfg.key === 'users' ? ` (role ${values.user_role})` : ''}`);
@@ -169,7 +183,7 @@ function adminRoutes(pool, deps = {}) {
     try {
       await pool.query(`UPDATE ${cfg.table} SET ${sets.join(', ')} WHERE ${cfg.pk} = $${cols.length + 1}`, [...cols.map((c) => toSave[c]), req.rowId]);
     } catch (err) {
-      if (err.code === UNIQUE_VIOLATION) return renderForm(res, cfg, 'edit', req.body, { user_email: 'Someone already uses that email.' }, req.rowId, 422);
+      if (err.code === UNIQUE_VIOLATION) return renderForm(res, cfg, 'edit', req.body, uniqueErrors(cfg), req.rowId, 422);
       throw err;
     }
     // If you edited your own account, keep the name/email shown in the page header up to date.
@@ -193,7 +207,7 @@ function adminRoutes(pool, deps = {}) {
   });
 
   // ---- DELETE ---------------------------------------------------------------------------------------
-  router.post('/:table/:id/delete', requireWrite, async (req, res) => {
+  router.post('/:table/:id/delete', requireDelete, async (req, res) => {
     const cfg = req.cfg;
     const existing = await findRow(cfg, req.rowId);
     if (!existing) throw notFound();
@@ -217,7 +231,14 @@ function adminRoutes(pool, deps = {}) {
         }
       }
     }
-    await pool.query(`DELETE FROM ${cfg.table} WHERE ${cfg.pk} = $1`, [req.rowId]);
+    try {
+      await pool.query(`DELETE FROM ${cfg.table} WHERE ${cfg.pk} = $1`, [req.rowId]);
+    } catch (err) {
+      // e.g. an organization that still has donations: say so instead of showing an error page.
+      if (err.code !== FK_VIOLATION) throw err;
+      req.flash('error', `The ${cfg.singular} "${existing[cfg.labelField]}" still has records linked to it (for example donations), so it was not deleted.`);
+      return res.redirect(`/admin/${cfg.key}`);
+    }
     await audit(pool, req, `${cfg.key}_deleted`, `${existing[cfg.labelField]} (id ${req.rowId})`);
     req.flash('success', `Deleted the ${cfg.singular} "${existing[cfg.labelField]}".`);
     return res.redirect(`/admin/${cfg.key}`);

@@ -1,11 +1,10 @@
 <%# views/admin/dashboard.ejs: the admin home. One card per table, each with its "Maintain" button. %>
-<%- include('../partials/header', { noindex: true }) %>
+<%- include('../partials/admin-header') %>
 
 <section class="page-head">
   <div class="container">
-    <p class="eyebrow">Admin</p>
-    <h1>Maintain Your Site</h1>
-    <p class="lead">Add, edit and delete the content visitors see. Changes appear on the public pages right away.</p>
+    <h1>Dashboard</h1>
+    <p class="lead">What needs attention today, and the records you look after.</p>
   </div>
 </section>
 
@@ -47,6 +46,54 @@
   </div>
 </section>
 
+<%# The lite CRM: what needs a person's attention today. Everyone signed in sees it (viewers can read the CRM). %>
+<section class="section tight" aria-labelledby="crm-h">
+  <div class="container">
+    <div class="row-head">
+      <h2 id="crm-h">CRM</h2>
+      <a class="btn btn-primary" href="/admin/crm">Open CRM</a>
+    </div>
+    <div class="stat-grid">
+      <div class="stat">
+        <p class="stat-value"><%= crm.due %></p>
+        <p class="stat-label">Follow-Ups Due Now</p>
+        <p class="stat-detail"><a href="/admin/crm?due=1">See who needs a follow-up</a></p>
+      </div>
+      <div class="stat">
+        <p class="stat-value"><%= crm.new_inquiries %></p>
+        <p class="stat-label">Inquiries Waiting for a Reply</p>
+        <p class="stat-detail"><%= crm.overdue %> past the five-business-day goal. <a href="/admin/crm?overdue=1">See overdue inquiries</a></p>
+      </div>
+      <div class="stat">
+        <p class="stat-value"><%= crm.contacts %></p>
+        <p class="stat-label">Contacts in the CRM</p>
+        <p class="stat-detail">Donors, partners and volunteers.</p>
+      </div>
+    </div>
+
+    <h3 class="crm-form-title follow-h" id="follow-h">Follow-Ups Due This Week</h3>
+    <% if (!followUps.length) { %>
+      <p class="muted">Nothing due in the next seven days.</p>
+    <% } else { %>
+      <ul class="follow-list" aria-labelledby="follow-h">
+        <% followUps.forEach((f) => { %>
+          <li>
+            <span class="<%= f.late ? 'due-now' : '' %>"><%= fmtDate(f.interaction_follow_up_date) %><%= f.late ? ' (late)' : '' %></span>
+            <span class="follow-what"><a href="/admin/crm/<%= f.contact_id %>#timeline"><%= f.name %></a>: <%= clip(f.interaction_summary, 90) %>
+              <span class="crm-sub">Owner: <%= f.owner_name || 'nobody yet' %></span></span>
+            <% if (user.role !== 'viewer') { %>
+              <form class="inline-form" method="post" action="/admin/crm/<%= f.contact_id %>/interactions/<%= f.interaction_id %>/done">
+                <input type="hidden" name="_csrf" value="<%= csrfToken() %>"><input type="hidden" name="back" value="dashboard">
+                <button class="btn btn-secondary btn-sm" type="submit"><%- icon('check', 14) %> Mark Done<span class="sr-only"> for <%= f.name %></span></button>
+              </form>
+            <% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+</section>
+
 <section class="section tight">
   <div class="container">
     <div class="card-grid">
@@ -72,4 +119,4 @@
   </div>
 </section>
 
-<%- include('../partials/footer') %>
+<%- include('../partials/admin-footer') %>

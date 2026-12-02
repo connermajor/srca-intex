@@ -1,5 +1,5 @@
 <%# ===================================================================================================
-   views/partials/header.ejs: the top of every page: <head>, the site header, the admin bar (only when
+   views/partials/header.ejs: the top of every page: <head>, the site header (with a Staff Admin button when
    signed in), flash messages, and the opening <main>. Pages include this, then their own content,
    then partials/footer.ejs.
    Variables: title (required), description (optional), noindex (optional: keep out of search engines)
@@ -43,6 +43,8 @@
         <a href="/where-we-work" <%- path.startsWith('/where-we-work') ? 'aria-current="page"' : '' %>>Where We Work</a>
         <a href="/accountability" <%- path.startsWith('/accountability') ? 'aria-current="page"' : '' %>>Accountability</a>
         <% if (user) { %>
+          <%# Signed in: the staff area is its own layout (partials/admin-header.ejs); the public site only links to it. %>
+          <a class="btn btn-primary btn-sm nav-staff" href="/admin">Staff Admin</a>
           <form class="nav-logout" method="post" action="/logout">
             <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
             <button class="btn btn-secondary btn-sm" type="submit"><%- icon('logout', 16) %> Log Out</button>
@@ -51,19 +53,6 @@
       </nav>
     </div>
   </header>
-
-  <%# The admin bar. These buttons exist in the page ONLY when someone is signed in. After log out they are gone. %>
-  <% if (user) { %>
-    <div class="admin-bar" role="region" aria-label="Admin tools">
-      <div class="container admin-bar-row">
-        <span class="admin-bar-who">Signed in as <strong><%= user.name %></strong></span>
-        <div class="admin-bar-buttons">
-          <a class="btn btn-light btn-sm" href="/admin">Admin Home</a>
-          <% if (user.role === 'admin') { %><a class="btn btn-light btn-sm" href="/admin/users">Maintain Users</a><a class="btn btn-light btn-sm" href="/admin/audit">Audit Log</a><% } %>
-        </div>
-      </div>
-    </div>
-  <% } %>
 
   <% if (flash) { %>
     <div class="container">

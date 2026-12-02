@@ -28,6 +28,19 @@ The diagram is generated from the real database, so it always matches the SQL. A
 | Field_Entry_Metric, Field_Entry_Photo | `field_entry_metrics`, `field_entry_photos` | Photos are S3 keys, not URLs |
 | Receipt, Story, Donation, Subscriber | `receipts`, `stories`, `donations`, `subscribers` | |
 
+## The Lite CRM (Migration 003, Waiting for the Schema Owner's Review)
+
+`db/migrations/003_crm.sql` only adds to the 002 tables; nothing is renamed or dropped. It reuses `contacts`, `partner_orgs`, `inquiries`, `donations` and `subscribers` instead of duplicating them.
+
+| Added | Why | 3NF note |
+|---|---|---|
+| `contacts.contact_type`, `contact_stage`, `contact_owner_id`, `contact_updated_at` | The CRM card's relationship type, stage (New to Closed) and owner | Each depends only on the contact. The owner is a foreign key to `users` (SET NULL if the user is deleted) |
+| `contact_tags` | Free labels such as `gizo-pilot` | One row per tag, so no multi-value cell (1NF) and "filter by tag" is an index lookup |
+| `interactions` | The timeline: call, email, meeting, Messenger, note, with an optional follow-up date | Depends on the contact and the staff member, both foreign keys |
+| `contact_consents` | What the person agreed to, when, and how it was recorded | Append-only history; the current answer is the newest row per type. A backfill gives every existing inquiry sender a "web form" consent record |
+
+Deleting a contact cascades to tags, interactions and consents. Inquiries reference contacts with no cascade (from 002), so the app deletes them first in the same transaction.
+
 ## Where the SQL Differs From the Sheet, and Why
 
 - **Codes instead of labels.** Types and statuses are stored as lowercase codes checked by the database (`in_progress`, `people_served`). The lists are the same ones the form and the field app already use (`src/lib/inquiry.js`, `docs/field-api.md`), so the code, filters and exports agree.
