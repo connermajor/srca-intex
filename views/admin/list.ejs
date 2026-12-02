@@ -2,7 +2,7 @@
    views/admin/list.ejs: READ. Shows every row of one table, with Edit and Delete on each row and an
    Add button at the top and the bottom. Delete asks for confirmation (see public/js/site.js).
    =================================================================================================== %>
-<%- include('../partials/header', { noindex: true }) %>
+<%- include('../partials/admin-header') %>
 
 <section class="page-head">
   <div class="container">
@@ -33,7 +33,7 @@
           <thead>
             <tr>
               <% cfg.listColumns.forEach((c) => { %><th scope="col"><%= c.label %></th><% }) %>
-              <% if (canWrite) { %><th scope="col" class="actions-col">Actions</th><% } %>
+              <% if (canWrite || canDelete) { %><th scope="col" class="actions-col">Actions</th><% } %>
             </tr>
           </thead>
           <tbody>
@@ -43,17 +43,20 @@
                   <td>
                     <% if (c.type === 'date') { %><%= fmtDate(row[c.name]) %>
                     <% } else if (c.type === 'bool') { %><%= row[c.name] ? 'Yes' : 'No' %>
+                    <% } else if (c.labels) { %><%= c.labels[row[c.name]] || row[c.name] %>
                     <% } else if (c.clip) { %><%= clip(row[c.name], c.clip) %>
                     <% } else { %><%= row[c.name] %><% } %>
                   </td>
                 <% }) %>
-                <% if (canWrite) { %><td class="actions-col">
-                  <a class="btn btn-secondary btn-sm" href="/admin/<%= cfg.key %>/<%= row[cfg.pk] %>/edit"><%- icon('pencil', 14) %> Edit<span class="sr-only"> <%= row[cfg.labelField] %></span></a>
+                <% if (canWrite || canDelete) { %><td class="actions-col">
+                  <% if (canWrite) { %><a class="btn btn-secondary btn-sm" href="/admin/<%= cfg.key %>/<%= row[cfg.pk] %>/edit"><%- icon('pencil', 14) %> Edit<span class="sr-only"> <%= row[cfg.labelField] %></span></a><% } %>
+                  <% if (canDelete) { %>
                   <%# Delete is a form POST (never a link), so a crawler or a stray click cannot remove data. %>
                   <form class="inline-form" method="post" action="/admin/<%= cfg.key %>/<%= row[cfg.pk] %>/delete" data-confirm="Delete the <%= cfg.singular %> &quot;<%= row[cfg.labelField] %>&quot;? This cannot be undone.">
                     <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
                     <button class="btn btn-danger btn-sm" type="submit"><%- icon('trash', 14) %> Delete<span class="sr-only"> <%= row[cfg.labelField] %></span></button>
                   </form>
+                  <% } %>
                 </td><% } %>
               </tr>
             <% }) %>
@@ -66,4 +69,4 @@
   </div>
 </section>
 
-<%- include('../partials/footer') %>
+<%- include('../partials/admin-footer') %>

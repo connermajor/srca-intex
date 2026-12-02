@@ -173,12 +173,55 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
 .nav-logout { margin: 0 0 0 8px; }
 .nav-toggle { display: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-pill); padding: 8px 12px; cursor: pointer; color: var(--ink); }
 
-/* ---------- Admin bar (only exists when signed in) ---------- */
-.admin-bar { background: var(--night); color: var(--on-dark); }
-.admin-bar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
-.admin-bar-who { font-size: 0.9rem; color: var(--on-dark-2); }
-.admin-bar-who strong { color: var(--on-dark); }
-.admin-bar-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.nav-staff { margin-left: 8px; }   /* the one link from the public site into the staff area (signed in only) */
+
+/* ---------- Staff area shell (views/partials/admin-header.ejs) ----------
+   Signed-in pages are their own small app: a night-blue sidebar with the staff sections, and a light "Coastal Mist"
+   workspace where white cards and tables sit. Same tokens as the public site, so it still reads as SRCA. On narrow screens
+   the sidebar becomes a sticky top bar and the sections fold into a Menu (open without JavaScript). */
+.admin-body { background: var(--sand); }
+.admin-shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
+.admin-side { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; padding: 24px 16px 20px;
+  background: var(--night); color: var(--on-dark); }
+.admin-side :focus-visible { outline-color: var(--sun); }
+.admin-side-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.admin-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 4px 8px; text-decoration: none; color: var(--on-dark); }
+.admin-brand img { display: block; height: 42px; width: auto; }
+.admin-brand-tag { font-size: var(--text-eyebrow); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--night);
+  background: var(--sun); padding: 2px 10px; border-radius: var(--radius-pill); }
+.admin-nav-wrap { display: flex; flex-direction: column; flex: 1; margin-top: 30px; }
+.admin-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.admin-nav a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; border-radius: var(--radius-sm);
+  color: var(--color-on-dark-muted); text-decoration: none; font-weight: 500; }
+.admin-nav a:hover { background: var(--color-night-2); color: var(--on-dark); }
+.admin-nav a[aria-current="page"] { background: var(--on-dark); color: var(--night); font-weight: 700; box-shadow: inset 4px 0 0 var(--sun); }
+.admin-side-bottom { margin-top: auto; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.16); display: grid; gap: 12px; }
+.admin-public-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; color: var(--on-dark); font-size: 0.9rem; }
+.admin-public-link:hover { color: var(--sun); }
+.admin-who { margin: 0; padding: 0 12px; font-size: 0.85rem; color: var(--color-on-dark-muted); }
+.admin-who strong { display: block; color: var(--on-dark); font-size: 0.95rem; margin-top: 2px; }
+.admin-role { display: inline-block; margin-top: 6px; padding: 1px 8px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: var(--radius-pill); font-size: 0.75rem; }
+.admin-nav-toggle { background: transparent; color: var(--on-dark); border-color: rgba(255, 255, 255, 0.35); }
+.admin-work { min-width: 0; display: flex; flex-direction: column; }
+.admin-work main { flex: 1; }
+.admin-work .flash { margin-top: 24px; }
+.admin-body .container { max-width: 1180px; }
+.admin-body .page-head { padding: 40px 0 8px; }
+.admin-body .page-head h1 { font-size: clamp(2rem, 3.2vw, 2.75rem); }
+.admin-body .section { padding: 56px 0; }
+.admin-body .section.tight { padding: 20px 0 48px; }
+.admin-foot { border-top: 1px solid var(--line); padding: 18px 0 26px; font-size: 0.85rem; color: var(--ink-3); }
+@media (max-width: 980px) {
+  .admin-shell { grid-template-columns: 1fr; }
+  .admin-side { z-index: 50; height: auto; overflow: visible; padding: 10px 18px; }
+  .admin-brand { flex-direction: row; align-items: center; padding: 0; }
+  .admin-brand img { height: 36px; }
+  .admin-nav-wrap { margin-top: 12px; }
+  .js .admin-nav-toggle { display: inline-flex; }
+  .js .admin-nav-wrap { display: none; }
+  .js .admin-nav-wrap.is-open { display: flex; max-height: calc(100vh - 64px); overflow-y: auto; padding-bottom: 12px; }
+  .admin-body .page-head { padding-top: 24px; }
+}
 
 /* ---------- Messages ---------- */
 .flash { margin: 20px 0; padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--line); border-left-width: 4px; font-size: 0.95rem; }
@@ -322,6 +365,80 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
 .actions-col .btn + .inline-form, .actions-col .btn + .btn { margin-left: 6px; }
 .inline-form { display: inline; margin: 0; }
 .list-footer { margin-top: 24px; }
+
+/* ---------- Lite CRM (Supporters) ----------
+   Small status chips and a timeline, built only from the palette tokens above. Chip text is always dark-on-light or
+   light-on-dark at AA contrast; gold is used only as a fill behind dark text. */
+.row-head-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 0.8rem; font-weight: 700; line-height: 1.5;
+  background: var(--color-surface); color: var(--ink-2); border: 1px solid var(--line); white-space: nowrap; }
+.badge-ocean, .stage-contacted { background: var(--ocean-soft); color: var(--ocean-deep); border-color: var(--ocean-line); }
+.stage-new { background: var(--sun-soft); color: var(--warn-ink); border-color: var(--warn-line); }
+.stage-in_conversation { background: var(--ocean); color: var(--on-dark); border-color: var(--ocean); }
+.stage-partner_donor { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-line); }
+.stage-closed { background: var(--color-surface); color: var(--ink-3); }
+.badge-err { background: var(--err-bg); color: var(--err-ink); border-color: var(--err-line); }
+.tag { display: inline-block; padding: 1px 8px; margin: 2px 4px 0 0; border-radius: var(--radius-pill); font-size: 0.78rem; background: var(--sun-soft);
+  color: var(--ink); border: 1px solid var(--warn-line); text-decoration: none; }
+a.tag:hover { background: var(--color-accent); color: var(--ink); }
+.crm-name { font-weight: 700; }
+.crm-sub { display: block; color: var(--ink-3); font-size: 0.86rem; margin-top: 2px; }
+.crm-tags { display: block; }
+.crm-table td { vertical-align: top; }
+.crm-table .badge-err { margin-top: 4px; }
+.due-now { color: var(--err-ink); font-weight: 700; }
+.ok-text { color: var(--ok-ink); }
+.err-text { color: var(--err-ink); }
+.crm-filters .field { min-width: 150px; }
+.check-group { border: 0; padding: 0; min-width: 0; }
+.check-group legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px; padding: 0; }
+.check-group label { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; min-height: 44px; font-weight: 500; cursor: pointer; }
+.check-group input, .radio-list input { width: 18px; height: 18px; accent-color: var(--ocean); }
+.filter-buttons { display: flex; gap: 10px; }
+.crm-headline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; color: var(--ink-2); }
+.crm-layout { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.crm-side { display: grid; gap: var(--space-5); }
+.crm-dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 14px 0 0; font-size: 0.93rem; }
+.crm-dl dt { font-weight: 600; color: var(--ink-2); }
+.crm-dl dd { margin: 0; overflow-wrap: anywhere; }
+.crm-gifts { margin-top: 16px; font-size: 0.93rem; }
+.crm-warn { margin: 14px 0 0; }
+.crm-history { margin-top: 14px; font-size: 0.9rem; }
+.crm-history summary { cursor: pointer; font-weight: 600; color: var(--ocean); min-height: 44px; display: flex; align-items: center; }
+.crm-history ul { padding-left: 18px; margin: 6px 0 0; }
+.crm-form { margin-top: 18px; }
+.crm-main .crm-form { margin: 14px 0 22px; }
+.crm-form-title { font-family: var(--font-head); font-weight: 400; font-size: 1.2rem; margin-bottom: 12px; }
+.form-section { border: 0; padding: 0; margin: 0 0 10px; min-width: 0; }
+.form-section > legend { font-family: var(--font-head); font-size: 1.25rem; padding: 0; margin-bottom: 12px; }
+.form-section.has-error .radio-list { border-left: 3px solid var(--err-ink); padding-left: 10px; }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.field-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+fieldset.field { border: 0; padding: 0; min-width: 0; }
+fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px; padding: 0; }
+.radio-list { display: grid; gap: 4px; margin-bottom: 12px; }
+.radio-list label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.timeline-item { position: relative; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--ocean-line); border-radius: var(--radius-sm); padding: 14px 16px; }
+.timeline-item.is-inquiry { border-left-color: var(--color-accent); }
+.timeline-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--ink-2); }
+.timeline-body { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.timeline-follow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; font-size: 0.9rem; }
+.timeline-delete { display: block; margin-top: 10px; }
+.inquiry-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 10px; }
+.inquiry-form .field { margin: 0; min-width: 160px; }
+.follow-h { margin-top: 28px; }
+.follow-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+.follow-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; }
+.follow-list .follow-what { flex: 1 1 260px; }
+@media (max-width: 860px) {
+  .crm-layout { grid-template-columns: 1fr; }   /* stacks in reading order: details, consent, then the timeline */
+}
+@media (max-width: 640px) {
+  .field-row, .field-row.three { grid-template-columns: 1fr; }
+  .filter-buttons { width: 100%; }
+  .crm-filters .field { flex: 1 1 100%; }
+}
 
 /* Two-step verification screens. */
 .qr { margin: .75rem 0; max-width: 220px; }
@@ -499,7 +616,6 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
   .hero-actions .btn { width: 100%; }
   .band { padding: var(--space-8) 0; }
   .footer-grid { grid-template-columns: 1fr; }
-  .admin-bar-buttons .btn { flex: 1 1 100%; }
   .actions-col { white-space: normal; }
 }
 

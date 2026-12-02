@@ -61,7 +61,7 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
 
   router.get('/login', (req, res) => {
     const next = safeNext(req.query.next);
-    if (req.session && req.session.user) return res.redirect(next || '/');
+    if (req.session && req.session.user) return res.redirect(next || '/admin');   // already signed in: straight to the staff area
     if (next) req.session.nextAfterLogin = next;        // remembered through the two-step flow; only people who arrive WITH ?next= get a cookie from this page
     res.render('login', { title: 'Admin sign in', noindex: true });
   });
@@ -97,7 +97,7 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
       id: user.user_id, email: user.user_email, name: `${user.user_first_name} ${user.user_last_name}`, first: user.user_first_name,
       role: user.user_role, at: Date.now(), stage: user.mfa_enabled ? 'verify' : 'enroll', next,
     };
-    if (!user.mfa_enabled && !mfaRequired) { await finishLogin(req, pending); return res.redirect(pending.next || '/'); }   // development only
+    if (!user.mfa_enabled && !mfaRequired) { await finishLogin(req, pending); return res.redirect(pending.next || '/admin'); }   // development only
     req.session.pending = pending;
     await save(req);
     return res.redirect(user.mfa_enabled ? '/login/mfa' : '/account/mfa/setup');

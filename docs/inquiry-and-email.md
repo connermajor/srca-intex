@@ -20,6 +20,8 @@ In this order. Each step has a reason; please do not skip or reorder.
 3. **Rate limit by address in memory only** (reuse `createLoginLimiter` from `src/middleware.js`, for example 5 per hour per address). **Never write the address to the database or the log**; the privacy policy promises we do not store it with the inquiry.
 4. **Match repeat submitters by email**: look up a contact by `values.email`. If one exists, attach this inquiry to it; otherwise create the contact. (Needs the schema.)
 5. **Save the inquiry** (status `New`, `received_at = now()`), using parameters for every value.
+
+   **Steps 4 and 5 are built:** call `saveInquiry(pool, values)` from `src/lib/crm.js` with the `values` from `validateInquiry`. In one transaction it matches or creates the contact by email (never a duplicate, even for two submissions at once; it only fills in blanks on an existing contact), saves the inquiry with its pillars and support types, records the consent (and newsletter consent and subscriber row if ticked), and refuses to save anything without consent. Tested in `tests/crm.test.js`.
 6. **Send two emails, and never let a mail failure lose the inquiry.** The inquiry is already saved, so catch errors, write an audit entry, and still show the visitor "Thank you":
    - the visitor: `autoReply(...)` to `values.email`
    - the assigned staff member (or the default owner): `staffNotification(...)`
@@ -56,4 +58,4 @@ On AWS the server's own IAM role needs permission to send (`ses:SendEmail` on th
 
 ## Still To Build (Needs the Schema)
 
-The form page and route, saving to the database, matching repeat submitters, the CRM list and statuses, the notification to the assigned owner, and the overdue filter and export screens.
+The public form page and its route (which calls `saveInquiry`), and the email to the assigned owner. Saving, matching repeat submitters, the CRM list, statuses, the overdue filter and the export are built (Admin, Supporters).

@@ -1,0 +1,27 @@
+<%#  views/admin/crm/field.ejs: one labelled form field for the CRM forms.
+     Every field gets a <label for>, and its hint and error are tied to the input with aria-describedby, with aria-invalid
+     on error (WCAG 1.3.1, 3.3.1). Locals: id, name, label, type (text|email|tel|date|select|textarea), value, error,
+     required, options ([code, label] pairs, for select), empty (the "none" option text), hint, max, rows, autocomplete. %>
+<%
+  const hintId = typeof hint !== 'undefined' && hint ? `${id}-hint` : '';
+  const errId = typeof error !== 'undefined' && error ? `${id}-error` : '';
+  const described = [hintId, errId].filter(Boolean).join(' ');
+  const req = typeof required !== 'undefined' && required;
+  const v = value === null || value === undefined ? '' : String(value);
+%>
+<div class="field <%= errId ? 'has-error' : '' %>">
+  <label for="<%= id %>"><%= label %><% if (req) { %> <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span><% } %></label>
+  <% if (type === 'select') { %>
+    <select id="<%= id %>" name="<%= name %>" <%= req ? 'required' : '' %> <%- errId ? 'aria-invalid="true"' : '' %> <%- described ? `aria-describedby="${described}"` : '' %>>
+      <% if (typeof empty !== 'undefined' && empty !== null) { %><option value=""><%= empty %></option><% } %>
+      <% options.forEach(([code, text]) => { %><option value="<%= code %>" <%= String(code) === v ? 'selected' : '' %>><%= text %></option><% }) %>
+    </select>
+  <% } else if (type === 'textarea') { %>
+    <textarea id="<%= id %>" name="<%= name %>" rows="<%= typeof rows !== 'undefined' ? rows : 4 %>" <%- typeof max !== 'undefined' ? `maxlength="${max}"` : '' %> <%= req ? 'required' : '' %> <%- errId ? 'aria-invalid="true"' : '' %> <%- described ? `aria-describedby="${described}"` : '' %>><%= v %></textarea>
+  <% } else { %>
+    <input id="<%= id %>" name="<%= name %>" type="<%= type %>" value="<%= v %>" <%- typeof max !== 'undefined' ? `maxlength="${max}"` : '' %> <%= req ? 'required' : '' %>
+           <%- typeof autocomplete !== 'undefined' ? `autocomplete="${autocomplete}"` : '' %> <%- errId ? 'aria-invalid="true"' : '' %> <%- described ? `aria-describedby="${described}"` : '' %>>
+  <% } %>
+  <% if (hintId) { %><p class="hint" id="<%= hintId %>"><%= hint %></p><% } %>
+  <% if (errId) { %><p class="error-text" id="<%= errId %>"><%= error %></p><% } %>
+</div>
