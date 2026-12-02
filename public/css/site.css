@@ -419,6 +419,9 @@ a.tag:hover { background: var(--color-accent); color: var(--ink); }
 .crm-dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 14px 0 0; font-size: 0.93rem; }
 .crm-dl dt { font-weight: 600; color: var(--ink-2); }
 .crm-dl dd { margin: 0; overflow-wrap: anywhere; }
+.review-stack > .card + .card { margin-top: 20px; }
+.photo-review { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 0; }
+.photo-review img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
 .crm-gifts { margin-top: 16px; font-size: 0.93rem; }
 .crm-warn { margin: 14px 0 0; }
 .crm-history { margin-top: 14px; font-size: 0.9rem; }

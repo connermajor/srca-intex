@@ -115,7 +115,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
 
   app.use('/', publicRoutes(pool, { photoStore: photoStore || createPhotoStore(env) }));
   app.use('/', authRoutes(pool, limiter, env));
-  app.use('/admin', adminRoutes(pool, { getUsdToSbd }));
+  app.use('/admin', adminRoutes(pool, { getUsdToSbd, photoStore }));
 
   // Anything that did not match above is a 404.
   app.use((req, res, next) => next(Object.assign(new Error('That page could not be found.'), { status: 404 })));

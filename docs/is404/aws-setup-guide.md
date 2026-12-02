@@ -20,6 +20,7 @@ Everything below can be done by clicking in the console (the numbered sections a
 
 | # | Run this (from the repository folder) | What it makes | Cost | Takes |
 |---|---|---|---|---|
+| 0a | `.\infra\aws-05-budget.ps1` | **A spending alarm, run before anything that costs money.** One AWS budget (default $100 a month, counted BEFORE free credits) that emails you at $25, $50, $75 and $90 of actual spend. Free. It is a warning, not a brake: AWS updates figures about once a day | none | 1 min |
 | 0 | `.\infra\deploy-network.ps1` | The network (VPC, subnets, security groups) from the CloudFormation template. **Screenshot the stack's Events tab for the extra credit** | none | 2 min |
 | 1 | `.\infra\aws-10-iam.ps1` | The permission roles for the web servers and Beanstalk | none | 1 min |
 | 2 | `.\infra\aws-20-bucket-and-secrets.ps1` | The private photo bucket, and the secrets. **You type the first admin's email and a password (hidden)**; every other secret is generated and never shown | about $1/month | 1 min |

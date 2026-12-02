@@ -22,11 +22,11 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 
 | Item | Why it matters | Needs | Owner |
 |---|---|---|---|
-| Field sync routes: the server side of `docs/field-api.md` (`/api/field/*`) | The acceptance test: 10 entries with photos in airplane mode, none lost, none duplicated | Heber's tables, S3 photo upload | Conner (Wed 12/2) |
+| Field sync routes: the server side of `docs/field-api.md` (`/api/field/*`) | The acceptance test: 10 entries with photos in airplane mode, none lost, none duplicated | Heber's tables, S3 photo upload | **Done**: Conner (#29) |
 | Inquiry form + Contact page, saved to the database | Core of the CRM; uses `src/lib/inquiry.js` | Heber's tables | Conner (Wed 12/2) |
-| CRM list in admin: statuses, notes, 5-business-day overdue flag, CSV export | IS 402 and IS 403 demo | Inquiry form | Conner (Wed 12/2) |
-| Review queue: staff approve field entries before they count | Public results must come only from approved entries | Field sync routes | Conner (Wed 12/2) |
-| Public results calculated from approved entries, with an "as of" date | Graded requirement; never typed in | Review queue | Conner (Wed 12/2) |
+| CRM list in admin: statuses, notes, 5-business-day overdue flag, CSV export | IS 402 and IS 403 demo | Inquiry form | **Done**: Heber (#30) |
+| Review queue: staff approve field entries before they count | Public results must come only from approved entries | Field sync routes | Conner (built, in review) |
+| Public results calculated from approved entries, with an "as of" date | Graded requirement; never typed in | Review queue | Heber built the map (#27); Conner fills the gaps |
 | Content from SRCA: names, partners, reports, consent wording | Real content in place of placeholders (`docs/content-needed.md`) | SRCA or the TA | |
 | Replace the Unsplash stock photos | Third-party hotlinks, two show people | Real photos with consent | |
 | New logo | Current one is a placeholder | Sharon (said she will add it) | |
@@ -40,7 +40,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 
 ## Conner
 
-**Working on now:** the five core build items, each as its own small PR, in this order: (1) field sync routes: built, in review; (2) inquiry form + Contact; (3) CRM list; (4) review queue; (5) public results.
+**Working on now:** the field app's Trello cards. Field review queue (approve/reject): built, in review (`feat/field-review-queue`). Next: cost estimate and region choice document, then the public inquiry form (calls Heber's `saveInquiry()`).
 
 **Done and merged**
 - [x] Repo, protected `main`, CI, local setup guide (#1, #7)
@@ -58,6 +58,8 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 - [x] **AWS environment live:** network, database with 21 tables, two web servers in two zones behind a load balancer, secrets from Secrets Manager
 
 **Still to do**
+- [x] Field sync routes: entries and photos saved exactly once, checked on the server, photos to S3 (#29)
+- [x] AWS spending alarm (#31)
 - [ ] Commit the AWS evidence screenshots (`docs/is404/evidence/`)
 - [ ] DNS, HTTPS and email (blocked on the TA's answer about the domain)
 - [ ] Fill in the red `[FILL]` blanks in the IS 404 handoff from the real environment

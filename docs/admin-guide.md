@@ -110,12 +110,31 @@ If **every** admin is locked out, a technical person must reset an account direc
 - **Delete someone (admins only):** open them and press **Delete**. This erases their inquiries, timeline and consent records, so use it only for a "please delete my information" request.
 - **Organizations** (in the staff menu) holds the funders, NGOs, universities and businesses that contacts belong to.
 
+## 11. Reviewing Field Entries
+
+Staff in the field record their work in the field app, even with no signal. When their phone reaches the internet, the entries arrive here, **waiting for a person to look at them.** Only entries you **approve** count toward the numbers on the public site and the map. This is on purpose: nothing a phone sends reaches the public until a person has checked it.
+
+**To review:**
+
+1. In the staff menu, choose **Field Review**. The number in brackets, for example **Field Review (3)**, is how many are waiting.
+2. The queue lists the waiting entries, **oldest first**. Choose an entry to open it.
+3. Check what was recorded: the date, the project, the numbers, the note, and **who gave consent**. Editors and admins also see the photos. They show people, so viewers do not.
+4. Press **Approve**, or write a short reason and press **Reject**. After you decide, the next waiting entry opens, so you can keep going.
+
+**Reject anything that is wrong or unclear, or that has photos without proper consent.** An entry with photos but no recorded consent shows a red warning. A child's photo needs a guardian's consent too. The reason you type is saved in the audit log.
+
+**Made a mistake?** Open the entry and press **Send Back To Pending**. An approved entry that you send back **disappears from the public numbers and the map immediately.**
+
+**Two people at once.** If two people open the same entry and both press a button, only the first one counts. The second sees "already decided" and nothing is overwritten.
+
+**Who can do what:** viewers can read the queue; editors and admins can decide and see photos. Every decision is written to the **Audit Log** with who made it.
+
 ## Coming Soon (Written When the Screens Exist)
 
 Before the project is handed over, a staff member with no developer's help must do these three things. Their steps will be added here, each with exact buttons:
 
 1. **Publish an update** to a public page (draft, review, publish)
-2. **Approve a field entry** so it appears in the public results
+2. ~~Approve a field entry so it appears in the public results~~ **Done: see section 11 above**
 3. **Export the CRM** to a spreadsheet (admins only): see section 10 above
 
 ## Words You May See

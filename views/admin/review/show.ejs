@@ -1,0 +1,90 @@
+<%# ===================================================================================================
+   views/admin/review/show.ejs: one field entry, with everything a reviewer needs to approve or reject it.
+   Every value is printed in the escaped form, because the staff note can contain anything a person typed.
+   =================================================================================================== %>
+<%- include('../../partials/admin-header') %>
+<% const e = entry; const typeName = ENTRY_TYPES[e.field_entry_type] || e.field_entry_type;
+   const status = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', not_required: 'Not required' }[e.field_entry_review_status] || e.field_entry_review_status; %>
+
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <a href="/admin/review">Field Review</a> <span aria-hidden="true">/</span> <span>Entry <%= e.field_entry_id %></span></nav>
+    <h1>Entry <%= e.field_entry_id %>: <%= typeName %></h1>
+    <p class="lead"><%= e.project_name %><%= e.town ? `, ${e.town}` : '' %>. Status: <strong><%= status %></strong>.</p>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container review-stack">
+    <div class="card">
+      <h2>What Was Recorded</h2>
+      <dl class="crm-dl">
+        <dt>Date</dt><dd><%= fmtDate(e.field_entry_date) %></dd>
+        <dt>Recorded By</dt><dd><%= e.recorder || 'Unknown' %></dd>
+        <dt>Recorded On The Phone</dt><dd><%= fmtDate(e.field_entry_captured_at) %></dd>
+        <dt>Received By The Server</dt><dd><%= fmtDate(e.field_entry_synced_at) %></dd>
+        <% metrics.forEach((m) => { %><dt><%= METRIC_LABELS[m.metric_type] || m.metric_type %></dt><dd><%= Number(m.metric_value).toLocaleString('en-US') %></dd><% }) %>
+        <% if (!metrics.length) { %><dt>Numbers</dt><dd>None for this kind of entry</dd><% } %>
+        <dt>Place</dt>
+        <dd><% if (e.field_entry_latitude !== null) { %>GPS <%= Number(e.field_entry_latitude).toFixed(4) %>, <%= Number(e.field_entry_longitude).toFixed(4) %><% if (e.field_entry_gps_accuracy_m !== null) { %> (within about <%= Math.round(Number(e.field_entry_gps_accuracy_m)) %> meters)<% } %><% } else { %>The phone had no GPS reading. The project's town is used.<% } %></dd>
+        <dt>Staff Note</dt><dd><%= e.field_entry_notes || 'None' %></dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h2>Consent</h2>
+      <dl class="crm-dl">
+        <dt>Recorded</dt><dd><%= e.field_entry_consent_recorded ? 'Yes' : 'No' %></dd>
+        <% if (e.field_entry_consent_recorded) { %><dt>Given By</dt><dd><%= e.field_entry_consent_names %></dd><% } %>
+        <dt>Includes A Child</dt><dd><%= e.field_entry_includes_child ? `Yes. A guardian's consent was ${e.field_entry_guardian_consent ? 'recorded' : 'NOT recorded'}.` : 'No' %></dd>
+      </dl>
+      <% if (photos.length && !e.field_entry_consent_recorded) { %><p class="flash flash-error" role="alert">This entry has photos but no recorded consent. Do not approve it.</p><% } %>
+    </div>
+
+    <div class="card">
+      <h2>Photos (<%= photos.length %>)</h2>
+      <% if (!photos.length) { %>
+        <p>No photos came with this entry.</p>
+      <% } else if (!can.photos) { %>
+        <p>This entry has <%= photos.length %> <%= photos.length === 1 ? 'photo' : 'photos' %>. Editors and admins can view them, because they show people.</p>
+      <% } else { %>
+        <ul class="photo-review">
+          <% photos.forEach((ph, i) => { %>
+            <li><img src="/admin/review/photos/<%= ph.photo_id %>" width="320" loading="lazy" alt="Field photo <%= i + 1 %> of <%= photos.length %> for entry <%= e.field_entry_id %> (<%= Math.round(ph.photo_bytes / 1024) %> KB)"></li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </div>
+
+    <div class="card">
+      <h2>Decision</h2>
+      <% if (e.field_entry_review_status !== 'pending') { %>
+        <p>This entry is <strong><%= status.toLowerCase() %></strong><%= e.reviewer ? ` (decided by ${e.reviewer}, ${fmtDate(e.field_entry_reviewed_at)})` : '' %>.
+          <%= e.field_entry_review_status === 'approved' ? 'It counts toward the public numbers and the map.' : '' %></p>
+        <% if (can.write) { %>
+          <form method="post" action="/admin/review/<%= e.field_entry_id %>/reopen">
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+            <div class="field"><label for="reason-reopen">Why? (Optional, Saved In The Audit Log)</label><input id="reason-reopen" name="reason" type="text" maxlength="200"></div>
+            <button class="btn btn-secondary" type="submit">Send Back To Pending</button>
+          </form>
+        <% } %>
+      <% } else if (!can.write) { %>
+        <p>Waiting for an editor or admin to decide.</p>
+      <% } else { %>
+        <p>Approving makes this entry count toward the public numbers and the map. Reject anything wrong, unclear, or without proper consent.</p>
+        <form method="post" action="/admin/review/<%= e.field_entry_id %>/approve" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+          <button class="btn btn-primary" type="submit"><%- icon('check', 18) %> Approve</button>
+        </form>
+        <form method="post" action="/admin/review/<%= e.field_entry_id %>/reject">
+          <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+          <div class="field"><label for="reason-reject">Reason For Rejecting (Optional, Saved In The Audit Log)</label><input id="reason-reject" name="reason" type="text" maxlength="200"></div>
+          <button class="btn btn-secondary" type="submit"><%- icon('x', 18) %> Reject</button>
+        </form>
+      <% } %>
+      <% if (nextId) { %><p class="hint"><a href="/admin/review/<%= nextId %>">Skip to the next waiting entry</a></p><% } %>
+    </div>
+  </div>
+</section>
+
+<%- include('../../partials/admin-footer') %>
