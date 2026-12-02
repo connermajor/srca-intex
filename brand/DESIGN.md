@@ -36,9 +36,9 @@ Do not rely on color alone: "approved" also says "approved", errors also say wha
 
 | Token | Value | Use | Contrast |
 |---|---|---|---|
-| `--pillar-education` | `#8A5D00` | Education dots on the Where We Work map, its legend and tags | 5.8:1 on white |
-| `--pillar-water` | `#12456F` | Clean Water and Shelter (same as ocean) | 10.0:1 on white |
-| `--pillar-jobs` | `#A8442A` | Job Creation | 6.0:1 on white |
+| `--pillar-education` | `#8A5D00` | Education dots on the Where We Work map, its legend and tags (a deep gold; Sun Gold is too light on white) | 5.8:1 on white |
+| `--pillar-water` | `#0051BA` | Clean Water and Shelter (Deep Ocean Blue) | 7.3:1 on white |
+| `--pillar-jobs` | `#215B33` | Job Creation (Island Forest Green) | 8.0:1 on white |
 
 Always next to the pillar's name (marker labels, filter buttons, tags), never color alone.
 
