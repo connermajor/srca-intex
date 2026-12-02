@@ -1,15 +1,139 @@
-<%# views/admin/dashboard.ejs: the admin home. One card per table, each with its "Maintain" button. %>
+<%# ===================================================================================================
+   views/admin/dashboard.ejs: the staff dashboard, the first page after signing in (both steps). An overview of the whole admin area.
+
+   One card per section of the staff area, in the sidebar's order. Each shows the count that says whether that section needs a visit
+   today, and the buttons to go there. Then the follow-ups due this week (the CRM's to-do list, with Mark Done), and the sign-in and
+   exchange-rate numbers. The detailed numbers (the headline metric's goal, last week's figure and the supporting panels) are on
+   /admin/metrics (views/admin/metrics.ejs); the Metrics card here repeats only the headline number.
+   Cards for Users and the Audit Log exist only for admins (the server checks the role again on every request).
+   =================================================================================================== %>
 <%- include('../partials/admin-header') %>
+<%
+  const when = (d) => new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
+  const plural = (n, word, many) => `${n} ${n === 1 ? word : (many || word + 's')}`;
+  const canWrite = user.role !== 'viewer';
+  const orgs = tables.find((t) => t.key === 'partner_orgs');
+  const users = tables.find((t) => t.key === 'users');
+%>
 
 <section class="page-head">
   <div class="container">
     <h1>Dashboard</h1>
-    <p class="lead">What needs attention today, and the records you look after.</p>
+    <p class="lead">Everything in the staff area at a glance. Each card says whether that part needs you today.</p>
   </div>
 </section>
 
-<%# At a glance: a few live numbers. Everyone sees their last sign-in and the exchange rate; admins also see account security. %>
-<% const when = (d) => new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC'; %>
+<section class="section tight" aria-label="Sections of the staff area">
+  <div class="container">
+    <div class="overview-grid">
+
+      <%# Metrics first: the headline number, so the one that matters most is the first thing seen after signing in. %>
+      <article class="card overview-card overview-lead <%= backlog.onTarget ? '' : 'is-late' %>" aria-labelledby="ov-metrics">
+        <h2 class="overview-title" id="ov-metrics"><%- icon('chart', 20) %> Metrics</h2>
+        <p class="overview-count"><%= backlog.waiting %> <span>field <%= backlog.waiting === 1 ? 'entry' : 'entries' %> waiting for review</span></p>
+        <p class="overview-note">
+          <% if (backlog.onTarget) { %><span class="badge stage-partner_donor">On goal</span> Nothing has waited more than <%= backlog.goalDays %> days.
+          <% } else { %><span class="badge badge-err"><%= backlog.pastGoal %> past goal</span> <%= plural(backlog.pastGoal, 'entry has', 'entries have') %> waited more than <%= backlog.goalDays %> days.<% } %>
+        </p>
+        <p class="as-of">As of <%= when(asOf) %>.</p>
+        <div class="overview-actions"><a class="btn btn-primary" href="/admin/metrics">See All Metrics</a></div>
+      </article>
+
+      <article class="card overview-card" aria-labelledby="ov-crm">
+        <h2 class="overview-title" id="ov-crm"><%- icon('heart', 20) %> CRM</h2>
+        <p class="overview-count"><%= crm.contacts %> <span><%= crm.contacts === 1 ? 'contact' : 'contacts' %></span></p>
+        <ul class="overview-facts">
+          <li><a href="/admin/crm?overdue=1">Inquiries past 5 business days</a>: <strong class="<%= crm.overdue ? 'due-now' : '' %>"><%= crm.overdue %></strong></li>
+          <li>Inquiries waiting for a reply: <strong><%= crm.new_inquiries %></strong></li>
+          <li><a href="/admin/crm?due=1">Follow-ups due now</a>: <strong class="<%= crm.due ? 'due-now' : '' %>"><%= crm.due %></strong></li>
+        </ul>
+        <div class="overview-actions">
+          <a class="btn btn-primary" href="/admin/crm">Open CRM</a>
+          <% if (canWrite) { %><a class="btn btn-secondary" href="/admin/crm/new"><%- icon('plus', 16) %> Add<span class="sr-only"> a Contact</span></a><% } %>
+        </div>
+      </article>
+
+      <article class="card overview-card" aria-labelledby="ov-projects">
+        <h2 class="overview-title" id="ov-projects"><%- icon('compass', 20) %> Projects</h2>
+        <p class="overview-count"><%= projects.active %> <span>active of <%= projects.total %></span></p>
+        <p class="overview-note">The projects and places the field app records against.</p>
+        <div class="overview-actions">
+          <a class="btn btn-primary" href="/admin/projects">Open Projects</a>
+          <% if (canWrite) { %><a class="btn btn-secondary" href="/admin/projects/new"><%- icon('plus', 16) %> Add<span class="sr-only"> a Project</span></a><% } %>
+        </div>
+      </article>
+
+      <article class="card overview-card" aria-labelledby="ov-review">
+        <h2 class="overview-title" id="ov-review"><%- icon('check', 20) %> Field Review</h2>
+        <p class="overview-count"><%= backlog.waiting %> <span>waiting</span></p>
+        <p class="overview-note"><%= backlog.oldestDays === null ? 'Nothing is waiting.' : 'The oldest has waited ' + (backlog.oldestDays === 0 ? 'less than a day' : plural(backlog.oldestDays, 'day')) + '.' %>
+          Only approved entries count toward the public results.</p>
+        <div class="overview-actions"><a class="btn btn-primary" href="/admin/review?status=pending"><%= canWrite ? 'Review the Oldest First' : 'See the Waiting Entries' %></a></div>
+      </article>
+
+      <% if (orgs) { %>
+        <article class="card overview-card" aria-labelledby="ov-orgs">
+          <h2 class="overview-title" id="ov-orgs"><%- icon('building', 20) %> Organizations</h2>
+          <p class="overview-count"><%= counts.partner_orgs %> <span><%= counts.partner_orgs === 1 ? 'organization' : 'organizations' %></span></p>
+          <p class="overview-note"><%= orgs.blurb %></p>
+          <div class="overview-actions">
+            <a class="btn btn-primary" href="/admin/partner_orgs">Maintain Organizations</a>
+            <% if (orgs.canWrite) { %><a class="btn btn-secondary" href="/admin/partner_orgs/new"><%- icon('plus', 16) %> Add<span class="sr-only"> an Organization</span></a><% } %>
+          </div>
+        </article>
+      <% } %>
+
+      <% if (users && metrics.admin) { %>
+        <article class="card overview-card" aria-labelledby="ov-users">
+          <h2 class="overview-title" id="ov-users"><%- icon('users', 20) %> Users</h2>
+          <p class="overview-count"><%= counts.users %> <span>staff <%= counts.users === 1 ? 'account' : 'accounts' %></span></p>
+          <p class="overview-note"><%= metrics.admin.twoStepOn %> of <%= metrics.admin.staff %> have two-step sign-in on.</p>
+          <div class="overview-actions">
+            <a class="btn btn-primary" href="/admin/users">Maintain Users</a>
+            <a class="btn btn-secondary" href="/admin/users/new"><%- icon('plus', 16) %> Add<span class="sr-only"> a User</span></a>
+          </div>
+        </article>
+      <% } %>
+
+      <% if (user.role === 'admin' && metrics.admin) { %>
+        <article class="card overview-card" aria-labelledby="ov-audit">
+          <h2 class="overview-title" id="ov-audit"><%- icon('clipboard', 20) %> Audit Log</h2>
+          <p class="overview-count"><%= metrics.admin.failedSignIns %> <span>failed <%= metrics.admin.failedSignIns === 1 ? 'sign-in' : 'sign-ins' %> in 7 days</span></p>
+          <p class="overview-note"><%= lastEvent ? 'Last recorded: ' + when(lastEvent.created_at) + '.' : 'Nothing recorded yet.' %> Who signed in, and who changed or exported what. Read only.</p>
+          <div class="overview-actions"><a class="btn btn-primary" href="/admin/audit">Open Audit Log</a></div>
+        </article>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<%# The CRM's to-do list: everyone signed in sees it (viewers can read the CRM); only editors and admins can mark one done. %>
+<section class="section tight" aria-labelledby="follow-h">
+  <div class="container">
+    <h2 id="follow-h">Follow-Ups Due This Week</h2>
+    <% if (!followUps.length) { %>
+      <p class="muted">Nothing due in the next seven days.</p>
+    <% } else { %>
+      <ul class="follow-list" aria-labelledby="follow-h">
+        <% followUps.forEach((f) => { %>
+          <li>
+            <span class="<%= f.late ? 'due-now' : '' %>"><%= fmtDate(f.interaction_follow_up_date) %><%= f.late ? ' (late)' : '' %></span>
+            <span class="follow-what"><a href="/admin/crm/<%= f.contact_id %>#timeline"><%= f.name %></a>: <%= clip(f.interaction_summary, 90) %>
+              <span class="crm-sub">Owner: <%= f.owner_name || 'nobody yet' %></span></span>
+            <% if (canWrite) { %>
+              <form class="inline-form" method="post" action="/admin/crm/<%= f.contact_id %>/interactions/<%= f.interaction_id %>/done">
+                <input type="hidden" name="_csrf" value="<%= csrfToken() %>"><input type="hidden" name="back" value="dashboard">
+                <button class="btn btn-secondary btn-sm" type="submit"><%- icon('check', 14) %> Mark Done<span class="sr-only"> for <%= f.name %></span></button>
+              </form>
+            <% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+</section>
+
+<%# Your account and the exchange rate (the site's outside API call; IS 403). %>
 <section class="section tight" aria-labelledby="glance-h">
   <div class="container">
     <h2 id="glance-h">At a Glance</h2>
@@ -30,91 +154,6 @@
           <p class="stat-detail">The exchange rate service did not answer. Try again later. <a href="https://www.exchangerate-api.com" rel="noopener">Rates By Exchange Rate API</a></p>
         <% } %>
       </div>
-      <% if (metrics.admin) { %>
-        <div class="stat">
-          <p class="stat-value"><%= metrics.admin.twoStepOn %> of <%= metrics.admin.staff %></p>
-          <p class="stat-label">Staff With Two-Step Sign-In On</p>
-          <p class="stat-detail"><%= metrics.admin.twoStepOn === metrics.admin.staff ? 'Everyone is protected.' : 'The rest turn it on at their next sign-in.' %></p>
-        </div>
-        <div class="stat">
-          <p class="stat-value"><%= metrics.admin.signIns %></p>
-          <p class="stat-label">Sign-Ins in the Last 7 Days</p>
-          <p class="stat-detail"><%= metrics.admin.failedSignIns %> failed attempt<%= metrics.admin.failedSignIns === 1 ? '' : 's' %> in the same time.</p>
-        </div>
-      <% } %>
-    </div>
-  </div>
-</section>
-
-<%# The lite CRM: what needs a person's attention today. Everyone signed in sees it (viewers can read the CRM). %>
-<section class="section tight" aria-labelledby="crm-h">
-  <div class="container">
-    <div class="row-head">
-      <h2 id="crm-h">CRM</h2>
-      <a class="btn btn-primary" href="/admin/crm">Open CRM</a>
-    </div>
-    <div class="stat-grid">
-      <div class="stat">
-        <p class="stat-value"><%= crm.due %></p>
-        <p class="stat-label">Follow-Ups Due Now</p>
-        <p class="stat-detail"><a href="/admin/crm?due=1">See who needs a follow-up</a></p>
-      </div>
-      <div class="stat">
-        <p class="stat-value"><%= crm.new_inquiries %></p>
-        <p class="stat-label">Inquiries Waiting for a Reply</p>
-        <p class="stat-detail"><%= crm.overdue %> past the five-business-day goal. <a href="/admin/crm?overdue=1">See overdue inquiries</a></p>
-      </div>
-      <div class="stat">
-        <p class="stat-value"><%= crm.contacts %></p>
-        <p class="stat-label">Contacts in the CRM</p>
-        <p class="stat-detail">Donors, partners and volunteers.</p>
-      </div>
-    </div>
-
-    <h3 class="crm-form-title follow-h" id="follow-h">Follow-Ups Due This Week</h3>
-    <% if (!followUps.length) { %>
-      <p class="muted">Nothing due in the next seven days.</p>
-    <% } else { %>
-      <ul class="follow-list" aria-labelledby="follow-h">
-        <% followUps.forEach((f) => { %>
-          <li>
-            <span class="<%= f.late ? 'due-now' : '' %>"><%= fmtDate(f.interaction_follow_up_date) %><%= f.late ? ' (late)' : '' %></span>
-            <span class="follow-what"><a href="/admin/crm/<%= f.contact_id %>#timeline"><%= f.name %></a>: <%= clip(f.interaction_summary, 90) %>
-              <span class="crm-sub">Owner: <%= f.owner_name || 'nobody yet' %></span></span>
-            <% if (user.role !== 'viewer') { %>
-              <form class="inline-form" method="post" action="/admin/crm/<%= f.contact_id %>/interactions/<%= f.interaction_id %>/done">
-                <input type="hidden" name="_csrf" value="<%= csrfToken() %>"><input type="hidden" name="back" value="dashboard">
-                <button class="btn btn-secondary btn-sm" type="submit"><%- icon('check', 14) %> Mark Done<span class="sr-only"> for <%= f.name %></span></button>
-              </form>
-            <% } %>
-          </li>
-        <% }) %>
-      </ul>
-    <% } %>
-  </div>
-</section>
-
-<section class="section tight">
-  <div class="container">
-    <div class="card-grid">
-      <% tables.forEach((t) => { %>
-        <article class="card admin-tile">
-          <p class="admin-count"><%= counts[t.key] %></p>
-          <h2 class="card-title"><%= t.title %></h2>
-          <p><%= t.blurb %></p>
-          <div class="admin-tile-actions">
-            <a class="btn btn-primary" href="/admin/<%= t.key %>">Maintain <%= t.title %></a>
-            <% if (t.canWrite) { %><a class="btn btn-secondary" href="/admin/<%= t.key %>/new"><%- icon('plus', 16) %> Add</a><% } %>
-          </div>
-        </article>
-      <% }) %>
-      <% if (user.role === 'admin') { %>
-        <article class="card admin-tile">
-          <h2 class="card-title">Audit Log</h2>
-          <p>Who signed in, and who changed what. Read only.</p>
-          <div class="admin-tile-actions"><a class="btn btn-primary" href="/admin/audit">Open Audit Log</a></div>
-        </article>
-      <% } %>
     </div>
   </div>
 </section>

@@ -865,6 +865,160 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
   .is-fullscreen .map-side { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; height: 46vh; border-radius: var(--radius) var(--radius) 0 0; padding: 18px; }
 }
 
+/* ---------- Staff dashboard (views/admin/dashboard.ejs) ----------
+   One headline metric card, then small panels. Bars are inline SVG (the CSP forbids inline styles) and always have their number as text
+   beside them, so color and length are never the only way to read a value. Status is a word in a badge, never color alone. */
+.metric-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-5) var(--space-7); background: var(--surface);
+  border: 1px solid var(--line); border-left: 6px solid var(--ocean); border-radius: var(--radius); padding: var(--space-6); box-shadow: var(--shadow-1); }
+.metric-hero.is-late { border-left-color: var(--err-ink); }
+.metric-hero-title { font-size: var(--text-h3); font-family: var(--font); font-weight: 700; color: var(--ink); }
+.metric-hero-value { font-family: var(--font-head); font-size: clamp(3.5rem, 8vw, 5.5rem); line-height: 1; color: var(--ocean); margin-top: var(--space-3); }
+.metric-hero-status { margin-top: var(--space-3); color: var(--ink-2); }
+.metric-hero-status .badge { margin-right: 6px; }
+.metric-facts { display: grid; gap: var(--space-3); align-content: start; }
+.metric-facts > div, .dash-facts > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 4px 16px; padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
+.metric-facts dt, .dash-facts dt { color: var(--ink-2); font-size: 0.93rem; }
+.metric-facts dd, .dash-facts dd { font-weight: 600; }
+.metric-hero-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); }
+.metric-why { flex: 1 1 320px; color: var(--ink-2); font-size: 0.95rem; }
+.as-of { flex-basis: 100%; color: var(--ink-3); font-size: var(--text-small); }
+.dash-panels-section { padding-top: 0 !important; }
+.dash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
+.dash-panel { display: flex; flex-direction: column; gap: var(--space-3); }
+.dash-panel-title { font-family: var(--font-head); font-size: 1.45rem; font-weight: 400; line-height: 1.2; }
+.card .dash-sub { margin-top: var(--space-3); font-size: 0.95rem; font-weight: 700; }
+.dash-big { font-family: var(--font-head); font-size: 2.6rem; line-height: 1; color: var(--ocean); }
+.dash-big span { font-family: var(--font); font-size: 1rem; color: var(--ink-2); }
+.dash-note { color: var(--ink-2); font-size: 0.95rem; }
+.dash-facts { display: grid; gap: var(--space-3); }
+.dash-facts.counts dd { font-family: var(--font-head); font-size: 1.6rem; font-weight: 400; text-align: right; }
+.dash-panel-link { margin-top: auto; padding-top: var(--space-2); font-weight: 600; }
+.bar-list { list-style: none; padding: 0; display: grid; gap: 8px; }
+.bar-list li { display: grid; grid-template-columns: minmax(0, 1fr) 3ch; gap: 2px 12px; align-items: baseline; }
+.bar-list .bar-num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bar-track { grid-column: 1 / -1; width: 100%; height: 8px; display: block; }
+.bar-bg { fill: var(--color-primary-soft); }
+.bar-fill { fill: var(--ocean); }
+.bar-fill.green { fill: var(--color-secondary); }
+.activity-list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.activity-list li { padding-left: 12px; border-left: 3px solid var(--line); }
+.activity-list li.is-warn { border-left-color: var(--err-ink); }
+.activity-what { overflow-wrap: anywhere; }
+.dash-panel .follow-list { margin-top: 0; }
+@media (max-width: 860px) {
+  .metric-hero { grid-template-columns: 1fr; padding: var(--space-5); }
+  .dash-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .metric-facts > div, .dash-facts > div { grid-template-columns: 1fr; }
+  .dash-facts.counts > div { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+/* ---------- Dashboard overview cards (views/admin/dashboard.ejs) ----------
+   One card per staff section, sidebar order. The Metrics card leads and spans two columns on wide screens. */
+.overview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-5); }
+.overview-card { display: flex; flex-direction: column; gap: var(--space-3); }
+.overview-lead { grid-column: span 2; border-left: 6px solid var(--ocean); }
+.overview-lead.is-late { border-left-color: var(--err-ink); }
+.overview-title { display: flex; align-items: center; gap: 8px; font-family: var(--font); font-size: var(--text-h3); font-weight: 700; color: var(--ink); }
+.overview-title .icon { color: var(--ocean); flex: none; }
+.overview-count { font-family: var(--font-head); font-size: 2.6rem; line-height: 1; color: var(--ocean); }
+.overview-count span { font-family: var(--font); font-size: 1rem; color: var(--ink-2); }
+.overview-note { color: var(--ink-2); font-size: 0.95rem; }
+.overview-note .badge { margin-right: 6px; }
+.overview-facts { list-style: none; padding: 0; display: grid; gap: 4px; font-size: 0.95rem; }
+.overview-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: auto; padding-top: var(--space-2); }
+@media (max-width: 640px) { .overview-lead { grid-column: auto; } }
+
+/* ---------- Metrics page trends (views/admin/metrics.ejs, src/lib/charts.js) ----------
+   Two series colors only: the brand blue, and a lighter brand green (#2E8B4F) that passes the colorblind-separation and 3:1 contrast
+   checks against white (the brand's dark green reads as near-black next to blue). Text never takes a series color. Gridlines are
+   faint so the data leads. Hover a week to highlight it; the exact numbers are in each chart's <title> and its "Show the numbers" table. */
+:root { --series-1: var(--color-primary); --series-2: #2E8B4F; }
+.range-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: var(--space-5); }
+.range-switch-label { color: var(--ink-2); font-size: 0.93rem; margin-right: 4px; }
+.range-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 16px; border-radius: var(--radius-pill); border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink-2); font-size: 0.93rem; font-weight: 600; text-decoration: none; }
+.range-chip:hover { border-color: var(--ocean); color: var(--ocean); }
+.range-chip.is-on { background: var(--ocean); border-color: var(--ocean); color: var(--on-dark); }
+
+.metric-hero-figure { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-5); }
+.metric-hero-spark { display: grid; gap: 2px; padding-bottom: 8px; }
+.metric-hero-spark .spark { width: 160px; height: 44px; }
+.metric-hero-spark span { color: var(--ink-3); font-size: var(--text-small); }
+
+.trends-section { padding-top: 0 !important; }
+.trends-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; margin-bottom: var(--space-5); }
+.trends-title { font-family: var(--font-head); font-size: var(--text-h3, 1.8rem); font-weight: 400; }
+.trends-head .muted { max-width: 62ch; font-size: 0.95rem; }
+
+.kpi-row { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
+.kpi { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label label" "value spark" "note note";
+  align-items: end; gap: 6px 12px; padding: var(--space-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-1); overflow: hidden; }
+.kpi::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--series-1); }
+.kpi:nth-child(even)::before { background: var(--series-2); }
+.kpi-label { grid-area: label; color: var(--ink-2); font-size: 0.9rem; font-weight: 600; }
+.kpi-value { grid-area: value; font-family: var(--font-head); font-size: 2.6rem; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.kpi-value small { font-family: var(--font); font-size: 1rem; color: var(--ink-2); }
+.kpi-note { grid-area: note; color: var(--ink-2); font-size: 0.88rem; }
+.kpi-note .badge { margin-right: 4px; }
+.kpi .spark { grid-area: spark; width: 96px; height: 32px; }
+
+.chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
+.chart-card { margin: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.chart-card.wide { grid-column: 1 / -1; }
+.chart-title { font-family: var(--font-head); font-size: 1.35rem; font-weight: 400; line-height: 1.2; }
+.chart-sub { color: var(--ink-2); font-size: 0.93rem; margin-top: 4px; }
+.chart-legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; font-size: 0.88rem; color: var(--ink-2); }
+.chart-legend li { display: inline-flex; align-items: center; gap: 8px; }
+.chart-legend .key { width: 12px; height: 12px; border-radius: 3px; background: var(--series-1); }
+.chart-legend .key.green { background: var(--series-2); }
+
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart-rule { stroke: var(--line); stroke-width: 1; }
+.chart-rule.is-base { stroke: var(--line-strong); }
+.chart-tick { fill: var(--ink-3); font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart-line.ocean { stroke: var(--series-1); }
+.chart-line.green { stroke: var(--series-2); }
+.chart-line.err { stroke: var(--err-ink); }
+.chart-area.ocean { fill: var(--series-1); opacity: 0.1; }
+.chart-area.green { fill: var(--series-2); opacity: 0.12; }
+.chart-dot { stroke: var(--surface); stroke-width: 2; }
+.chart-dot.ocean { fill: var(--series-1); }
+.chart-dot.green { fill: var(--series-2); }
+.chart-dot.err { fill: var(--err-ink); }
+.chart-bar.ocean { fill: var(--series-1); }
+.chart-bar.green { fill: var(--series-2); }
+.chart-goal { stroke: var(--err-ink); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.chart-goal-label { fill: var(--err-ink); font-family: var(--font); font-size: 12px; font-weight: 700; }
+.chart-hit { fill: transparent; }
+.chart-guide { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0; }
+.chart-col:hover .chart-hit { fill: var(--color-primary-soft); opacity: 0.6; }
+.chart-col:hover .chart-guide { opacity: 1; }
+.chart-col:hover .chart-dot { r: 6; }
+.chart-col:hover .chart-bar { opacity: 0.85; }
+.chart-col:hover .chart-tick { fill: var(--ink); font-weight: 700; }
+.chart-col .chart-dot { transition: r 0.12s ease; }
+@media (prefers-reduced-motion: reduce) { .chart-col .chart-dot { transition: none; } }
+
+.chart-data { margin-top: auto; font-size: 0.9rem; }
+.chart-data summary { cursor: pointer; color: var(--ocean); font-weight: 600; padding: 4px 0; }
+.chart-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.chart-table th, .chart-table td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+.chart-table th[scope="row"], .chart-table thead th:first-child { text-align: left; font-weight: 600; }
+.chart-table thead th { color: var(--ink-2); font-size: var(--text-small); }
+
+@media (max-width: 1000px) { .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .chart-grid { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .kpi-row { grid-template-columns: 1fr; } }
+@media (forced-colors: active) {
+  .chart-line, .chart-goal { stroke: CanvasText; }
+  .chart-bar, .chart-dot { fill: CanvasText; }
+  .chart-bar.green { fill: Highlight; }
+}
+
 /* Get Involved page: photo hero, photos on the way-to-help cards, "what happens next" steps beside the team photo, and the trust list.
    Uses the tokens above; the photo strip reuses the About page's .field-gallery. */
 .gi-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: var(--space-7); align-items: center; }

@@ -149,6 +149,12 @@ The field app can only record a visit **against a project or business**, so the 
 
 **Who can do what:** viewers can look; editors and admins can add and change; only admins can delete.
 
+## 13. The Dashboard and the Metrics Page
+
+- **Dashboard** (the first page after you sign in): one card for each part of the staff area, in the same order as the menu. Each card shows the number that tells you whether that part needs you today, with a button to go there. Below the cards are the follow-ups due this week (press **Mark Done** when one is finished), your last sign-in, and the exchange rate.
+- **Metrics** (in the menu, or **See All Metrics** on the Dashboard): the number that matters most, **Field Entries Waiting for Review**. The goal is to decide every entry within 3 days of it arriving, because the public results only count approved entries. The card says whether you are on goal, how long the oldest entry has waited, and how many were waiting at this time last week. Press **Review the Oldest First** to start. Below it: where the waiting entries are, whether the field app is sending entries, people waiting on a reply, and (admins only) account security and the latest audit-log lines.
+- **Viewers** see the same numbers, but no buttons that change anything.
+
 ## Coming Soon (Written When the Screens Exist)
 
 Before the project is handed over, a staff member with no developer's help must do these three things. Their steps will be added here, each with exact buttons:
