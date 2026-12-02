@@ -2,7 +2,7 @@
 
 The working plan for the team (Sharon, Carlos, Heber, Conner). It lives in the repo so everyone sees the same version. Update it when something changes; do not keep a private copy.
 
-*Last updated: Mon 2026-11-30, late evening.*
+*Last updated: Wed 2026-12-02, afternoon.*
 
 ## The Dates
 
@@ -29,27 +29,31 @@ The separate "Anyone, Anywhere" service-project pitch (Solomon Connections) is a
 
 Everyone also writes their own lines in `AI-DISCLOSURE.md`, and everyone must be able to explain any part of the system on Friday.
 
-## Where We Are (Mon Evening)
+## Where We Are (Wed 2026-12-02, Afternoon)
+
+**The site is live at https://www.solomonrise-care.org** (HTTPS, two servers in two zones, a private PostgreSQL database, secrets from Secrets Manager). It was last deployed Wed 12/2 and was Green.
 
 | Piece | State |
 |---|---|
-| Repo, CI, protected `main`, PR template | Done |
-| Starter app (Express, EJS, PostgreSQL, login, admin screens) | Done |
-| Field app (offline queue, photo shrinking, safe retries, browser test) | Built and merged (PR #1). Server routes wait on the schema |
-| AWS setup guide and least-privilege database role | Merged (PR #2). Not yet run in AWS |
-| CloudFormation template (extra credit) | Merged (PR #3). Still has to be deployed once as proof |
-| Admin login: roles, authenticator-app sign-in, recovery codes, audit log | Built and merged (PR #4). Please scan the QR code with a real phone once |
-| Build vs. buy, threat model, privacy policy | Drafts, merged (PR #5). Need a read-through by everyone |
-| Data model (IS 402) | Heber, in progress. **Everything below that stores data waits on this** |
-| Logo and brand (logo files, palette, fonts, photo guidance) | Built and merged. **Open question: is the logo on the kickoff title slide official?** |
-| Public pages: Home, About, Our Work (3 pillars), Accountability, Privacy | Built and merged. Automated accessibility check passes (WCAG 2.2 AA) on every page |
-| Pitch deck skeleton (15 slides, 20 minutes, speaker notes), outline, and judge Q&A prep | Drafted and merged. Red [FILL] items wait on features and numbers that do not exist yet |
-| Admin guide and runbook (handoff documents) | First drafts for what exists today, merged. Publishing, field-entry approval, and CRM export steps are added when those screens exist |
-| Inquiry form rules, spam checks, 5-business-day math, safe CSV export, email sender and templates (no database needed) | Built and merged. The form page, route, and CRM screens wait on the schema (see `docs/inquiry-and-email.md`) |
-| Staff dashboard numbers and the external API call (exchange rate) | Built and merged. Meets two IS 403 requirements |
-| IS 404 handoff PDF (pre-written, with architecture diagram and a build script) and the AI disclosure statement draft | Drafted, in an open PR. Blanks wait on the deployed environment and on each teammate's own words |
-| Get Involved, Contact, Our Businesses, Impact Map, University Project Board | Not started (need the schema and content from SRCA, see `docs/content-needed.md`) |
-| Inquiry form and CRM, content editing, AI features, public results, impact map | Not started (need the schema) |
+| Repo, CI, protected `main`, PR template, 148 automated tests | Done |
+| AWS environment: network (CloudFormation, extra credit), roles, photo bucket, secrets, database with all tables, two web servers behind a load balancer | **Live and Green.** Built from scripts in `infra/`, all run against the real account |
+| HTTPS, custom domain `www.solomonrise-care.org`, HTTP redirects to HTTPS, bare domain redirects to `www` | **Live** (Heber and Conner, #36). Settings also kept in `.ebextensions/https.config` |
+| Field app (offline queue, photo shrinking, safe retries, installable app) | **Built, deployed, tested in real Chrome in airplane mode against the real server and database.** Not yet tested on a real phone |
+| Field sync routes: entries and photos saved exactly once, checked on the server, photos to S3 | **Done** (#29) |
+| Field review queue: staff approve or reject entries; only approved entries count | **Done** (#32). Approval is what puts an entry on the public map |
+| Admin login: roles, authenticator-app sign-in, recovery codes, audit log | Built, merged and deployed. **Please scan the QR code with a real phone once** |
+| Data model (IS 402), 24 tables | **Done** (Heber, #19 and #30) |
+| Lite CRM: contacts, timeline, follow-ups, consent history, audited CSV export | **Done** (Heber, #30, #34) |
+| Public Contact page and inquiry form (no cookie, no stored address, spam traps, consent, saved through the CRM) | **Done** (#35). Waiting on SR&C for contact names and the Messenger link |
+| Where We Work map of approved field entries | **Done** (Heber, #27) |
+| Public pages and brand: Home, About, Our Work, Accountability, Privacy, Contact, official logo | Built and deployed. Accessibility check passes (WCAG 2.2 AA) on every page and on the form's error state |
+| Home page headline numbers calculated from approved entries | **Not done.** They are still the typed November 2026 kickoff baseline, dated and attributed (`src/lib/results.js`) |
+| Email (SPF, DKIM, DMARC) | **Not done.** Emails are printed to the server log until Amazon SES and the DNS records at Squarespace are set up |
+| Cost estimate and hosting region choice | **Done** (#33): about $67 a month, Oregon not Sydney |
+| Spending alarm | Script merged (#31). **Conner has to run it** |
+| IS 404 handoff PDF, AI disclosure statement, pitch deck, problem/solution matrix | Drafted. Red [FILL] blanks wait on evidence screenshots and each teammate's own words |
+| Backup restore test | **Not done** |
+| Get Involved, Our Businesses, University Project Board | Not started (not required for the minimum; the team chose not to build them this week) |
 
 ## What To Build, In Order
 
