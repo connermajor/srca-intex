@@ -82,4 +82,78 @@ const CONTACT_PEOPLE = [
 // https://m.me/<page-name>) once SR&C confirms it; until then the page says Messenger is coming and does not show a broken link.
 const MESSENGER_URL = null;
 
-module.exports = { PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL };
+// ---------------------------------------------------------------------------------------------------
+// The family behind SRCA, shown at the top of the About page ("Meet the Family").
+//
+// Words: SRCA's own "SRCA Founders Bio.docx" (sent to the student teams, Dec 2026), kept close to its wording on purpose so the
+// family reads as they describe themselves. Only small edits: "SRCA" for the full name the page already gives, "The Church" capitalized.
+// We add nothing that is not in that document. Only Corey and Janis are founders (Devin Lindley manages SRCA but did not found it).
+//
+// Photos (public/img/people/, 4:5 portraits, about 2x the size shown): links the team chose (Dec 2, 2026), cropped and re-saved
+// without metadata. Corey: a press headshot (via Google Images); Janis: hope4orem.org.
+// TODO before launch: confirm with SRCA / the Lindleys that these photos may be used on the site, or swap in ones they send.
+// ---------------------------------------------------------------------------------------------------
+const FOUNDERS_INTRO = 'Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance. '
+  + 'Together, and with support of local Solomon Islander citizens, they founded and continue to fund SRCA to solve the complex set of '
+  + 'humanitarian issues they observed while living in the Solomon Islands on an 18-month mission for The Church of Jesus Christ of Latter-day Saints.';
+
+const FOUNDERS = [
+  {
+    name: 'Corey Lindley',
+    role: 'Co-founder',
+    photo: { src: '/img/people/corey-lindley.jpg', width: 320, height: 400,
+      alt: 'Corey Lindley, smiling, in a navy suit and pink tie, standing outside a building' },
+    bio: [
+      'Corey built his career scaling multiple billion-dollar businesses in the wellness industry, including Nu Skin Enterprises (NYSE: NUS), '
+        + 'where he was CFO, and doTERRA International, where he served as both CFO and CEO.',
+    ],
+  },
+  {
+    name: 'Janis Lindley',
+    role: 'Co-founder',
+    photo: { src: '/img/people/janis-lindley.jpg', width: 400, height: 500,
+      alt: 'Janis Lindley, smiling, speaking at a podium in a dark green jacket' },
+    bio: [
+      'Janis previously founded and supports several charities, including Bridle Up Hope Mapleton, an equine therapy non-profit that blends '
+        + 'the healing power of connecting with horses with the proven principles of The 7 Habits to create life-changing experiences for girls and women.',
+    ],
+  },
+];
+
+// The last two paragraphs of the founders bio. They are about the whole family, so they close the section instead of sitting on one card.
+const FOUNDERS_FAMILY_NOTE = [
+  'They love the people in the Solomon Islands and know that God loves them too. They feel a deep sense of stewardship over the resources '
+    + 'that God has blessed them with and are committed to using a portion of those resources to help uplift communities in the Solomon Islands.',
+  'Corey and Janis have 8 children and 31 grandchildren, and they enjoy running, horse riding, golf, and spending time with their family.',
+];
+
+// ---------------------------------------------------------------------------------------------------
+// About page, "Photos from the Field": SRCA's own photos from the materials it sent the student teams (Dec 2026).
+// Each `from` is the original file name. Captions say only what the file name and the picture show, nothing more.
+//
+// Chosen to show the work and the people doing it. Photos centred on children are left out: the brand guide needs a
+// recorded consent from a parent or guardian for any child shown (brand/BRAND.md, "Photo Guidance"), and we have none yet.
+// The .HEIC photos (including "Office Team" and "New Bathroom") could not be converted here; convert them to JPEG to add them.
+//
+// Files: public/img/work/<slug>-480.jpg and -800.jpg, 4:3 crops re-saved without camera or location data.
+// ---------------------------------------------------------------------------------------------------
+const FIELD_PHOTOS = [
+  { slug: 'field-officers', from: 'Field Officers.JPG', caption: 'SRCA field officers',
+    alt: 'Two SRCA field officers in blue SRCA polo shirts, smiling on a veranda' },
+  { slug: 'water-tank-crew', from: 'Water Tank - 1.JPG', caption: 'A work crew at a new water tank',
+    alt: 'Eight men in orange and yellow work shirts stand with Corey Lindley in front of a large water tank' },
+  { slug: 'wash-station', from: 'WASH Station.JPG', caption: 'A WASH station: water tank and sink',
+    alt: 'A man in an orange shirt, Corey Lindley and Janis Lindley stand beside a large blue water tank and a concrete sink' },
+  { slug: 'water-tank-sink', from: 'Water Tank - 3.JPG', caption: 'A finished water tank and sink',
+    alt: 'Two women stand in front of a large water tank, with a new concrete sink beside it' },
+  { slug: 'home-construction', from: 'Home Construction.JPG', caption: 'Building a home',
+    alt: 'The timber frame of a home on raised posts, with a worker in a yellow shirt beside it' },
+  { slug: 'home-repair-before', from: 'Home Repair - Before.JPG', caption: 'Home repair: before',
+    alt: 'A small home with rusted, bent iron walls and a sagging roof' },
+  { slug: 'home-repair-after', from: 'Home Repair - After.JPG', caption: 'Home repair: after',
+    alt: 'A home raised on posts with blue walls and a red veranda, with a water tank beside it' },
+  { slug: 'small-business-class', from: 'Small business classes.JPG', caption: 'A small business class',
+    alt: 'About a dozen women sit around a table with papers and phones during a class' },
+];
+
+module.exports = { PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };

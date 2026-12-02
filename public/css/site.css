@@ -485,6 +485,64 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .page-split { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-7); align-items: start; }
 .pillar-split { margin-top: var(--space-7); }
 
+/* About, "Meet the Family": one card per founder. auto-fit puts them side by side on a desktop and one per row on a phone
+   (300px minimum, shrinking to the screen on a 360px phone) without a media query. Portraits are a fixed 200 x 250 (4:5);
+   the files are about twice that, so they stay sharp on phone screens without stretching to the card's width. */
+.founder-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-5); }
+.founder-card { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--sun); border-radius: var(--radius); padding: var(--space-5); box-shadow: var(--shadow-1); }
+.founder-photo { display: block; width: 200px; height: 250px; object-fit: cover; border-radius: var(--radius-sm); background: var(--ocean-soft); }
+.founder-text { margin-top: var(--space-4); }
+/* Two founders side by side on a wide screen leaves each card wide, so the photo moves beside the text there. */
+@media (min-width: 1000px) {
+  .founder-card { display: grid; grid-template-columns: 200px 1fr; gap: var(--space-5); align-items: start; }
+  .founder-text { margin-top: 0; }
+}
+.founder-text h3 { font-family: var(--font-head); font-size: 1.5rem; font-weight: 600; color: var(--ocean); line-height: 1.2; }
+.founder-role { margin-top: var(--space-1); font-size: var(--text-eyebrow); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-secondary-dark); }
+.founder-text p:not(.founder-role) { margin-top: var(--space-3); color: var(--ink-2); }
+/* The family paragraphs: one calm block with a sun rule, so it reads as part of the section rather than a second heading. */
+.founders-note { margin-top: var(--space-6); max-width: 68ch; padding-left: var(--space-5); border-left: 4px solid var(--sun); }
+.founders-note p { color: var(--ink-2); }
+.founders-note p + p { margin-top: var(--space-3); }
+
+/* About: the four facts under the page heading (they replace the old side box). Four across, two by two on a phone. */
+.about-facts { list-style: none; margin: var(--space-6) 0 0; padding: 22px 26px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--color-surface); }
+.about-facts li { min-width: 0; }
+.about-facts li + li { border-left: 1px solid var(--line); padding-left: 20px; }
+.about-facts strong { display: block; font-family: var(--font-head); font-weight: 600; font-size: clamp(1.6rem, 2.6vw, 2.1rem); line-height: 1.1; color: var(--color-primary); }
+.about-facts span { display: block; margin-top: 6px; font-size: var(--text-small); line-height: 1.35; color: var(--color-muted); }
+
+/* About: mission statement beside the island photo; stacked on narrow screens. */
+.mission-section { padding-bottom: var(--space-6); }   /* the How SRCA Works cards follow on the same white background */
+.mission-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-7); align-items: center; }
+.mission-statement { margin-top: var(--space-5); font-family: var(--font-head); font-size: clamp(1.35rem, 2.2vw, 1.75rem); line-height: 1.4; color: var(--ink); max-width: 30ch; }
+.mission-photo { margin: 0; border-radius: var(--radius-lg); overflow: hidden; aspect-ratio: 4 / 3; background: var(--sand); }
+.mission-photo img { width: 100%; height: 100%; object-fit: cover; }
+
+/* About: "How SRCA Works" cards, three across and one per row on a phone (same rule as the pillar cards). */
+.about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-5); }
+.about-card h3 { font-family: var(--font-head); font-size: 1.3rem; font-weight: 600; color: var(--ink); margin-top: var(--space-4); }
+.about-card p { margin-top: var(--space-2); }
+/* About: "Photos from the Field". Four across on a desktop, two on a tablet and on a phone (one column made the phone page
+   very long); every photo is a 4:3 crop. */
+.field-gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-5); }
+.field-gallery figure { margin: 0; }
+.field-gallery img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); background: var(--sand); }
+.field-gallery figcaption { margin-top: var(--space-2); font-size: var(--text-small); color: var(--ink-2); }
+@media (max-width: 640px) {
+  .field-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); }
+  .field-gallery figcaption { font-size: 0.8125rem; line-height: 1.35; }
+}
+@media (max-width: 860px) {
+  .mission-split { grid-template-columns: 1fr; gap: var(--space-6); }
+}
+@media (max-width: 640px) {
+  .about-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 18px; gap: 16px; }
+  .about-facts li + li { border-left: 0; padding-left: 0; }
+  .founders-note { padding-left: var(--space-4); }
+}
+
 /* ---------- Footer: the night band ---------- */
 .site-footer { background: var(--night); color: var(--on-dark); padding-top: var(--space-9); }
 .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 40px; }
