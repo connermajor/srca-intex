@@ -33,6 +33,12 @@ const { contactId } = await saveInquiry(pool, { inquiry_type: 'donor', name: 'Ad
   pillars: ['education'], support_types: ['funding'], giving_range: 'under_500', message: 'I would like to help with school fees.', newsletter_opt_in: true,
   consent_to_contact: true, source_page: '/get-involved' });
 await pool.query("INSERT INTO interactions (contact_id, interaction_type, interaction_date, interaction_summary, interaction_follow_up_date) VALUES ($1, 'call', current_date, 'Intro call.', current_date)", [contactId]);
+// One pending field entry with a photo, for the field review screens.
+const { rows: [reviewProject] } = await pool.query("INSERT INTO projects (pillar_code, project_name, project_status) VALUES ('education', 'Review Test School', 'active') RETURNING project_id");
+const { rows: [reviewEntry] } = await pool.query(`INSERT INTO field_entries (field_entry_client_id, project_id, field_entry_type, field_entry_date, field_entry_notes, field_entry_consent_recorded, field_entry_consent_names, field_entry_captured_at)
+  VALUES (gen_random_uuid(), $1, 'people_served', '2026-12-01', 'Visited the school.', true, 'Mary and John', now()) RETURNING field_entry_id`, [reviewProject.project_id]);
+await pool.query("INSERT INTO field_entry_metrics (field_entry_id, metric_type, metric_value) VALUES ($1, 'people_served', 12)", [reviewEntry.field_entry_id]);
+await pool.query("INSERT INTO field_entry_photos (field_entry_id, client_photo_id, photo_s3_key, photo_bytes) VALUES ($1, gen_random_uuid(), 'photos/a11y-test.jpg', 1000)", [reviewEntry.field_entry_id]);
 const app = createApp({ pool, env: { SESSION_SECRET: 'x', MFA_REQUIRED: 'false' }, getUsdToSbd: async () => ({ rate: 8.05, asOf: '2026-12-01T00:02:31.000Z', stale: false }) });
 const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -78,7 +84,7 @@ try {
     await staff.close();
     // The CRM pages too, including a form shown again with errors ("#submit" sends the empty Add form first).
     const crmPages = ['/admin/crm', '/admin/crm/new', '/admin/crm/new#submit', `/admin/crm/${contactId}`, `/admin/crm/${contactId}/edit`, '/admin/partner_orgs', '/admin/partner_orgs/new'];
-    for (const path of ['/admin', '/admin/users', '/admin/audit', ...crmPages]) {
+    for (const path of ['/admin', '/admin/users', '/admin/audit', '/admin/review', `/admin/review/${reviewEntry.field_entry_id}`, '/admin/review?status=approved', ...crmPages]) {
       const page = await context.newPage();
       await page.goto(base + path, { waitUntil: 'networkidle' });
       if (path.endsWith('#submit')) { await Promise.all([page.waitForURL(`${base}/admin/crm`), page.click('form.form-card button[type=submit]')]); await page.waitForSelector('#error-summary'); }
