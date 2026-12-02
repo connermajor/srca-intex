@@ -112,6 +112,9 @@
       else map.setView([-9.4, 160.0], 6);
     };
     frame();
+    // The map is as tall as the places panel, which grows and shrinks as places open, close and filter. Tell Leaflet
+    // whenever its box changes size, or it would draw tiles for the old size and leave grey gaps.
+    if (window.ResizeObserver) new ResizeObserver(function () { map.invalidateSize(); }).observe(mapEl);
     // The map box can still be settling its size when this deferred script runs (fonts, the stylesheet that loads in the
     // page body), which leaves the map zoomed out too far. Frame it again once the page has fully loaded.
     if (document.readyState !== 'complete') window.addEventListener('load', function () { if (openId === null) frame(); });
