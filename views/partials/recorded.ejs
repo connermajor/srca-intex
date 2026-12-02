@@ -2,7 +2,8 @@
     Variable: results (from src/lib/results.js; results.recorded is the calculated part). %>
 <% const r = results.recorded; %>
 <% if (r) { %>
-  <div class="recorded" aria-labelledby="recorded-h">
+  <%# data-* attributes: a stable hook for tests and scripts, so rewording or restyling this block never breaks them. %>
+  <div class="recorded" aria-labelledby="recorded-h" data-recorded data-entries="<%= r.entries %>" data-people-served="<%= r.peopleServed %>" data-visits="<%= r.visits %>" data-since="<%= r.since %>">
     <h3 id="recorded-h">Recorded in the Field Since <%= r.sinceLabel %></h3>
     <% if (r.entries === 0) { %>
       <p>Our field team records visits, people served and business figures on their phones, and a second person reviews every entry. No entry has been approved yet since <%= r.sinceLabel %>. Reviewed entries will appear here the moment they are approved.</p>
