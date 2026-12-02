@@ -30,12 +30,6 @@
       </div>
     <% } else { %>
     <div class="map-layout" data-map-root>
-      <div class="map-main">
-        <%# The map itself is drawn by public/js/map.js. Hidden until the script runs, so no empty box shows without JavaScript. %>
-        <div id="map" class="map-canvas" role="region" aria-label="Map of SRCA field sites in the Solomon Islands. The same places are listed beside the map." hidden></div>
-        <p class="map-status" data-map-status role="status"></p>
-      </div>
-
       <div class="map-side" data-map-side>
         <div class="site-list-wrap" data-site-list-wrap>
           <h2 id="places-heading" class="map-side-title">Places</h2>
@@ -117,6 +111,14 @@
             </article>
           <% }) %>
         </div>
+      </div>
+
+      <div class="map-main">
+        <%# The map itself is drawn by public/js/map.js. Hidden until the script runs, so no empty box shows without JavaScript. %>
+        <div id="map" class="map-canvas" role="region" aria-label="Map of SRCA field sites in the Solomon Islands. The same places are listed in the panel next to it." hidden></div>
+        <%# Full screen: the map fills the window and the places list floats over it on the left. Shown by map.js once the map loads. %>
+        <button type="button" class="btn btn-light btn-sm map-fullscreen-btn" data-fullscreen hidden><span class="icon-enter"><%- icon('maximize', 16) %></span><span class="icon-exit"><%- icon('minimize', 16) %></span><span data-fullscreen-label>Full Screen</span></button>
+        <p class="map-status" data-map-status role="status"></p>
       </div>
     </div>
     <% } %>

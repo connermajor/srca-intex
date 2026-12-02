@@ -4,8 +4,10 @@
 // The page already lists every place with its numbers and photos (views/where-we-work.ejs). This script ADDS:
 //   1. the map (Leaflet, self-hosted in /vendor/leaflet) with one labelled marker per place, colored by pillar
 //   2. pillar filter buttons that filter the markers and the list together
-//   3. a details panel: beside the map on a wide screen, a bottom sheet on a phone. Focus moves into it and back.
+//   3. a details panel: left of the map on a wide screen, a bottom sheet on a phone. Focus moves into it and back.
 //   4. a photo viewer (<dialog>) for the thumbnails
+//   5. full screen: the map fills the window, the page stops scrolling (the mouse wheel zooms the map instead), and
+//      the places panel floats over the map on the left. Escape or the same button leaves it.
 // If Leaflet does not load, or the map tiles (OpenStreetMap, an outside service) fail, the list and panels still work.
 // Plain ES5-style code on purpose: no build step, and it runs on old phone browsers.
 // =====================================================================================================
@@ -42,9 +44,11 @@
     map = L.map(mapEl, {
       scrollWheelZoom: false,                  // scrolling the page should scroll the page, not zoom the map
       zoomSnap: 0.5,
+      zoomControl: false,                      // added bottom right below: the places panel covers the top left in full screen
       attributionControl: true,
     });
     map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
 
     // OpenStreetMap's tile policy asks for attribution and a Referer header. Our site sends "no-referrer" everywhere
     // (helmet's default), so the tiles alone ask the browser to send our origin.
@@ -99,7 +103,9 @@
     // Frame every place, with room for the labels. One place alone would zoom in too far, so cap the zoom.
     var frame = function () {
       map.invalidateSize();
-      if (bounds.length) map.fitBounds(bounds, { padding: [48, 48], maxZoom: 9 });
+      // In full screen on a wide window the places panel covers the left 412 px, so keep the markers clear of it.
+      var wideFull = root.classList.contains('is-fullscreen') && window.innerWidth > 820;
+      if (bounds.length) map.fitBounds(bounds, { paddingTopLeft: [wideFull ? 460 : 48, 48], paddingBottomRight: [48, 48], maxZoom: 9 });
       else map.setView([-9.4, 160.0], 6);
     };
     frame();
@@ -138,7 +144,9 @@
     if (event.target.closest('[data-close-panel]')) closePanel();
   });
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && openId !== null && !document.querySelector('[data-photo-dialog][open]')) closePanel();
+    if (event.key !== 'Escape' || document.querySelector('[data-photo-dialog][open]')) return;
+    if (openId !== null) closePanel();
+    else if (root.classList.contains('is-fullscreen')) setFullscreen(false);
   });
 
   function openSite(id, opener) {
@@ -173,6 +181,40 @@
   // A link straight to a place (/where-we-work#site-3) opens it.
   var hash = /^#site-(\d+)$/.exec(location.hash);
   if (hash) openSite(Number(hash[1]), null);
+
+  // ---- 5. Full screen ----------------------------------------------------------------------------------------------
+  // Done with CSS (position: fixed over the whole page) rather than the browser's Fullscreen API: it works the same on
+  // every phone (iPhones have no Fullscreen API for pages), keeps the browser's own controls, and needs no permission.
+  var fsBtn = root.querySelector('[data-fullscreen]');
+  var fsLabel = root.querySelector('[data-fullscreen-label]');
+  var inerted = [];
+  if (map && fsBtn) {
+    fsBtn.hidden = false;
+    fsBtn.addEventListener('click', function () { setFullscreen(!root.classList.contains('is-fullscreen')); });
+  }
+
+  function setFullscreen(on) {
+    root.classList.toggle('is-fullscreen', on);
+    document.documentElement.classList.toggle('map-fullscreen-open', on);   // CSS stops the page behind from scrolling
+    fsLabel.textContent = on ? 'Exit Full Screen' : 'Full Screen';
+    // In full screen the wheel zooms the map (there is no page to scroll); outside it, the wheel scrolls the page.
+    if (on) map.scrollWheelZoom.enable(); else map.scrollWheelZoom.disable();
+    // Everything outside the map is covered, so take it out of the Tab order and away from screen readers too.
+    if (on) {
+      for (var el = root; el && el !== document.body; el = el.parentElement) {
+        Array.prototype.forEach.call(el.parentElement.children, function (sib) {
+          if (sib !== el && sib.tagName !== 'SCRIPT' && !sib.hasAttribute('inert') && !sib.matches('dialog')) { sib.setAttribute('inert', ''); inerted.push(sib); }
+        });
+      }
+    } else {
+      inerted.forEach(function (sib) { sib.removeAttribute('inert'); });
+      inerted = [];
+    }
+    frame();
+    var site = data.sites.filter(function (x) { return x.id === openId; })[0];
+    if (site) map.setView([site.lat, site.lng], map.getZoom());    // keep the open place in view
+    fsBtn.focus();
+  }
 
   // ---- 4. Photo viewer ---------------------------------------------------------------------------------------------
   var dialog = document.querySelector('[data-photo-dialog]');
