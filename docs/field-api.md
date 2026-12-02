@@ -1,6 +1,8 @@
 # Field App API Contract
 
-The field app (`public/field/`) is finished on the phone side and is tested against an in-memory stub (`tests/field/stub-server.mjs`). The real server routes must follow this contract. Whoever builds them: the stub is the working reference, and `npm run test:field` must still pass against it.
+The field app (`public/field/`) talks to the real server routes in `src/routes/field.js` (checks in `src/lib/field-entry.js`, photo storage in `src/lib/photo-store.js`). They follow this contract, and `npm run test:field` (a stand-in server, for the flaky-connection cases) and `npm run test:field:real` (the real server and a real PostgreSQL) both prove it in a real browser.
+
+**Built and tested (2026-12-02):** all three routes below. Entries and photos are stored exactly once however many times they are sent (a UNIQUE column and `ON CONFLICT DO NOTHING`, tested with 20 simultaneous sends of 10 entries). Everything is re-checked on the server. Photos go to the private S3 bucket (`PHOTO_BUCKET`), never the server disk; locally and in tests they are kept in memory. Only `admin` and `editor` roles may record; a `viewer` gets 403. A photo is accepted only for an entry that has recorded consent. The `pillar` the phone sends is validated, but the pillar of record is the project's own.
 
 All routes require a signed-in staff session (cookie). All `POST` and `PUT` calls carry `X-CSRF-Token`, the value returned by `GET /api/field/lookups`.
 

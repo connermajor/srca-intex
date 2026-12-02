@@ -57,6 +57,20 @@
   </div>
 </section>
 
+<%# Where We Work: the same map tool as /where-we-work (views/partials/map-tool.ejs), right after the pillars, so a visitor
+    sees the work as real places with reviewed numbers and photos. Its headings sit under this section's h2. %>
+<section class="section section-tint map-section" aria-labelledby="map-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Where We Work</p>
+      <h2 id="map-h">See the Work Where It Happens</h2>
+      <p class="section-lead">Every place on this map comes from field entries our staff recorded on site and a second person reviewed. Open a place for its numbers and photos.</p>
+    </div>
+    <%- include('partials/map-tool', { map, mapJson, level: 3 }) %>
+    <p class="map-more"><a class="text-link" href="/where-we-work">Open the full map page <%- icon('arrow', 16) %></a></p>
+  </div>
+</section>
+
 <% const bandPhoto = photo('jobs'); %>
 <section class="band" aria-labelledby="model-h">
   <% if (bandPhoto) { %><img class="band-img" src="<%= bandPhoto.src %>" srcset="<%= bandPhoto.srcset %>" sizes="(max-width: 980px) 100vw, 58vw" alt="" width="1200" height="1546" loading="lazy"><% } %>

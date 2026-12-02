@@ -8,14 +8,15 @@ const { createLoginLimiter } = require('../src/middleware');
 const quiet = { log() {}, warn() {}, error() {} };
 const ADMIN = { email: 'ta@preptip.test', password: 'test-only-password-1' };
 
-/** `mfa: true` turns on the required second step (two-step verification) like production; the default skips it so other tests stay short.
+/** `photoStore` replaces where field photos are read from (see src/lib/photo-store.js).
+ *  `mfa: true` turns on the required second step (two-step verification) like production; the default skips it so other tests stay short.
  *  Wipe the test database, create the tables + starter data, and start the app on a random port. */
-async function startApp({ loginMax = 8, mfa = false } = {}) {
+async function startApp({ loginMax = 8, mfa = false, photoStore } = {}) {
   const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
   await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   await initDb(pool, { ADMIN_EMAIL: ADMIN.email, ADMIN_PASSWORD: ADMIN.password }, quiet);
   const app = createApp({ pool, env: { SESSION_SECRET: 'test-secret', MFA_REQUIRED: mfa ? 'true' : 'false' }, limiter: createLoginLimiter({ max: loginMax }),
-    getUsdToSbd: async () => ({ rate: 8.05, asOf: '2026-12-01T00:02:31.000Z', stale: false }) });
+    getUsdToSbd: async () => ({ rate: 8.05, asOf: '2026-12-01T00:02:31.000Z', stale: false }), photoStore });
   const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
   return { pool, base, close: async () => { server.close(); await pool.end(); } };

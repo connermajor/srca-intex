@@ -9,6 +9,7 @@
     * the database login and the site's keys are NOT written here: they are environment properties that point at Secrets Manager
       (srca/database/app-role and srca/app/settings), and Beanstalk fetches the values itself when a server starts
     * health check at /health/live, "enhanced" health reporting, servers must use the newer metadata service (IMDSv2)
+  Running it again later deploys a new zip to the same environment (and refreshes its environment properties).
   The load balancer needs permission to reach the servers. The servers' security group starts with no inbound rules, so after the environment
   exists this script adds ONE rule: port 80 from the load balancer's own security group, and nothing else.
   It does NOT set up HTTPS or your own domain yet (that needs the domain decision). Until then the site is reachable over plain http on
@@ -98,7 +99,7 @@ Say ("  " + $zipName + ' (' + [math]::Round((Get-Item -LiteralPath $BundlePath).
 # The settings. Plain ones first, then the ones that point at Secrets Manager (an ARN, with ":KEY" to pick one field of the secret).
 $plain = [ordered]@{
   NODE_ENV = 'production'; DATABASE_HOST = $res.dbEndpoint; DATABASE_PORT = '5432'; DATABASE_NAME = 'srca'; DATABASE_TLS_MODE = 'verify-full'
-  DATABASE_INIT = 'off'; MFA_REQUIRED = 'true'; EMAIL_TRANSPORT = 'console'; AWS_REGION = $Region
+  DATABASE_INIT = 'off'; MFA_REQUIRED = 'true'; EMAIL_TRANSPORT = 'console'; AWS_REGION = $Region; PHOTO_BUCKET = $res.photoBucket
 }
 $secretRefs = [ordered]@{
   DATABASE_USER = "$($res.dbAppSecretArn):username"; DATABASE_PASSWORD = "$($res.dbAppSecretArn):password"
@@ -155,7 +156,13 @@ Say "  Version $version" 'Green'
 
 if ($existingEnv) {
   Step 'Deploying to the existing environment'
-  [void](Invoke-AwsOrFail 'Deploying' @('elasticbeanstalk', 'update-environment', '--application-name', $AppName, '--environment-name', $EnvName, '--version-label', $version))
+  # Also send the environment PROPERTIES (plain and Secrets Manager ones), so a setting added in a newer version of this script reaches the running
+  # environment. Only those: the network and server settings are fixed at creation and are left alone on a running site.
+  $propFile = New-TempFile (ConvertTo-Json -InputObject @($options | Where-Object { $_.Namespace -like 'aws:elasticbeanstalk:application:*' }) -Depth 5)
+  try {
+    [void](Invoke-AwsOrFail 'Deploying' @('elasticbeanstalk', 'update-environment', '--application-name', $AppName, '--environment-name', $EnvName,
+      '--version-label', $version, '--option-settings', (ConvertTo-FileUrl $propFile)))
+  } finally { Remove-TempFile $propFile }
 } else {
   Step 'Starting the environment'
   $optFile = New-TempFile (ConvertTo-Json -InputObject @($options) -Depth 5)     # holds names and Secrets Manager ARNs only; no secret values

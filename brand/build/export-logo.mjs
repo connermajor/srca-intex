@@ -35,11 +35,11 @@ for (const v of ['color', 'black', 'white']) {
   await pdf(`srca-logo-${v}.svg`, `srca-logo-${v}.pdf`);
   await pdf(`srca-icon-${v}.svg`, `srca-icon-${v}.pdf`);
 }
-// App icons (home-screen icon for the installable field app, browser tab icon).
+// App icons (home-screen icons for the installable field app).
 await png('srca-app-icon.svg', 512, 'srca-app-icon-512.png');
 await png('srca-app-icon.svg', 192, 'srca-app-icon-192.png');
 await png('srca-app-icon-maskable.svg', 512, 'srca-app-icon-maskable-512.png');
 await png('srca-app-icon.svg', 180, 'apple-touch-icon.png');
-await png('srca-app-icon.svg', 32, 'favicon-32.png');
+// The browser favicon is cropped from the selected website logo, not from the field-app icon.
 await browser.close();
 console.log('Exported:', fs.readdirSync(pngDir).length, 'PNG and', fs.readdirSync(pdfDir).length, 'PDF files');

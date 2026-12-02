@@ -32,6 +32,10 @@ Supporting tokens provide dark-blue hover states, pale blue and green tints, bor
 
 Do not rely on color alone: "approved" also says "approved", errors also say what is wrong.
 
+### Pillars (map only)
+
+The Where We Work map shows each pillar by its icon (Education: book, Clean Water and Shelter: droplet, Job Creation: people), the same icons as the Our Work pages, always beside the pillar's name. Pillars have no colors of their own.
+
 ## Type
 
 | Token | Size | Font | Use |
@@ -65,6 +69,7 @@ Do not rely on color alone: "approved" also says "approved", errors also say wha
 | Sun button | `.btn.btn-sun` | The main action on photos and dark bands |
 | Ghost button | `.btn.btn-ghost` | White outline pill for other actions on dark |
 | Sizes | `.btn-sm`, `.btn-lg`, `.btn-block` | Every button is at least 44 px tall (36 px for `.btn-sm`) |
+| Website logo | `.brand-logo-mark` + `.brand-logo-word` | Header lockup cropped from the selected upper mark; the full lockup appears in the footer on a white tile |
 | Eyebrow | `.eyebrow` | Short label with a sun dash before it. Ocean on light, sun on dark |
 | Hero | `.hero` + `.hero-grid` + `.hero-visual` | Mission copy beside a photo, blue primary action, and three live figures from `results.js` |
 | Page photo | `partials/page-photo.ejs` | A wide rounded photo under a page title |

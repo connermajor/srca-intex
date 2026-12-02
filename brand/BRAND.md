@@ -1,38 +1,41 @@
 # SRCA Brand Guide
 
-> **Status: placeholder logo.** The current logo is temporary. A new direction is being explored; do not treat any draft as final until SRCA reviews it.
+> **Website logo selected.** The full-color logo supplied by the user is now used on the public website. Use the upper full logo only; the lower app tile in the reference image was not selected. Ask SRCA's local team to review the mark before institutional publication. The app icon remains separate and unchanged.
 
 The identity for Solomon Rise & Care Association (SRCA): logo, colors, type, and photo guidance. It covers the website, the field app, and printed materials.
 
-**Ownership:** SRCA owns all rights to the logo and this brand. The mark is original artwork drawn for this project (basic shapes only), and the typeface is open source (SIL Open Font License). Nothing here is licensed from a third party.
+**Artwork source:** the selected website logo was supplied as a Gemini-generated raster image. Confirm usage rights with SRCA before institutional publication. The image is not an editable vector; do not claim it is original in-house artwork.
 
 ## The Idea
 
-**The logo direction is open.** Keep the Solomon Islands flag-inspired blue, yellow, and green palette. Explore symbols that feel meaningful to Solomon Islands communities, then review the concepts with SRCA before selecting a direction.
+**A sun over waves, held by open hands.** The selected website logo uses the SRCA blue, green, and gold palette. Its visible wordmark reads **Solomon Rise & Care**; “Association” has been removed from the logo. Use the provided image crops as-is; the white spaces are part of the artwork. Do not substitute the lower app tile from the reference image.
 
 **Cultural fit.** Any new mark should use original geometry and avoid borrowing traditional patterns, carvings, canoe prows, shell money designs, or other community-owned motifs. The blue, green, and yellow palette is inspired by the Solomon Islands flag without reproducing it. **Ask SRCA's local team to review new concepts for local meaning, accuracy, and fit.**
 
-> **Open question for the client:** the kickoff presentation's title slide shows an existing logo (a flower with flag-colored stripes), while the project brief says SRCA has no visual identity. We designed an original mark as the brief asks and did not copy that one. Please ask the TA whether the slide's logo is official; if SRCA already uses it, the team should discuss before presenting ours as "the" brand.
+> **Open question for SRCA:** the kickoff presentation's title slide shows a different logo (a flower with flag-colored stripes). Confirm whether it is already in official use and whether the selected website logo is the intended public identity.
 
 ## Logo Files
 
-All in `brand/`. SVG is the editable master; open it in Figma, Inkscape, or Illustrator. The lettering is converted to outlines, so no font is needed to display or print it.
+The website image asset is in `public/img/`. The older SVG set in `brand/logo/` remains available as a previous placeholder, not as the website logo master.
 
 | Use | Color | One-color black | One-color white |
 |---|---|---|---|
-| **Full logo** (icon, name, and "Association") | `logo/srca-logo-color.svg` | `logo/srca-logo-black.svg` | `logo/srca-logo-white.svg` |
-| **Compact icon** (favicon, small spaces) | `logo/srca-icon-color.svg` | `logo/srca-icon-black.svg` | `logo/srca-icon-white.svg` |
-| **App icon** (home screen, social avatar) | `logo/srca-app-icon.svg` and `logo/srca-app-icon-maskable.svg` | | |
+| **Website full logo** (vertical lockup, used in footer; “Association” omitted) | `../public/img/srca-logo.jpg` | — | — |
+| **Website header lockup** (mark and “Solomon Rise & Care” wordmark cropped from the upper logo) | `../public/img/srca-mark.jpg` + `../public/img/srca-wordmark.jpg` | — | — |
+| **Website favicon** (mark cropped from the upper logo) | `../public/img/favicon-32.png` | — | — |
+| **Field app icon** (separate, unchanged) | `logo/srca-app-icon.svg` and `logo/srca-app-icon-maskable.svg` | | |
 
-Exports: `png/` (1200 px wide logos, 512 px icons, and the 192, 512, 180, and 32 px app icons) and `pdf/` (vector, for print shops). Regenerate everything with `node brand/build/build-logo.mjs` and then `node brand/build/export-logo.mjs` (see the comments at the top of each script).
+The selected website artwork is a cropped raster supplied by the user. The older editable SVG logo set in `brand/logo/` is retained as a prior placeholder and is not used by the website. The export script still generates that legacy set and the separate field-app icons; it does not overwrite the website logo or favicon.
 
-**Which one to use:** the color logo on cream or white. The white logo on the dark blue. The black logo for one-color printing, photocopies, and forms. The compact icon when the full logo would be smaller than 100 px wide.
+**Which one to use:** the full website logo on a white background. The footer places it on a white tile so its white spaces remain visible against the dark footer. The field app continues to use its existing separate app icon.
 
-**Minimum size:** full logo, 120 px (30 mm) wide. Below that the word "Association" is too small to read, so use the compact icon. Compact icon, 16 px.
+**Minimum size:** keep the full website logo at least 88 px tall and the header wordmark at least 34 px tall so the name remains legible. Use the website favicon only in browser tabs.
 
-**Clear space:** keep an uncluttered margin around the logo, at least one quarter of the compact icon's height. Do not crowd it with text or edges.
+For print or other large formats, create and review a vector master before use; the selected website artwork is raster.
 
-**Do not:** stretch or rotate the logo, recolor it outside the palette, put the color logo on a busy photo (use the white version over a dark area instead), or add shadows and outlines.
+**Clear space:** keep an uncluttered margin around the full logo, at least one tenth of its displayed width. Do not crowd it with text or edges.
+
+**Do not:** stretch or rotate the logo, recolor it, place it directly on a busy photo, or add shadows and outlines.
 
 ## Colors
 

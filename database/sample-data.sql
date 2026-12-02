@@ -28,7 +28,12 @@ ON CONFLICT (user_email) DO NOTHING;
 INSERT INTO locations (location_town, location_province, location_latitude, location_longitude) VALUES
   ('Honiara', 'Guadalcanal',      -9.43330, 159.95000),
   ('Auki',    'Malaita',          -8.76760, 160.70340),
-  ('Gizo',    'Western Province', -8.10300, 156.84190)
+  ('Gizo',    'Western Province', -8.10300, 156.84190),
+  -- More project sites for the "Where We Work" map (approximate town centres; staff correct them in admin).
+  ('Tetere',   'Guadalcanal',      -9.41670, 160.23330),
+  ('Malu''u',  'Malaita',          -8.35500, 160.63900),
+  ('Munda',    'Western Province', -8.32700, 157.26400),
+  ('Kirakira', 'Makira-Ulawa',     -10.45400, 161.92000)
 ON CONFLICT (location_town, location_province) DO NOTHING;
 
 INSERT INTO partner_orgs (partner_org_name, partner_org_type, partner_org_country, partner_org_website, partner_org_status, partner_org_notes) VALUES
@@ -87,7 +92,12 @@ SELECT p.pillar, l.location_id, p.name, p.status, p.start::date, p.budget
   FROM (VALUES
     ('education',         'Honiara', 'Guadalcanal School Registration', 'active',  '2026-01-15', 40000),
     ('basic_human_needs', 'Auki',    'Auki Wash Stations',              'active',  '2025-06-01', 60000),
-    ('job_creation',      'Gizo',    'Gizo Shave Ice Pilot',            'planned', '2027-02-01',  8000)
+    ('job_creation',      'Gizo',    'Gizo Shave Ice Pilot',            'planned', '2027-02-01',  8000),
+    ('education',         'Tetere',   'Tetere School Fees',             'active',  '2025-09-01', 25000),
+    ('education',         'Auki',     'Auki School Fees',               'active',  '2025-06-01', 20000),
+    ('basic_human_needs', 'Malu''u',  'Malu''u Wash Stations',          'active',  '2026-02-01', 45000),
+    ('basic_human_needs', 'Kirakira', 'Kirakira Home Repairs',          'active',  '2026-03-15', 30000),
+    ('job_creation',      'Munda',    'Munda Farm and Gardens Pilot',   'active',  '2026-08-01', 12000)
   ) AS p (pillar, town, name, status, start, budget)
   JOIN locations l ON l.location_town = p.town;
 
@@ -115,7 +125,25 @@ SELECT e.uuid::uuid, p.project_id, p.location_id, st.student_id, e.type, e.day::
     ('c92f4d58-3a7b-4e2f-9d1c-0a1b2c3d4e03', 'Auki Wash Stations',              NULL,     'visit',         '2026-11-25', 'Replaced broken tap handle',
      TRUE,  'Station owner',                 FALSE, FALSE, 'grace.fiu@example.org',   'approved',     '2026-11-27 12:00+11', '2026-11-25 14:05+11', '2026-11-27 07:55+11', 'PHONE-12'),
     ('d03a5e69-4b8c-4f30-8e2d-1b2c3d4e5f04', 'Gizo Shave Ice Pilot',            NULL,     'visit',         '2026-11-27', 'Site photos only; no people',
-     FALSE, NULL,                            FALSE, FALSE, 'mary.tagini@example.org', 'not_required', NULL,                  '2026-11-27 11:20+11', '2026-11-27 11:21+11', 'LAPTOP-01')
+     FALSE, NULL,                            FALSE, FALSE, 'mary.tagini@example.org', 'not_required', NULL,                  '2026-11-27 11:20+11', '2026-11-27 11:21+11', 'LAPTOP-01'),
+    -- For the map: approved entries with consent at more sites, plus two that must NOT show publicly
+    -- (an approved entry with no consent: counted, photo hidden; and a pending entry: not counted at all).
+    ('e1a2b3c4-5d6e-4f70-8a9b-0c1d2e3f4a05', 'Tetere School Fees',           NULL, 'people_served',    '2026-10-14', 'Term 4 registrations at the primary school',
+     TRUE,  'Head teacher',                  FALSE, FALSE, 'john.kele@example.org',   'approved',     '2026-10-16 09:00+11', '2026-10-14 11:30+11', '2026-10-14 17:02+11', 'PHONE-04'),
+    ('f2b3c4d5-6e7f-4081-9b0c-1d2e3f4a5b06', 'Tetere School Fees',           NULL, 'visit',            '2026-11-18', 'Delivered exercise books',
+     TRUE,  'Class teacher',                 FALSE, FALSE, 'john.kele@example.org',   'approved',     '2026-11-19 10:30+11', '2026-11-18 09:45+11', '2026-11-18 16:10+11', 'PHONE-04'),
+    ('a3c4d5e6-7f80-4192-8c1d-2e3f4a5b6c07', 'Malu''u Wash Stations',        NULL, 'visit',            '2026-11-05', 'Three new stations handed over to families',
+     TRUE,  'Village chief',                 FALSE, FALSE, 'grace.fiu@example.org',   'approved',     '2026-11-07 08:20+11', '2026-11-05 13:15+11', '2026-11-06 07:40+11', 'PHONE-12'),
+    ('b4d5e6f7-8091-42a3-9d2e-3f4a5b6c7d08', 'Malu''u Wash Stations',        NULL, 'visit',            '2026-11-26', 'Checked taps and tanks; no photo consent given',
+     FALSE, NULL,                            FALSE, FALSE, 'grace.fiu@example.org',   'approved',     '2026-11-28 09:10+11', '2026-11-26 10:05+11', '2026-11-27 08:30+11', 'PHONE-12'),
+    ('c5e6f708-91a2-43b4-8e3f-4a5b6c7d8e09', 'Munda Farm and Gardens Pilot', NULL, 'business_metrics', '2026-11-20', 'First market day for vegetables and eggs',
+     TRUE,  'Farm crew lead',                FALSE, FALSE, 'mary.tagini@example.org', 'approved',     '2026-11-22 14:00+11', '2026-11-20 15:30+11', '2026-11-20 19:12+11', 'LAPTOP-01'),
+    ('d6f70819-a2b3-44c5-9f4a-5b6c7d8e9f10', 'Kirakira Home Repairs',        NULL, 'visit',            '2026-11-12', 'Roofs replaced on two homes before cyclone season',
+     TRUE,  'Homeowners',                    FALSE, FALSE, 'grace.fiu@example.org',   'approved',     '2026-11-14 11:45+11', '2026-11-12 12:20+11', '2026-11-13 06:55+11', 'PHONE-12'),
+    ('e708192a-b3c4-45d6-8a5b-6c7d8e9f0a11', 'Kirakira Home Repairs',        NULL, 'visit',            '2026-11-29', 'Started a third roof',
+     TRUE,  'Homeowner',                     FALSE, FALSE, 'grace.fiu@example.org',   'pending',      NULL,                  '2026-11-29 10:00+11', '2026-11-29 18:20+11', 'PHONE-12'),
+    ('f8192a3b-c4d5-46e7-9b6c-7d8e9f0a1b12', 'Auki School Fees',             NULL, 'people_served',    '2026-11-10', 'Fees paid for the new term',
+     TRUE,  'Parents of the students shown', TRUE,  TRUE,  'john.kele@example.org',   'approved',     '2026-11-11 09:30+11', '2026-11-10 10:40+11', '2026-11-10 17:45+11', 'PHONE-04')
   ) AS e (uuid, project, student, type, day, notes, consent, names, child, guardian, recorder, review, reviewed, captured, synced, device)
   JOIN projects p ON p.project_name = e.project
   JOIN users rec ON rec.user_email = e.recorder
@@ -125,11 +153,21 @@ SELECT e.uuid::uuid, p.project_id, p.location_id, st.student_id, e.type, e.day::
 INSERT INTO field_entry_metrics (field_entry_id, metric_type, metric_value)
 SELECT f.field_entry_id, m.metric, m.value FROM field_entries f
   JOIN (VALUES ('7f3c2a1e-4b9d-4e21-9a6f-1c2d3e4f5a01', 'students_registered', 1), ('b81e3c47-2f6a-4d10-8c3b-9e0f1a2b3c02', 'students_registered', 1),
-               ('c92f4d58-3a7b-4e2f-9d1c-0a1b2c3d4e03', 'stations_inspected', 1),  ('d03a5e69-4b8c-4f30-8e2d-1b2c3d4e5f04', 'vendor_sites_scouted', 2))
+               ('c92f4d58-3a7b-4e2f-9d1c-0a1b2c3d4e03', 'stations_inspected', 1),  ('d03a5e69-4b8c-4f30-8e2d-1b2c3d4e5f04', 'vendor_sites_scouted', 2),
+               ('e1a2b3c4-5d6e-4f70-8a9b-0c1d2e3f4a05', 'students_registered', 18), ('f2b3c4d5-6e7f-4081-9b0c-1d2e3f4a5b06', 'students_registered', 6),
+               ('a3c4d5e6-7f80-4192-8c1d-2e3f4a5b6c07', 'stations_built', 3),       ('a3c4d5e6-7f80-4192-8c1d-2e3f4a5b6c07', 'people_served', 42),
+               ('b4d5e6f7-8091-42a3-9d2e-3f4a5b6c7d08', 'stations_inspected', 2),
+               ('c5e6f708-91a2-43b4-8e3f-4a5b6c7d8e09', 'jobs_created', 4),         ('c5e6f708-91a2-43b4-8e3f-4a5b6c7d8e09', 'revenue_sbd', 1850),
+               ('d6f70819-a2b3-44c5-9f4a-5b6c7d8e9f10', 'homes_repaired', 2),       ('e708192a-b3c4-45d6-8a5b-6c7d8e9f0a11', 'homes_repaired', 1),
+               ('f8192a3b-c4d5-46e7-9b6c-7d8e9f0a1b12', 'students_registered', 9))
     AS m (uuid, metric, value) ON f.field_entry_client_id = m.uuid::uuid;
 
 INSERT INTO field_entry_photos (field_entry_id, client_photo_id, photo_s3_key, photo_bytes)
 SELECT f.field_entry_id, gen_random_uuid(), 'sample/' || f.field_entry_client_id || '.jpg', 150000 FROM field_entries f;
+-- A second photo on a few entries. The picture files are generated placeholders in database/sample-photos/ (no real people).
+INSERT INTO field_entry_photos (field_entry_id, client_photo_id, photo_s3_key, photo_bytes)
+SELECT f.field_entry_id, gen_random_uuid(), 'sample/' || f.field_entry_client_id || '-2.jpg', 150000 FROM field_entries f
+ WHERE f.field_entry_client_id IN ('a3c4d5e6-7f80-4192-8c1d-2e3f4a5b6c07', 'c5e6f708-91a2-43b4-8e3f-4a5b6c7d8e09', 'd6f70819-a2b3-44c5-9f4a-5b6c7d8e9f10');
 
 INSERT INTO receipts (field_entry_id, receipt_amount, receipt_currency, receipt_vendor, receipt_photo_s3_key)
 SELECT f.field_entry_id, r.amount, 'SBD', r.vendor, 'sample/receipt-' || f.field_entry_id || '.jpg' FROM field_entries f

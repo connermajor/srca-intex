@@ -5,7 +5,10 @@
 //   /our-work         the three pillars, and one page for each
 //   /accountability   how the money and the numbers are handled
 //   /privacy          the privacy policy
-// Still to come (they need the database design): Get Involved and the inquiry form, Contact, Our Businesses, the Impact Map and
+//   /where-we-work    the map of field sites, built from APPROVED field entries (src/lib/map-data.js)
+//   /api/map          the same map data as JSON
+//   /where-we-work/photos/:id   one consented field photo (checked on every request)
+// Still to come (they need the database design): Get Involved and the inquiry form, Contact, Our Businesses and
 // the University Project Board. Each page is its own template in views/, with its words in src/lib/content.js.
 // =====================================================================================================
 const express = require('express');
@@ -14,6 +17,15 @@ const path = require('node:path');
 const { PILLARS, bySlug } = require('../lib/content');
 const { getHeadlineResults } = require('../lib/results');
 const { renderBody } = require('../lib/format');
+const { getMapData, getPublicPhotoKey } = require('../lib/map-data');
+const { createPhotoStore, isJpeg } = require('../lib/photo-store');
+
+/** The map data plus the same data as JSON for public/js/map.js. "<" is escaped so no text in the data can ever close
+ *  the <script> block it is written into. Used by the home page and /where-we-work (views/partials/map-tool.ejs). */
+async function mapLocals(pool) {
+  const map = await getMapData(pool);
+  return { map, mapJson: JSON.stringify(map).replace(/</g, '\\u003c') };
+}
 
 /** Make text safe to use inside an ILIKE pattern: % and _ are wildcards, so treat them as plain characters. */
 const likePattern = (text) => `%${String(text).replace(/[\\%_]/g, '\\$&')}%`;
@@ -21,8 +33,10 @@ const likePattern = (text) => `%${String(text).replace(/[\\%_]/g, '\\$&')}%`;
 // The privacy text is read once at startup from content/privacy-policy.txt.
 const PRIVACY_TEXT = fs.readFileSync(path.join(__dirname, '..', '..', 'content', 'privacy-policy.txt'), 'utf8');
 
-function publicRoutes(pool) {
+/** @param {{ photoStore?: { get(key: string): Promise<Buffer|null> } }} [deps]  tests pass a fake photo store */
+function publicRoutes(pool, deps = {}) {
   const router = express.Router();
+  const photoStore = deps.photoStore || createPhotoStore();
 
   router.get('/', async (req, res) => {
     res.render('index', {
@@ -31,6 +45,7 @@ function publicRoutes(pool) {
       signedOut: req.query.signedout === '1',
       results: await getHeadlineResults(pool),
       pillars: PILLARS,
+      ...(await mapLocals(pool)),           // the "Where We Work" map section, after the three pillars
     });
   });
 
@@ -71,6 +86,34 @@ function publicRoutes(pool) {
       description: 'How Solomon Rise & Care Association is funded, how it counts its results, and where to find its reports.',
       results: await getHeadlineResults(pool),
     });
+  });
+
+  // ---- Where We Work: the map ------------------------------------------------------------------------
+  // The page is rendered on the server with the full list of sites and their numbers, so it works with no JavaScript,
+  // with a screen reader, and when the map tiles (an outside service, OpenStreetMap) fail to load. public/js/map.js then
+  // draws the map from the same data, which it reads from a JSON block in the page (no second request).
+  router.get('/where-we-work', async (req, res) => {
+    res.render('where-we-work', {
+      title: 'Where We Work',
+      description: 'A map of the villages and towns in the Solomon Islands where SRCA works, with results counted from reviewed field entries.',
+      ...(await mapLocals(pool)),
+    });
+  });
+
+  router.get('/api/map', async (req, res) => {
+    res.set('Cache-Control', 'public, max-age=300');      // five minutes: fresh enough, and spares the database
+    res.json(await getMapData(pool));
+  });
+
+  // A photo is served only while its entry is approved and has consent. Any other id, including a guessed one, is a
+  // plain 404 (we do not say whether the photo exists). The bytes must really be a JPEG before we send them.
+  router.get('/where-we-work/photos/:id', async (req, res, next) => {
+    if (!/^\d{1,9}$/.test(req.params.id)) return next();
+    const key = await getPublicPhotoKey(pool, Number(req.params.id));
+    const bytes = key ? await photoStore.get(key) : null;
+    if (!bytes || !isJpeg(bytes)) return next();
+    res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+    return res.send(bytes);
   });
 
   router.get('/privacy', (req, res) => {
