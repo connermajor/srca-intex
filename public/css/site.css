@@ -848,3 +848,52 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
   .is-fullscreen .map-main { bottom: 46vh; }
   .is-fullscreen .map-side { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; height: 46vh; border-radius: var(--radius) var(--radius) 0 0; padding: 18px; }
 }
+
+/* ---------- Staff dashboard (views/admin/dashboard.ejs) ----------
+   One headline metric card, then small panels. Bars are inline SVG (the CSP forbids inline styles) and always have their number as text
+   beside them, so color and length are never the only way to read a value. Status is a word in a badge, never color alone. */
+.metric-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-5) var(--space-7); background: var(--surface);
+  border: 1px solid var(--line); border-left: 6px solid var(--ocean); border-radius: var(--radius); padding: var(--space-6); box-shadow: var(--shadow-1); }
+.metric-hero.is-late { border-left-color: var(--err-ink); }
+.metric-hero-title { font-size: var(--text-h3); font-family: var(--font); font-weight: 700; color: var(--ink); }
+.metric-hero-value { font-family: var(--font-head); font-size: clamp(3.5rem, 8vw, 5.5rem); line-height: 1; color: var(--ocean); margin-top: var(--space-3); }
+.metric-hero-status { margin-top: var(--space-3); color: var(--ink-2); }
+.metric-hero-status .badge { margin-right: 6px; }
+.metric-facts { display: grid; gap: var(--space-3); align-content: start; }
+.metric-facts > div, .dash-facts > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 4px 16px; padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
+.metric-facts dt, .dash-facts dt { color: var(--ink-2); font-size: 0.93rem; }
+.metric-facts dd, .dash-facts dd { font-weight: 600; }
+.metric-hero-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); }
+.metric-why { flex: 1 1 320px; color: var(--ink-2); font-size: 0.95rem; }
+.as-of { flex-basis: 100%; color: var(--ink-3); font-size: var(--text-small); }
+.dash-panels-section { padding-top: 0 !important; }
+.dash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
+.dash-panel { display: flex; flex-direction: column; gap: var(--space-3); }
+.dash-panel-title { font-family: var(--font-head); font-size: 1.45rem; font-weight: 400; line-height: 1.2; }
+.card .dash-sub { margin-top: var(--space-3); font-size: 0.95rem; font-weight: 700; }
+.dash-big { font-family: var(--font-head); font-size: 2.6rem; line-height: 1; color: var(--ocean); }
+.dash-big span { font-family: var(--font); font-size: 1rem; color: var(--ink-2); }
+.dash-note { color: var(--ink-2); font-size: 0.95rem; }
+.dash-facts { display: grid; gap: var(--space-3); }
+.dash-facts.counts dd { font-family: var(--font-head); font-size: 1.6rem; font-weight: 400; text-align: right; }
+.dash-panel-link { margin-top: auto; padding-top: var(--space-2); font-weight: 600; }
+.bar-list { list-style: none; padding: 0; display: grid; gap: 8px; }
+.bar-list li { display: grid; grid-template-columns: minmax(0, 1fr) 3ch; gap: 2px 12px; align-items: baseline; }
+.bar-list .bar-num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bar-track { grid-column: 1 / -1; width: 100%; height: 8px; display: block; }
+.bar-bg { fill: var(--color-primary-soft); }
+.bar-fill { fill: var(--ocean); }
+.bar-fill.green { fill: var(--color-secondary); }
+.activity-list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.activity-list li { padding-left: 12px; border-left: 3px solid var(--line); }
+.activity-list li.is-warn { border-left-color: var(--err-ink); }
+.activity-what { overflow-wrap: anywhere; }
+.dash-panel .follow-list { margin-top: 0; }
+@media (max-width: 860px) {
+  .metric-hero { grid-template-columns: 1fr; padding: var(--space-5); }
+  .dash-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .metric-facts > div, .dash-facts > div { grid-template-columns: 1fr; }
+  .dash-facts.counts > div { grid-template-columns: minmax(0, 1fr) auto; }
+}

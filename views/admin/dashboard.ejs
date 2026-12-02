@@ -1,5 +1,29 @@
-<%# views/admin/dashboard.ejs: the admin home. One card per table, each with its "Maintain" button. %>
+<%# ===================================================================================================
+   views/admin/dashboard.ejs: the staff dashboard, the first page after signing in (both steps).
+
+   Order is by "what should I do today": the headline metric first (field entries waiting for review, with its goal, last week's figure,
+   an "as of" time and the button that starts the work), then small panels that each link to where that work happens, then the account
+   numbers and the "Maintain ..." tiles. Why this metric: docs/is401/staff-dashboard.md.
+
+   Charts are plain CSS bars. Every bar is decorative (aria-hidden) and its number is printed as text beside it, so a screen reader or a
+   printout gets the same information. No chart library: the admin site stays light.
+   =================================================================================================== %>
 <%- include('../partials/admin-header') %>
+<%
+  const when = (d) => new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
+  const plural = (n, word, many) => `${n} ${n === 1 ? word : (many || word + 's')}`;
+  const pct = (n, max) => (max > 0 ? Math.round((n / max) * 100) : 0);
+  // A bar as inline SVG: the page's Content-Security-Policy forbids inline style attributes, but SVG width attributes are allowed.
+  // pct() is always a whole number from 0 to 100, so nothing from the request or the database is written into this markup.
+  const bar = (p, tone = '') => `<svg class="bar-track" aria-hidden="true" focusable="false" viewBox="0 0 100 8" preserveAspectRatio="none"><rect class="bar-bg" width="100" height="8" rx="2"/><rect class="bar-fill ${tone}" width="${p}" height="8" rx="2"/></svg>`;
+  const canDecide = user.role !== 'viewer';
+  // "Up 3 from 5 at this time last week": a direction in words, never only an arrow or a color.
+  const changeText = (change, before, ago) => change === 0 ? `Same as ${ago} (${before})` : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} from ${before} ${ago}`;
+  const dayName = (key) => new Date(key + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const ACTIONS = { login: 'Signed in', login_failed: 'Failed sign-in', logout: 'Signed out', field_entry_approve: 'Approved a field entry',
+    field_entry_reject: 'Rejected a field entry', field_entry_reopen: 'Reopened a field entry' };
+  const actionName = (a) => ACTIONS[a] || a.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+%>
 
 <section class="page-head">
   <div class="container">
@@ -8,8 +32,149 @@
   </div>
 </section>
 
-<%# At a glance: a few live numbers. Everyone sees their last sign-in and the exchange rate; admins also see account security. %>
-<% const when = (d) => new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC'; %>
+<%# ---- THE HEADLINE METRIC ------------------------------------------------------------------------------------------------- %>
+<section class="section tight" aria-labelledby="today-h">
+  <div class="container">
+    <article class="metric-hero <%= backlog.onTarget ? 'is-ok' : 'is-late' %>">
+      <div class="metric-hero-main">
+        <h2 id="today-h" class="metric-hero-title">Field Entries Waiting for Review</h2>
+        <p class="metric-hero-value"><%= backlog.waiting %></p>
+        <p class="metric-hero-status">
+          <% if (backlog.waiting === 0) { %>
+            <span class="badge stage-partner_donor">On goal</span> Nothing is waiting. The public results are up to date.
+          <% } else if (backlog.onTarget) { %>
+            <span class="badge stage-partner_donor">On goal</span> All waiting entries arrived in the last <%= backlog.goalDays %> days.
+          <% } else { %>
+            <span class="badge badge-err"><%= backlog.pastGoal %> past goal</span>
+            <%= plural(backlog.pastGoal, 'entry has', 'entries have') %> waited more than <%= backlog.goalDays %> days.
+          <% } %>
+        </p>
+      </div>
+      <dl class="metric-facts">
+        <div><dt>Goal</dt><dd>Every entry decided within <%= backlog.goalDays %> days of arriving</dd></div>
+        <div><dt>Oldest waiting</dt><dd><%= backlog.oldestDays === null ? 'None' : (backlog.oldestDays === 0 ? 'Arrived today' : plural(backlog.oldestDays, 'day') + ' (since ' + when(backlog.oldest) + ')') %></dd></div>
+        <div><dt>Compared with last week</dt><dd><%= changeText(backlog.change, backlog.weekAgo, 'at this time last week') %></dd></div>
+        <div><dt>Decided in the last 7 days</dt><dd><%= plural(backlog.decided7d, 'entry', 'entries') %></dd></div>
+      </dl>
+      <div class="metric-hero-foot">
+        <a class="btn btn-primary" href="/admin/review?status=pending"><%- icon('check', 18) %> <%= canDecide ? 'Review the Oldest First' : 'See the Waiting Entries' %></a>
+        <p class="metric-why">Only approved entries count toward the public results, so while an entry waits, the public numbers are behind.
+          <% if (!canDecide) { %>Your role can read the queue; an editor or admin approves entries.<% } %></p>
+        <p class="as-of">As of <%= when(asOf) %>. Calculated live from field entries.</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<%# ---- SUPPORTING PANELS --------------------------------------------------------------------------------------------------- %>
+<section class="section tight dash-panels-section" aria-label="Supporting panels">
+  <div class="container">
+    <div class="dash-grid">
+
+      <%# Where the waiting entries are, so a reviewer who knows one pillar or one province can take those. %>
+      <article class="card dash-panel" aria-labelledby="where-h">
+        <h2 class="dash-panel-title" id="where-h">Where the Waiting Entries Are</h2>
+        <h3 class="dash-sub" id="pillar-h">By pillar</h3>
+        <ul class="bar-list" aria-labelledby="pillar-h">
+          <% const pillarMax = Math.max(0, ...waiting.byPillar.map((r) => r.n)); %>
+          <% waiting.byPillar.forEach((r) => { %>
+            <li><span class="bar-label"><%= r.label %></span><span class="bar-num"><%= r.n %></span>
+              <%- bar(pct(r.n, pillarMax)) %></li>
+          <% }) %>
+        </ul>
+        <h3 class="dash-sub" id="place-h">By place (busiest five)</h3>
+        <% if (!waiting.byPlace.length) { %>
+          <p class="muted">Nothing is waiting.</p>
+        <% } else { %>
+          <ul class="bar-list" aria-labelledby="place-h">
+            <% const placeMax = Math.max(...waiting.byPlace.map((r) => r.n)); %>
+            <% waiting.byPlace.forEach((r) => { %>
+              <li><span class="bar-label"><%= r.label %></span><span class="bar-num"><%= r.n %></span>
+                <%- bar(pct(r.n, placeMax)) %></li>
+            <% }) %>
+          </ul>
+        <% } %>
+        <p class="dash-panel-link"><a href="/admin/review?status=pending">Open Field Review</a></p>
+      </article>
+
+      <%# Is the field app reaching the server? A quiet week can mean a phone with no signal, not a quiet field team. %>
+      <article class="card dash-panel" aria-labelledby="sync-h">
+        <h2 class="dash-panel-title" id="sync-h">Field App Sync</h2>
+        <p class="dash-big"><%= sync.received %> <span>received in the last 7 days</span></p>
+        <p class="dash-note"><%= changeText(sync.change, sync.previous, 'the 7 days before') %>.
+          <%= plural(sync.photos, 'photo') %> with them.</p>
+        <ul class="bar-list days" aria-label="Entries received each day, last 7 days (UTC)">
+          <% const dayMax = Math.max(0, ...sync.days.map((d) => d.n)); %>
+          <% sync.days.forEach((d) => { %>
+            <li><span class="bar-label"><%= dayName(d.day) %></span><span class="bar-num"><%= d.n %></span>
+              <%- bar(pct(d.n, dayMax), 'green') %></li>
+          <% }) %>
+        </ul>
+        <dl class="dash-facts">
+          <div><dt>Typical wait on the phone</dt><dd><%= sync.medianDelayHours === null ? 'No entries this week' : sync.medianDelayHours + ' hours (median)' %></dd></div>
+          <div><dt>Longest wait on the phone</dt><dd><%= sync.maxDelayHours === null ? 'No entries this week' : sync.maxDelayHours + ' hours' %></dd></div>
+          <div><dt>Last entry received</dt><dd><%= sync.lastReceived ? when(sync.lastReceived) : 'Never' %></dd></div>
+        </dl>
+        <p class="dash-panel-link"><a href="/admin/review?status=all">See every entry received</a></p>
+      </article>
+
+      <%# The lite CRM: people waiting on SRCA. Everyone signed in sees it (viewers can read the CRM). %>
+      <article class="card dash-panel" aria-labelledby="crm-h">
+        <h2 class="dash-panel-title" id="crm-h">People Waiting on Us</h2>
+        <dl class="dash-facts counts">
+          <div><dt><a href="/admin/crm?overdue=1">Inquiries past the 5-business-day goal</a></dt><dd class="<%= crm.overdue ? 'due-now' : '' %>"><%= crm.overdue %></dd></div>
+          <div><dt>Inquiries waiting for a reply</dt><dd><%= crm.new_inquiries %></dd></div>
+          <div><dt><a href="/admin/crm?due=1">Follow-ups due now</a></dt><dd class="<%= crm.due ? 'due-now' : '' %>"><%= crm.due %></dd></div>
+        </dl>
+        <h3 class="dash-sub" id="follow-h">Follow-Ups Due This Week</h3>
+        <% if (!followUps.length) { %>
+          <p class="muted">Nothing due in the next seven days.</p>
+        <% } else { %>
+          <ul class="follow-list" aria-labelledby="follow-h">
+            <%# At most four here so the panel stays short; the CRM's own filter has the rest. %>
+            <% followUps.slice(0, 4).forEach((f) => { %>
+              <li>
+                <span class="<%= f.late ? 'due-now' : '' %>"><%= fmtDate(f.interaction_follow_up_date) %><%= f.late ? ' (late)' : '' %></span>
+                <span class="follow-what"><a href="/admin/crm/<%= f.contact_id %>#timeline"><%= f.name %></a>: <%= clip(f.interaction_summary, 90) %>
+                  <span class="crm-sub">Owner: <%= f.owner_name || 'nobody yet' %></span></span>
+                <% if (canDecide) { %>
+                  <form class="inline-form" method="post" action="/admin/crm/<%= f.contact_id %>/interactions/<%= f.interaction_id %>/done">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken() %>"><input type="hidden" name="back" value="dashboard">
+                    <button class="btn btn-secondary btn-sm" type="submit"><%- icon('check', 14) %> Mark Done<span class="sr-only"> for <%= f.name %></span></button>
+                  </form>
+                <% } %>
+              </li>
+            <% }) %>
+          </ul>
+          <% if (followUps.length > 4) { %><p class="dash-note"><%= followUps.length - 4 %> more due this week, on each contact's page in the CRM.</p><% } %>
+        <% } %>
+        <p class="dash-panel-link"><a href="/admin/crm">Open CRM</a> (<%= plural(crm.contacts, 'contact') %>)</p>
+      </article>
+
+      <%# Admins only: the newest audit-log lines, so an unexpected export or failed sign-in is noticed the same day. %>
+      <% if (activity) { %>
+        <article class="card dash-panel" aria-labelledby="activity-h">
+          <h2 class="dash-panel-title" id="activity-h">Recent Activity</h2>
+          <% if (!activity.length) { %>
+            <p class="muted">Nothing recorded yet.</p>
+          <% } else { %>
+            <ol class="activity-list" aria-labelledby="activity-h">
+              <% activity.forEach((a) => { %>
+                <li class="<%= a.action === 'login_failed' ? 'is-warn' : '' %>">
+                  <span class="activity-what"><%= actionName(a.action) %><% if (a.detail && a.detail.toLowerCase() !== actionName(a.action).toLowerCase()) { %>: <%= clip(a.detail, 70) %><% } %></span>
+                  <span class="crm-sub"><%= a.actor_email || 'Someone not signed in' %>, <%= when(a.created_at) %></span>
+                </li>
+              <% }) %>
+            </ol>
+          <% } %>
+          <p class="dash-panel-link"><a href="/admin/audit">Open the Audit Log</a></p>
+        </article>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<%# At a glance: the account numbers. Everyone sees their last sign-in and the exchange rate; admins also see account security. %>
 <section class="section tight" aria-labelledby="glance-h">
   <div class="container">
     <h2 id="glance-h">At a Glance</h2>
@@ -46,61 +211,14 @@
   </div>
 </section>
 
-<%# The lite CRM: what needs a person's attention today. Everyone signed in sees it (viewers can read the CRM). %>
-<section class="section tight" aria-labelledby="crm-h">
+<section class="section tight" aria-labelledby="records-h">
   <div class="container">
-    <div class="row-head">
-      <h2 id="crm-h">CRM</h2>
-      <a class="btn btn-primary" href="/admin/crm">Open CRM</a>
-    </div>
-    <div class="stat-grid">
-      <div class="stat">
-        <p class="stat-value"><%= crm.due %></p>
-        <p class="stat-label">Follow-Ups Due Now</p>
-        <p class="stat-detail"><a href="/admin/crm?due=1">See who needs a follow-up</a></p>
-      </div>
-      <div class="stat">
-        <p class="stat-value"><%= crm.new_inquiries %></p>
-        <p class="stat-label">Inquiries Waiting for a Reply</p>
-        <p class="stat-detail"><%= crm.overdue %> past the five-business-day goal. <a href="/admin/crm?overdue=1">See overdue inquiries</a></p>
-      </div>
-      <div class="stat">
-        <p class="stat-value"><%= crm.contacts %></p>
-        <p class="stat-label">Contacts in the CRM</p>
-        <p class="stat-detail">Donors, partners and volunteers.</p>
-      </div>
-    </div>
-
-    <h3 class="crm-form-title follow-h" id="follow-h">Follow-Ups Due This Week</h3>
-    <% if (!followUps.length) { %>
-      <p class="muted">Nothing due in the next seven days.</p>
-    <% } else { %>
-      <ul class="follow-list" aria-labelledby="follow-h">
-        <% followUps.forEach((f) => { %>
-          <li>
-            <span class="<%= f.late ? 'due-now' : '' %>"><%= fmtDate(f.interaction_follow_up_date) %><%= f.late ? ' (late)' : '' %></span>
-            <span class="follow-what"><a href="/admin/crm/<%= f.contact_id %>#timeline"><%= f.name %></a>: <%= clip(f.interaction_summary, 90) %>
-              <span class="crm-sub">Owner: <%= f.owner_name || 'nobody yet' %></span></span>
-            <% if (user.role !== 'viewer') { %>
-              <form class="inline-form" method="post" action="/admin/crm/<%= f.contact_id %>/interactions/<%= f.interaction_id %>/done">
-                <input type="hidden" name="_csrf" value="<%= csrfToken() %>"><input type="hidden" name="back" value="dashboard">
-                <button class="btn btn-secondary btn-sm" type="submit"><%- icon('check', 14) %> Mark Done<span class="sr-only"> for <%= f.name %></span></button>
-              </form>
-            <% } %>
-          </li>
-        <% }) %>
-      </ul>
-    <% } %>
-  </div>
-</section>
-
-<section class="section tight">
-  <div class="container">
+    <h2 id="records-h">Records</h2>
     <div class="card-grid">
       <% tables.forEach((t) => { %>
         <article class="card admin-tile">
           <p class="admin-count"><%= counts[t.key] %></p>
-          <h2 class="card-title"><%= t.title %></h2>
+          <h3 class="card-title"><%= t.title %></h3>
           <p><%= t.blurb %></p>
           <div class="admin-tile-actions">
             <a class="btn btn-primary" href="/admin/<%= t.key %>">Maintain <%= t.title %></a>
@@ -110,7 +228,7 @@
       <% }) %>
       <% if (user.role === 'admin') { %>
         <article class="card admin-tile">
-          <h2 class="card-title">Audit Log</h2>
+          <h3 class="card-title">Audit Log</h3>
           <p>Who signed in, and who changed what. Read only.</p>
           <div class="admin-tile-actions"><a class="btn btn-primary" href="/admin/audit">Open Audit Log</a></div>
         </article>

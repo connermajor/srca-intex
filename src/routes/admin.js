@@ -1,7 +1,7 @@
 // =====================================================================================================
 // src/routes/admin.js: the signed-in admin area, where Create / Read / Update / Delete happens.
 //
-//   GET  /admin                     dashboard with the "Maintain ..." buttons
+//   GET  /admin                     the staff dashboard: field entries waiting for review first, then panels and the "Maintain ..." buttons
 //   GET  /admin/:table              READ    a table of every row (with search)
 //   GET  /admin/:table/new          a blank form to add a row
 //   POST /admin/:table              CREATE  saves the new row
@@ -18,7 +18,7 @@ const bcrypt = require('bcryptjs');
 const { TABLES, accessFor } = require('../lib/tables');
 const { audit } = require('../lib/audit');
 const { titleCase } = require('../lib/format');
-const { getDashboardMetrics } = require('../lib/metrics');
+const { getDashboardMetrics, getReviewBacklog, getWaitingBreakdown, getSyncHealth, getRecentActivity } = require('../lib/metrics');
 const { getUsdToSbd } = require('../lib/fx');
 const { validateForm, blankValues } = require('../lib/validate');
 const { requireLogin } = require('../middleware');
@@ -103,9 +103,14 @@ function adminRoutes(pool, deps = {}) {
       tables.push({ ...cfg, canWrite: access.write.includes(req.session.user.role) });
     }
     // The two extras never stop the page: the exchange rate has its own timeout and cache, and a failure just hides that tile.
-    const [metrics, fx, crm, followUps] = await Promise.all([getDashboardMetrics(pool, req.session.user), lookupRate().catch(() => null),
-      crmSummary(pool), followUpsDue(pool)]);
-    res.render('admin/dashboard', { title: 'Admin', tables, counts, metrics, fx, crm, followUps });
+    // One `now` for every number on the page, so the "as of" time printed is true for all of them.
+    const now = new Date();
+    const isAdmin = req.session.user.role === 'admin';
+    const [metrics, fx, crm, followUps, backlog, waiting, sync, activity] = await Promise.all([
+      getDashboardMetrics(pool, req.session.user), lookupRate().catch(() => null), crmSummary(pool, { now }), followUpsDue(pool),
+      getReviewBacklog(pool, { now }), getWaitingBreakdown(pool), getSyncHealth(pool, { now }),
+      isAdmin ? getRecentActivity(pool) : Promise.resolve(null)]);          // the audit log is admin-only: other roles never even query it
+    res.render('admin/dashboard', { title: 'Admin', tables, counts, metrics, fx, crm, followUps, backlog, waiting, sync, activity, asOf: now });
   });
 
   // ---- the audit log (admins only, read only) ---------------------------------------------------------------
