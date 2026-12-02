@@ -1,4 +1,5 @@
-// tests/dashboard.test.js: the staff dashboard (/admin) and its numbers (src/lib/metrics.js), against a real PostgreSQL.
+// tests/dashboard.test.js: the staff dashboard (/admin, an overview), the Metrics page (/admin/metrics) and their numbers (src/lib/metrics.js),
+// against a real PostgreSQL.
 // What matters: the headline counts only PENDING entries (approved, rejected and "not required" never count), the goal and the
 // "this time last week" figure use the right time windows, the sync panel's 7-day windows are right, admin-only data stays admin-only,
 // a viewer gets a read-only view, and the page needs a full sign-in (both steps when two-step is required).
@@ -84,12 +85,15 @@ test('sync health: the last 7 UTC days (today included) against the 7 before, wi
   await q('DELETE FROM field_entries');
 });
 
-test('the page needs a sign-in, and the admin sees the headline, its as-of time, the panels and recent activity', { skip }, async () => {
-  const anon = await browser(app.base).get('/admin');
-  assert.equal(anon.status, 302); assert.equal(anon.location, '/login');
+test('both pages need a sign-in; the Metrics page shows the headline, its as-of time, the panels and (for an admin) recent activity', { skip }, async () => {
+  for (const path of ['/admin', '/admin/metrics']) {
+    const anon = await browser(app.base).get(path);
+    assert.equal(anon.status, 302, path); assert.equal(anon.location, '/login', path);
+  }
   await entry({ synced: new Date(Date.now() - 5 * DAY) });                  // real clock here: the page uses "now"
   const admin = browser(app.base); await admin.login();
-  const page = (await admin.get('/admin')).text;
+  const page = (await admin.get('/admin/metrics')).text;
+  assert.match(page, /<h1>Metrics<\/h1>/);
   assert.match(page, /Field Entries Waiting for Review/);
   assert.match(page, /class="metric-hero-value">1</);
   assert.match(page, /1 past goal/);
@@ -97,31 +101,50 @@ test('the page needs a sign-in, and the admin sees the headline, its as-of time,
   assert.match(page, /href="\/admin\/review\?status=pending"/, 'the metric links to where the work happens');
   assert.match(page, /Review the Oldest First/);
   assert.match(page, /Where the Waiting Entries Are/); assert.match(page, /Field App Sync/); assert.match(page, /People Waiting on Us/);
-  assert.match(page, /Recent Activity/); assert.match(page, /href="\/admin\/audit"/);
+  assert.match(page, /Account Security/); assert.match(page, /Recent Activity/); assert.match(page, /href="\/admin\/audit"/);
+  assert.match(page, /href="\/admin\/metrics" aria-current="page"/, 'the sidebar marks Metrics as the current page');
   assert.doesNotMatch(page, /style="/, 'no inline styles (the Content-Security-Policy would block them)');
 });
 
-test('a viewer gets a read-only dashboard with no audit activity; an editor can act but sees no audit activity either', { skip }, async () => {
+test('the dashboard is an overview: one card per section, the headline number linking to Metrics, and admin-only cards for admins', { skip }, async () => {
+  const admin = browser(app.base); await admin.login();
+  const dash = (await admin.get('/admin')).text;
+  assert.match(dash, /<h1>Dashboard<\/h1>/);
+  for (const id of ['ov-metrics', 'ov-crm', 'ov-projects', 'ov-review', 'ov-orgs', 'ov-users', 'ov-audit']) assert.match(dash, new RegExp(`id="${id}"`), id);
+  assert.match(dash, /class="overview-count">1 <span>field entry waiting for review/);
+  assert.match(dash, /href="\/admin\/metrics">See All Metrics/);
+  assert.match(dash, /Follow-Ups Due This Week/); assert.match(dash, /At a Glance/);
+  assert.doesNotMatch(dash, /Where the Waiting Entries Are|Field App Sync|Recent Activity/, 'the detailed panels live on the Metrics page');
+  assert.doesNotMatch(dash, /style="/);
+});
+
+test('a viewer gets read-only pages with no admin cards or audit activity; an editor can act but sees no audit activity either', { skip }, async () => {
   const viewer = browser(app.base); await viewer.login('viewer@dash.test', 'Dash-test-pw-1');
-  const v = (await viewer.get('/admin')).text;
+  const v = (await viewer.get('/admin/metrics')).text;
+  assert.equal((await viewer.get('/admin/metrics')).status, 200);
   assert.match(v, /Field Entries Waiting for Review/);
   assert.match(v, /See the Waiting Entries/); assert.doesNotMatch(v, /Review the Oldest First/);
   assert.match(v, /an editor or admin approves entries/);
-  assert.doesNotMatch(v, /Recent Activity/); assert.doesNotMatch(v, /href="\/admin\/audit"/);
+  assert.doesNotMatch(v, /Recent Activity|Account Security/); assert.doesNotMatch(v, /href="\/admin\/(audit|users)"/);
   assert.doesNotMatch(v, /admin@|ta@preptip\.test/, 'no audit rows (with emails) leak to a viewer');
-  assert.doesNotMatch(v, /Mark Done/);
+  const vd = (await viewer.get('/admin')).text;
+  assert.doesNotMatch(vd, /id="ov-(users|audit)"/); assert.doesNotMatch(vd, /href="\/admin\/(audit|users)"/);
+  assert.match(vd, /See the Waiting Entries/); assert.doesNotMatch(vd, /Mark Done|href="\/admin\/(crm|projects|partner_orgs)\/new"/, 'no buttons that change data');
 
   const editor = browser(app.base); await editor.login('editor@dash.test', 'Dash-test-pw-1');
-  const e = (await editor.get('/admin')).text;
+  const e = (await editor.get('/admin/metrics')).text;
   assert.match(e, /Review the Oldest First/); assert.doesNotMatch(e, /Recent Activity/);
+  assert.match((await editor.get('/admin')).text, /href="\/admin\/projects\/new"/, 'an editor can add from the dashboard');
 });
 
-test('when two-step sign-in is required, a correct password alone does not reach the dashboard', { skip }, async () => {
+test('when two-step sign-in is required, a correct password alone does not reach the dashboard or the metrics', { skip }, async () => {
   await app.close();
   app = await startApp({ mfa: true });
   const b = browser(app.base);
   const r = await b.login();
   assert.notEqual(r.location, '/admin', 'the password step sends you to the second step, not the dashboard');
-  const dash = await b.get('/admin');
-  assert.equal(dash.status, 302); assert.equal(dash.location, '/login');
+  for (const path of ['/admin', '/admin/metrics']) {
+    const res = await b.get(path);
+    assert.equal(res.status, 302, path); assert.equal(res.location, '/login', path);
+  }
 });

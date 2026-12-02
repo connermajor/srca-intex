@@ -1,7 +1,8 @@
 // =====================================================================================================
 // src/routes/admin.js: the signed-in admin area, where Create / Read / Update / Delete happens.
 //
-//   GET  /admin                     the staff dashboard: field entries waiting for review first, then panels and the "Maintain ..." buttons
+//   GET  /admin                     the staff dashboard: an overview card for each section of the admin area
+//   GET  /admin/metrics             the headline metric (field entries waiting for review) and the panels that support it
 //   GET  /admin/:table              READ    a table of every row (with search)
 //   GET  /admin/:table/new          a blank form to add a row
 //   POST /admin/:table              CREATE  saves the new row
@@ -91,7 +92,10 @@ function adminRoutes(pool, deps = {}) {
     return rows[0] || null;
   }
 
-  // ---- dashboard ------------------------------------------------------------------------------------
+  // ---- dashboard: an overview of the whole admin area -------------------------------------------------------
+  // One card per section of the staff area (the same order as the sidebar), each with the count that says whether it needs a visit
+  // today, plus the follow-ups due this week and the account numbers. The detailed numbers (the headline metric, its goal and
+  // comparison, and the supporting panels) are on their own page, /admin/metrics, so this page stays a short map of the admin site.
   router.get('/', async (req, res) => {
     const counts = {};
     const tables = [];
@@ -102,15 +106,28 @@ function adminRoutes(pool, deps = {}) {
       counts[cfg.key] = n;
       tables.push({ ...cfg, canWrite: access.write.includes(req.session.user.role) });
     }
-    // The two extras never stop the page: the exchange rate has its own timeout and cache, and a failure just hides that tile.
+    const now = new Date();
+    const isAdmin = req.session.user.role === 'admin';
+    // The exchange rate never stops the page: it has its own timeout and cache, and a failure just shows "Unavailable".
+    const [metrics, fx, crm, followUps, backlog, projects, lastEvent] = await Promise.all([
+      getDashboardMetrics(pool, req.session.user), lookupRate().catch(() => null), crmSummary(pool, { now }), followUpsDue(pool),
+      getReviewBacklog(pool, { now }),
+      pool.query(`SELECT count(*)::int AS total, count(*) FILTER (WHERE project_status = 'active')::int AS active FROM projects`).then((r) => r.rows[0]),
+      isAdmin ? getRecentActivity(pool, 1).then((rows) => rows[0] || null) : Promise.resolve(null)]);   // audit rows: admins only
+    res.render('admin/dashboard', { title: 'Admin', tables, counts, metrics, fx, crm, followUps, backlog, projects, lastEvent, asOf: now });
+  });
+
+  // ---- metrics: the headline metric and its supporting panels (docs/is401/staff-dashboard.md) --------------------------------
+  // Every role signed in may read it (a viewer sees the same numbers, with read-only wording). Admin-only data stays admin-only.
+  router.get('/metrics', async (req, res) => {
     // One `now` for every number on the page, so the "as of" time printed is true for all of them.
     const now = new Date();
     const isAdmin = req.session.user.role === 'admin';
-    const [metrics, fx, crm, followUps, backlog, waiting, sync, activity] = await Promise.all([
-      getDashboardMetrics(pool, req.session.user), lookupRate().catch(() => null), crmSummary(pool, { now }), followUpsDue(pool),
+    const [metrics, crm, backlog, waiting, sync, activity] = await Promise.all([
+      getDashboardMetrics(pool, req.session.user), crmSummary(pool, { now }),
       getReviewBacklog(pool, { now }), getWaitingBreakdown(pool), getSyncHealth(pool, { now }),
       isAdmin ? getRecentActivity(pool) : Promise.resolve(null)]);          // the audit log is admin-only: other roles never even query it
-    res.render('admin/dashboard', { title: 'Admin', tables, counts, metrics, fx, crm, followUps, backlog, waiting, sync, activity, asOf: now });
+    res.render('admin/metrics', { title: 'Metrics', metrics, crm, backlog, waiting, sync, activity, asOf: now });
   });
 
   // ---- the audit log (admins only, read only) ---------------------------------------------------------------
