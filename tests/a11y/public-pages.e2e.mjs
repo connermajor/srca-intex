@@ -73,7 +73,11 @@ try {
       const result = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } }));
       const bad = result.violations;
       const label = `${String(viewport.width).padStart(4)}px ${path}`;
-      if (bad.length || bytes >= 1024 * 1024) {
+      // The client's rule (confirmed by the professor in the Slack Q&A): the 1 MB limit is for the app used IN the Solomon Islands, the field app.
+      // It does not apply to donors or the admin pages. So /field/ keeps the strict 1 MB limit; the other public pages get a generous budget that
+      // still catches an accidental 10 MB photo.
+      const budget = path.startsWith('/field') ? 1024 * 1024 : 3 * 1024 * 1024;
+      if (bad.length || bytes >= budget) {
         failures += 1;
         console.log(`FAIL ${label}  (${(bytes / 1024).toFixed(0)} KB)`);
         for (const v of bad) console.log(`     ${v.id} (${v.impact}): ${v.help}\n       ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`);
