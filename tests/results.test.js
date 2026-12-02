@@ -73,7 +73,7 @@ test('the public pages show the calculated block, its as-of date, and label SR&C
   const html = await home(); const r = await getRecordedResults(app.pool);
   assert.match(html, /Reviewed Field Entries/); assert.ok(html.includes(`>${r.entries.toLocaleString('en-US')}<`)); assert.ok(html.includes(`>${r.peopleServed.toLocaleString('en-US')}<`));
   assert.match(html, /Calculated [A-Z][a-z]+ \d{1,2}, \d{4} from approved sr&amp;c field entries\. Only entries a reviewer has approved are counted\./);
-  assert.match(html, /As of November 2026\. Source: SRCA program data shared at the November 2026 kickoff/, 'the baseline keeps its date and attribution');
+  assert.match(html, /As of November 2026\. Source: SR&amp;C program data shared at the November 2026 kickoff/, 'the baseline keeps its date and attribution');
   assert.ok(html.includes('977'), 'SR&C\'s baseline numbers are still shown');
   const acct = (await browser(app.base).get('/accountability')).text;
   assert.match(acct, /two kinds of number on this site/); assert.match(acct, /Recorded in the Field Since/); assert.match(acct, /Reviewed Field Entries/);

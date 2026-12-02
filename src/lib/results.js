@@ -20,7 +20,7 @@
 const BASELINE = {
   asOf: '2026-11-30',
   asOfLabel: 'November 2026',
-  source: 'SRCA program data shared at the November 2026 kickoff',
+  source: 'SR&C program data shared at the November 2026 kickoff',
   items: [
     { key: 'wash_stations', value: 105, label: 'Water and sanitation stations built', detail: 'Each has a water tank, toilet, shower and sink, serving more than 450 people' },
     { key: 'children_in_school', value: 977, label: 'Children and youth in school', detail: 'Helped with school fees from nursery through Form 7' },

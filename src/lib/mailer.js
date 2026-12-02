@@ -91,7 +91,7 @@ function transportFromEnv(env = process.env) {
     if (!env.EMAIL_FROM) throw new Error('Set EMAIL_FROM (an address on a domain verified in Amazon SES).');
     return { transport: createSesTransport({ region: env.AWS_REGION, configurationSet: env.SES_CONFIGURATION_SET }), from: env.EMAIL_FROM, replyTo: env.EMAIL_REPLY_TO };
   }
-  if (kind === 'console') return { transport: consoleTransport(), from: env.EMAIL_FROM || 'SRCA <no-reply@example.org>', replyTo: env.EMAIL_REPLY_TO };
+  if (kind === 'console') return { transport: consoleTransport(), from: env.EMAIL_FROM || 'SR&C <no-reply@example.org>', replyTo: env.EMAIL_REPLY_TO };
   throw new Error('EMAIL_TRANSPORT must be "ses" or "console".');
 }
 

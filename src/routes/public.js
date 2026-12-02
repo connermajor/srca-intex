@@ -1,7 +1,7 @@
 // =====================================================================================================
 // src/routes/public.js: the pages anyone can open without signing in.
 //   /                 home: mission, headline results, the three pillars
-//   /about            who SRCA is and how it works
+//   /about            who SR&C is and how it works
 //   /our-work         the three pillars, and one page for each
 //   /accountability   how the money and the numbers are handled
 //   /privacy          the privacy policy
@@ -100,7 +100,7 @@ function publicRoutes(pool, deps = {}) {
   router.get('/where-we-work', async (req, res) => {
     res.render('where-we-work', {
       title: 'Where We Work',
-      description: 'A map of the villages and towns in the Solomon Islands where SRCA works, with results counted from reviewed field entries.',
+      description: 'A map of the villages and towns in the Solomon Islands where SR&C works, with results counted from reviewed field entries.',
       ...(await mapLocals(pool)),
     });
   });

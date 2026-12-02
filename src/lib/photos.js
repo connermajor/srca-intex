@@ -1,23 +1,20 @@
 // =====================================================================================================
 // src/lib/photos.js: every photo on the public site, in one place.
 //
-// PLACEHOLDERS. These are free Unsplash photos used until SRCA sends its own (with consent records; see
-// brand/BRAND.md, "Photo Guidance"). Only two are known to be from the Solomon Islands. To swap in a real
-// photo, change one entry here: point `src` at a file in /img/photos/ and remove `unsplash`.
+// Most entries are free Unsplash placeholders used until SRCA sends its own photos (with consent records; see
+// brand/BRAND.md, "Photo Guidance"). The homepage banner is a client-supplied photo cleared for website use.
+// To swap in a real photo, change one entry here: point `src` at a file in /img/ and remove `unsplash`.
 //
-// Why hot-link instead of copying files into the repo: the brand guide says no photos in the repository
-// without SRCA's permission, and Unsplash asks sites to load images from its own servers. The
-// Content-Security-Policy in src/createApp.js allows images.unsplash.com for this reason; remove it once
-// every photo is local. Unsplash resizes on request, so we ask for the width the layout needs (srcset)
-// and keep every public page under the 1 MB budget.
+// Unsplash placeholders are hot-linked, as required by their service. Client-cleared local images may be stored here.
+// The Content-Security-Policy in src/createApp.js allows images.unsplash.com for the placeholders; remove that
+// allowance once all placeholders are replaced. Unsplash resizes on request, so srcset keeps them light.
 //
 // Templates call photo('hero') and get { src, srcset, alt, credit, creditUrl }.
 // =====================================================================================================
 const PHOTOS = {
   hero: {
-    unsplash: '1627887419093-bf2fcd9adce6',
-    alt: 'Green hills meeting a calm turquoise bay on the coast of Guadalcanal, Solomon Islands',
-    credit: 'Gilly Tanabose', creditUrl: 'https://unsplash.com/@glt23',
+    src: '/img/home-education-banner.jpg',
+    alt: 'Schoolchildren and adults gathered outside a school.',
   },
   island: {
     unsplash: '1656736519027-8cb8f45ba19e',

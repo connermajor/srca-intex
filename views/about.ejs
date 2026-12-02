@@ -1,10 +1,10 @@
-<%# views/about.ejs: who SRCA is.
+<%# views/about.ejs: who SR&C is.
     Order, top to bottom, and why:
       1. Heading and four quick facts: the answer to "what is this?" in one glance.
       2. Meet the Family: a donor's first question is who started it and who stands behind it, so the founders come next.
       3. Our Mission, with a photo of the islands.
-      4. How We Work: who SRCA serves, how it finds families and how it is run, as three short cards instead of one long column.
-      5. Photos from the Field: SRCA's own photos of the work, so the page shows the real organization, not only stock images.
+      4. How We Work: who SR&C serves, how it finds families and how it is run, as three short cards instead of one long column.
+      5. Photos from the Field: SR&C's own photos of the work, so the page shows the real organization, not only stock images.
       6. The three pillars, linking on to Our Work.
     Every sentence here was already on this page or comes from src/lib/content.js; this layout adds no new claims. %>
 <%- include('partials/header') %>
@@ -15,7 +15,7 @@
     <p class="lead">A charitable association in the Solomon Islands, founded in 2025 by a couple serving a mission there.</p>
     <%# Plain facts about the organization (they were the old "At a Glance" box), not program results, so they are fixed text.
         Results always come from approved field entries; see the Accountability page. %>
-    <ul class="about-facts" aria-label="SRCA at a glance">
+    <ul class="about-facts" aria-label="SR&amp;C at a glance">
       <li><strong>2025</strong><span>Founded</span></li>
       <li><strong>Honiara</strong><span>Based in the Solomon Islands</span></li>
       <li><strong>100+</strong><span>People on the local team</span></li>
@@ -56,7 +56,7 @@
   <div class="container mission-split">
     <div>
       <p class="eyebrow">Our Mission</p>
-      <h2 id="mission-h">Why SRCA Exists</h2>
+       <h2 id="mission-h">Why SR&amp;C Exists</h2>
       <p class="mission-statement">To uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p>
     </div>
     <% const island = photo('island'); %>
@@ -70,7 +70,7 @@
   <div class="container">
     <div class="section-head">
       <p class="eyebrow">How We Work</p>
-      <h2 id="how-h">How SRCA Works</h2>
+       <h2 id="how-h">How SR&amp;C Works</h2>
     </div>
     <div class="about-grid">
       <article class="card about-card">
@@ -86,13 +86,13 @@
       <article class="card about-card">
         <span class="pillar-mark"><%- icon('building', 22) %></span>
         <h3>How We Are Run</h3>
-        <p>A local team based in Honiara runs the work. SRCA has been funded mainly by Orchard Charities so far, with plans to widen its base of donors and to earn income from businesses it owns.</p>
+        <p>A local team based in Honiara runs the work. SR&amp;C has been funded mainly by Orchard Charities so far, with plans to widen its base of donors and to earn income from businesses it owns.</p>
       </article>
     </div>
   </div>
 </section>
 
-<%# SRCA's own photos (src/lib/content.js, FIELD_PHOTOS). Lazy-loaded and sized by srcset (480 or 800 px wide), so the
+<%# SR&C's own photos (src/lib/content.js, FIELD_PHOTOS). Lazy-loaded and sized by srcset (480 or 800 px wide), so the
     eight photos add about 300 KB, and only as the reader scrolls to them. %>
 <section class="section tight" aria-labelledby="gallery-h">
   <div class="container">
