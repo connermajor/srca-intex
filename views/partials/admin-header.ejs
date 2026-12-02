@@ -10,6 +10,7 @@
   const navItems = [
     { href: '/admin', label: 'Dashboard', iconName: 'home', on: here('/admin', true) },
     { href: '/admin/crm', label: 'CRM', iconName: 'heart', on: here('/admin/crm') },
+    { href: '/admin/projects', label: 'Projects', iconName: 'compass', on: here('/admin/projects') },
     { href: '/admin/review', label: 'Field Review' + (locals.pendingReview ? ` (${locals.pendingReview})` : ''), iconName: 'check', on: here('/admin/review') },
     { href: '/admin/partner_orgs', label: 'Organizations', iconName: 'building', on: here('/admin/partner_orgs') },
     ...(user.role === 'admin' ? [

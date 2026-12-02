@@ -46,6 +46,12 @@ const CRM_ACCESS = { read: ['viewer', 'editor', 'admin'], write: ['editor', 'adm
 //   photos  editors and admins see the photos (they show people, so a viewer does not)
 const REVIEW_ACCESS = { read: ['viewer', 'editor', 'admin'], write: ['editor', 'admin'], photos: ['editor', 'admin'] };
 
+// Who may do what with projects (/admin/projects): the projects and businesses the field app records against, and the places they are in.
+//   read    everyone who can sign in
+//   write   editors and admins add and change them
+//   delete  admins only, and only a project with no field entries (otherwise: set its status to Completed)
+const PROJECT_ACCESS = { read: ['viewer', 'editor', 'admin'], write: ['editor', 'admin'], delete: ['admin'] };
+
 const ORG_TYPES = { ngo: 'NGO', foundation: 'Foundation', family_trust: 'Family Trust', university: 'University', business: 'Business',
   church: 'Church', government: 'Government', other: 'Other' };
 const ORG_STATUSES = { prospect: 'Prospect', active: 'Active', inactive: 'Inactive' };
@@ -103,4 +109,4 @@ const TABLES = {
   },
 };
 
-module.exports = { TABLES, ROLES, accessFor, CRM_ACCESS, REVIEW_ACCESS };
+module.exports = { TABLES, ROLES, accessFor, CRM_ACCESS, REVIEW_ACCESS, PROJECT_ACCESS };

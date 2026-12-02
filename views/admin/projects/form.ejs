@@ -1,0 +1,51 @@
+<%# views/admin/projects/form.ejs: add or change a project and its place. Every field has a label, hints and errors tied to the field, and an error summary links to each problem. %>
+<%- include('../../partials/admin-header') %>
+<%
+  const v = (n) => (values[n] === undefined || values[n] === null ? '' : values[n]);
+  const errorKeys = Object.keys(errors);
+  const ids = { project_name: 'f-name', pillar_code: 'f-pillar', project_status: 'f-status', project_start_date: 'f-start', project_budget_usd: 'f-budget', location_town: 'f-town', location_province: 'f-province', location_latitude: 'f-lat', location_longitude: 'f-lng' };
+%>
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <a href="/admin/projects">Projects</a> <span aria-hidden="true">/</span> <span><%= mode === 'new' ? 'Add' : 'Edit' %></span></nav>
+    <h1><%= mode === 'new' ? 'Add a Project' : 'Edit Project' %></h1>
+  </div>
+</section>
+<section class="section tight">
+  <div class="container">
+    <% if (errorKeys.length) { %>
+      <div class="flash flash-error" role="alert" tabindex="-1" id="error-summary">
+        <strong>Please fix <%= errorKeys.length === 1 ? 'this' : 'these' %>:</strong>
+        <ul><% errorKeys.forEach((k) => { %><li><a href="#<%= ids[k] || 'project-form' %>"><%= errors[k] %></a></li><% }) %></ul>
+      </div>
+    <% } %>
+    <form id="project-form" class="card form-card wide" method="post" action="<%= mode === 'new' ? '/admin/projects' : `/admin/projects/${id}` %>" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+      <p class="hint">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
+
+      <h2>The Project</h2>
+      <%- include('../crm/field', { id: 'f-name', name: 'project_name', label: 'Project Name', type: 'text', required: true, value: v('project_name'), max: 160, error: errors.project_name,
+          hint: 'The name field staff will see in the app, for example "Tetere School Fees" or "Honiara Cafe".' }) %>
+      <%- include('../crm/field', { id: 'f-pillar', name: 'pillar_code', label: 'Pillar', type: 'select', required: true, value: v('pillar_code'), options: PILLAR_OPTIONS, empty: 'Choose one', error: errors.pillar_code,
+          hint: 'SR&C\'s own businesses (the cafe, the farm) are Job Creation projects. The app lists them as businesses.' }) %>
+      <%- include('../crm/field', { id: 'f-status', name: 'project_status', label: 'Status', type: 'select', required: true, value: v('project_status'), options: STATUS_OPTIONS, error: errors.project_status,
+          hint: 'Planned, Active and Paused projects appear in the field app. Completed ones do not.' }) %>
+      <%- include('../crm/field', { id: 'f-start', name: 'project_start_date', label: 'Start Date (Optional)', type: 'text', value: v('project_start_date'), max: 10, error: errors.project_start_date, hint: 'Year-month-day, for example 2026-12-01.' }) %>
+      <%- include('../crm/field', { id: 'f-budget', name: 'project_budget_usd', label: 'Budget in US Dollars (Optional)', type: 'text', value: v('project_budget_usd'), max: 16, error: errors.project_budget_usd, hint: 'A plain number, for example 2500.50.' }) %>
+
+      <h2>The Place</h2>
+      <p class="hint">Where this project is. If a place with this town and province already exists it is reused. Leave all four boxes blank if the project has no place yet.</p>
+      <datalist id="towns"><% places.forEach((p) => { %><option value="<%= p.town %>"><% }) %></datalist>
+      <%- include('../crm/field', { id: 'f-town', name: 'location_town', label: 'Town or Village', type: 'text', value: v('location_town'), max: 80, error: errors.location_town }) %>
+      <%- include('../crm/field', { id: 'f-province', name: 'location_province', label: 'Province', type: 'text', value: v('location_province'), max: 80, error: errors.location_province, hint: 'For example Guadalcanal, Malaita, Western, Isabel, Makira-Ulawa.' }) %>
+      <%- include('../crm/field', { id: 'f-lat', name: 'location_latitude', label: 'Latitude (Optional)', type: 'text', value: v('location_latitude'), max: 12, error: errors.location_latitude, hint: 'Puts the place on the public map. The Solomon Islands are at about -6 to -12. In Google Maps, right-click a spot to copy its numbers.' }) %>
+      <%- include('../crm/field', { id: 'f-lng', name: 'location_longitude', label: 'Longitude (Optional)', type: 'text', value: v('location_longitude'), max: 12, error: errors.location_longitude, hint: 'The Solomon Islands are at about 155 to 170.' }) %>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit"><%= mode === 'new' ? 'Add Project' : 'Save Changes' %></button>
+        <a class="btn btn-secondary" href="/admin/projects">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+<%- include('../../partials/admin-footer') %>

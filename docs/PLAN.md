@@ -41,7 +41,7 @@ Everyone also writes their own lines in `AI-DISCLOSURE.md`, and everyone must be
 | Field app (offline queue, photo shrinking, safe retries, installable app) | **Built, deployed, tested in real Chrome in airplane mode against the real server and database.** Not yet tested on a real phone |
 | Field sync routes: entries and photos saved exactly once, checked on the server, photos to S3 | **Done** (#29) |
 | Field review queue: staff approve or reject entries; only approved entries count | **Done** (#32). Approval is what puts an entry on the public map |
-| Admin login: roles, authenticator-app sign-in, recovery codes, audit log | Built, merged and deployed. **Please scan the QR code with a real phone once** |
+| Admin login: roles, authenticator-app sign-in, recovery codes, audit log | Built, merged and deployed. **Tested on the live site with a real phone's authenticator app (2026-12-02): setup, sign-out and a second sign-in with a code all worked** |
 | Data model (IS 402), 24 tables | **Done** (Heber, #19 and #30) |
 | Lite CRM: contacts, timeline, follow-ups, consent history, audited CSV export | **Done** (Heber, #30, #34) |
 | Public Contact page and inquiry form (no cookie, no stored address, spam traps, consent, saved through the CRM) | **Done** (#35). Waiting on SR&C for contact names and the Messenger link |
