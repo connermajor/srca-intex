@@ -27,11 +27,11 @@
     <div class="container footer-base">
       <span>&copy; <%= new Date().getFullYear() %> SRCA. Built by a BYU Information Systems student team. Placeholder photos from <a href="https://unsplash.com">Unsplash</a>.</span>
       <%# Bottom right: the admin sign in button. It opens the pop-up below (or goes to /login without JavaScript).
-         Once signed in, the maintain buttons live in the dark bar at the top of every page instead. %>
+         Signed in, the same spot leads back to the staff area; the public header stays the same for everyone. %>
       <% if (!user && path !== '/login') { %>
         <a class="btn btn-secondary btn-sm" href="/login" data-open-signin><%- icon('lock', 16) %> Admin Sign In</a>
       <% } else if (user) { %>
-        <a class="btn btn-secondary btn-sm" href="/admin"><%- icon('lock', 16) %> Admin Tools</a>
+        <a class="btn btn-secondary btn-sm" href="/admin"><%- icon('arrow-left', 16) %> Back to Admin</a>
       <% } %>
     </div>
   </footer>

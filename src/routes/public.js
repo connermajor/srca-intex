@@ -42,7 +42,8 @@ function publicRoutes(pool, deps = {}) {
     res.render('index', {
       title: 'Solomon Rise & Care Association',
       description: 'Solomon Rise & Care Association helps families in the Solomon Islands stay in school, have clean water and safe homes, and find a first job.',
-      signedOut: req.query.signedout === '1',
+      // Logging out ends the session, so there is nowhere to keep a flash; /logout adds ?signedout=1 and the header shows it as the pop-up.
+      ...(req.query.signedout === '1' && !res.locals.flash ? { flash: { type: 'success', message: 'You have been signed out.' } } : {}),
       results: await getHeadlineResults(pool),
       pillars: PILLARS,
       ...(await mapLocals(pool)),           // the "Where We Work" map section, after the three pillars
