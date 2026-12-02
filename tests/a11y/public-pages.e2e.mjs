@@ -39,6 +39,10 @@ const { rows: [reviewEntry] } = await pool.query(`INSERT INTO field_entries (fie
   VALUES (gen_random_uuid(), $1, 'people_served', '2026-12-01', 'Visited the school.', true, 'Mary and John', now()) RETURNING field_entry_id`, [reviewProject.project_id]);
 await pool.query("INSERT INTO field_entry_metrics (field_entry_id, metric_type, metric_value) VALUES ($1, 'people_served', 12)", [reviewEntry.field_entry_id]);
 await pool.query("INSERT INTO field_entry_photos (field_entry_id, client_photo_id, photo_s3_key, photo_bytes) VALUES ($1, gen_random_uuid(), 'photos/a11y-test.jpg', 1000)", [reviewEntry.field_entry_id]);
+// One APPROVED entry after the baseline date, so the public "Recorded in the Field" block is checked with real numbers too.
+const { rows: [approvedEntry] } = await pool.query(`INSERT INTO field_entries (field_entry_client_id, project_id, field_entry_type, field_entry_date, field_entry_review_status, field_entry_captured_at)
+  VALUES (gen_random_uuid(), $1, 'people_served', '2026-12-02', 'approved', now()) RETURNING field_entry_id`, [reviewProject.project_id]);
+await pool.query("INSERT INTO field_entry_metrics (field_entry_id, metric_type, metric_value) VALUES ($1, 'people_served', 42)", [approvedEntry.field_entry_id]);
 const app = createApp({ pool, env: { SESSION_SECRET: 'x', MFA_REQUIRED: 'false' }, getUsdToSbd: async () => ({ rate: 8.05, asOf: '2026-12-01T00:02:31.000Z', stale: false }) });
 const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
 const base = `http://127.0.0.1:${server.address().port}`;
