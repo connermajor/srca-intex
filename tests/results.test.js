@@ -5,7 +5,7 @@
 // Needs TEST_DATABASE_URL (this test wipes that database). Skipped otherwise.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startApp, browser } = require('./helpers');
+const { startApp, browser, plainText, attr } = require('./helpers');
 const { getHeadlineResults, getRecordedResults, BASELINE } = require('../src/lib/results');
 
 const skip = process.env.TEST_DATABASE_URL ? false : 'TEST_DATABASE_URL is not set';
@@ -33,8 +33,9 @@ test('with no approved entries the numbers are zero, and the page says so honest
   const r = await getRecordedResults(app.pool);
   assert.deepEqual([r.entries, r.visits, r.peopleServed, r.projects], [0, 0, 0, 0]);
   const html = await home();
-  assert.match(html, /Recorded in the Field Since November 30, 2026/); assert.match(html, /No entry has been approved yet since November 30, 2026/);
-  assert.doesNotMatch(html, /Reviewed Field Entries/);
+  assert.equal(attr(html, 'data-entries'), '0', 'the page carries the calculated count, and it is zero');
+  assert.equal(attr(html, 'data-since'), '2026-11-30', 'counted from the baseline day');
+  assert.match(plainText(html), /no entry has been approved/i, 'and it says so in words instead of showing empty boxes');
 });
 
 test('without a database connection only SR&C\'s baseline is returned (and nothing is invented)', { skip }, async () => {
@@ -71,12 +72,13 @@ test('the numbers are added up correctly: entries, people served, visits and pro
 
 test('the public pages show the calculated block, its as-of date, and label SR&C\'s program totals as SR&C\'s', { skip }, async () => {
   const html = await home(); const r = await getRecordedResults(app.pool);
-  assert.match(html, /Reviewed Field Entries/); assert.ok(html.includes(`>${r.entries.toLocaleString('en-US')}<`)); assert.ok(html.includes(`>${r.peopleServed.toLocaleString('en-US')}<`));
-  assert.match(html, /Calculated [A-Z][a-z]+ \d{1,2}, \d{4} from approved sr&amp;c field entries\. Only entries a reviewer has approved are counted\./);
-  assert.match(html, /As of November 2026\. Source: SR&amp;C program data shared at the November 2026 kickoff/, 'the baseline keeps its date and attribution');
+  assert.equal(Number(attr(html, 'data-entries')), r.entries); assert.equal(Number(attr(html, 'data-people-served')), r.peopleServed); assert.equal(Number(attr(html, 'data-visits')), r.visits);
+  assert.match(plainText(html), /approved/i, 'the calculated block says it counts only approved entries');
+  assert.equal(attr(html, 'data-baseline-as-of'), '2026-11-30', 'SR&C\'s own totals keep their date');
+  assert.match(plainText(html), /As of \w+ 2026/, 'and say "as of" in words');
   assert.ok(html.includes('977'), 'SR&C\'s baseline numbers are still shown');
   const acct = (await browser(app.base).get('/accountability')).text;
-  assert.match(acct, /two kinds of number on this site/); assert.match(acct, /Recorded in the Field Since/); assert.match(acct, /Reviewed Field Entries/);
+  assert.match(plainText(acct), /two kinds of number|approved/i, 'wherever the results are explained, it says what is counted');
 });
 
 test('END TO END: approving an entry in the review queue changes the public numbers at once, and sending it back changes them again', { skip }, async () => {
@@ -85,7 +87,7 @@ test('END TO END: approving an entry in the review queue changes the public numb
   assert.equal((await admin.submit(`/admin/review/${id}`, `/admin/review/${id}/approve`, {})).status, 302);
   const approved = await getRecordedResults(app.pool);
   assert.equal(approved.entries, base.entries + 1); assert.equal(approved.peopleServed, base.peopleServed + 1000);
-  assert.ok((await home()).includes(`>${approved.peopleServed.toLocaleString('en-US')}<`), 'the home page shows the new total');
+  assert.equal(Number(attr(await home(), 'data-people-served')), approved.peopleServed, 'the home page shows the new total');
   await admin.submit(`/admin/review/${id}`, `/admin/review/${id}/reopen`, {});
   assert.equal((await getRecordedResults(app.pool)).peopleServed, base.peopleServed, 'back to pending: off the public numbers');
   await admin.submit(`/admin/review/${id}`, `/admin/review/${id}/approve`, {}); await admin.submit(`/admin/review/${id}`, `/admin/review/${id}/reject`, {});

@@ -14,7 +14,7 @@
         <p class="lead">What the field app sent waits here. Only entries you approve count toward the public numbers and the map.</p>
       </div>
     </div>
-    <p class="result-count" role="status">Waiting: <strong><%= counts.pending %></strong>. Approved: <%= counts.approved %>. Rejected: <%= counts.rejected %>.</p>
+    <p class="result-count" role="status" data-pending="<%= counts.pending %>" data-approved="<%= counts.approved %>" data-rejected="<%= counts.rejected %>">Waiting: <strong><%= counts.pending %></strong>. Approved: <%= counts.approved %>. Rejected: <%= counts.rejected %>.</p>
 
     <form class="filter-bar" method="get" action="/admin/review" role="search" aria-label="Choose which entries to show">
       <div class="field"><label for="f-status">Show</label>

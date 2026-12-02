@@ -60,4 +60,14 @@ function browser(base) {
   };
 }
 
-module.exports = { startApp, browser, ADMIN };
+/** A page as a person reads it: tags, scripts and styles removed, HTML entities decoded, whitespace collapsed. Lets a test ask "does the page say X?"
+ *  without caring about tags, line breaks, or "&amp;" versus "&". Use it only for words that matter (a privacy promise, an honest label), never for design copy. */
+function plainText(html) {
+  return String(html).replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+/** One data-* number from the page: attr(html, 'data-entries') -> 5, or null when the page has no such marker. */
+function attr(html, name) { const m = String(html).match(new RegExp(`${name}="([^"]*)"`)); return m ? m[1] : null; }
+
+module.exports = { startApp, browser, ADMIN, plainText, attr };

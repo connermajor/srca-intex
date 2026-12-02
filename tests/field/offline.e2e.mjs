@@ -34,7 +34,7 @@ try {
   await step('airplane mode: reloading still opens the app and shows the saved project list', async () => {
     await page.reload();
     await page.waitForSelector('h1');
-    assert.equal(await page.locator('h1').innerText(), 'SR&C Field Entry');
+    assert.match(await page.locator('h1').innerText(), /field/i, 'the app opens with its heading');
     await page.waitForFunction(() => document.querySelectorAll('#target option').length > 1);
     assert.match(await page.locator('#online-line').innerText(), /Offline/);
   });

@@ -7,7 +7,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
-const { startApp, browser } = require('./helpers');
+const { startApp, browser, attr } = require('./helpers');
 const { memoryStore } = require('../src/lib/photo-store');
 
 const skip = process.env.TEST_DATABASE_URL ? false : 'TEST_DATABASE_URL is not set';
@@ -53,7 +53,7 @@ test('the queue needs a sign-in, shows who is waiting, and lists the oldest pend
   assert.equal((await browser(app.base).get('/admin/review')).status, 302);
   const first = await makeEntry({ note: 'first' }); const second = await makeEntry({ note: 'second' });
   const page = await editor.get('/admin/review');
-  assert.equal(page.status, 200); assert.match(page.text, /Waiting: <strong>2<\/strong>/);
+  assert.equal(page.status, 200); assert.equal(attr(page.text, 'data-pending'), '2');
   assert.ok(page.text.indexOf(`Entry ${first.id}`) < page.text.indexOf(`Entry ${second.id}`), 'oldest first');
   assert.match(page.text, /Field Review \(2\)/, 'the sidebar says how many are waiting');
   assert.match((await editor.get('/admin/review?status=approved')).text, /No Entries Found/);

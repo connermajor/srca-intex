@@ -42,6 +42,16 @@ In anything a person reads (pages, emails, error messages, documents, the pitch)
 - AWS console and credentials are touched only by a human on the team. Assistants write guides and scripts; people run the AWS steps.
 - You own what you submit: read it, run it, test it, and handle bad input.
 
+## Writing Tests That Don't Break When the Design Changes
+
+Designers (Sharon, Heber) change wording and layout all the time, and a test that pins exact words fails for no good reason. So:
+
+- **Be strict about behavior and safety.** Who can see or do what, that only approved entries count, that consent is required, that nothing private leaks, that a retry never duplicates. These must fail loudly when broken.
+- **Be loose about wording and layout.** Do not assert on headings, button labels, marketing sentences, CSS classes or the exact markup around something.
+- **Test data, not sentences.** Put a `data-*` attribute on a number or state you need to check (see `data-entries` in `views/partials/recorded.ejs`) and read it with `attr(html, 'data-entries')` from `tests/helpers.js`. To check a few words that really matter (a privacy promise, an honest "as of" label), use `plainText(html)` from the same file: it ignores tags, line breaks and `&amp;`.
+- **Prefer form field names, ids and links** (`name="email"`, `href="/admin/users"`) to the text next to them.
+- **After loosening a test, break the code on purpose** and confirm the test still fails.
+
 ## Commands
 
 ```bash
