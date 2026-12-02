@@ -21,6 +21,7 @@
 | [field-api.md](field-api.md) | The contract between the field app on the phone and the server |
 | [is401/problem-solution-matrix-draft.md](is401/problem-solution-matrix-draft.md) | Draft wording for the IS 401 problem/solution matrix (suggestions for Sharon) |
 | [is401/faculty-notes-2026-11-30.md](is401/faculty-notes-2026-11-30.md) | Notes from the faculty talk and what they mean for our design |
+| [is404/cost-and-region.md](is404/cost-and-region.md) | **Monthly cost estimate and hosting region choice:** exact prices (read from AWS on 2026-12-02), what we measured, why us-west-2 and not Sydney, what would change that |
 | [is404/aws-setup-guide.md](is404/aws-setup-guide.md) | Click-by-click AWS setup: network, database, secrets, Beanstalk, HTTPS, email, backups, cost |
 
 The `is402` and `is404` folders are where the course deliverables will be collected.

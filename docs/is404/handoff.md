@@ -167,31 +167,37 @@ DROP TABLE users;                    -- must FAIL with: must be owner of table u
 
 [FILL: paste the output of the commands above, including the expected permission error.]
 
-### 6.9 Monthly Cost Estimate
+### 6.9 Why This Region
 
-**Estimated range: about $54 to $89 per month if the environment runs all month.** [FILL: confirm against the AWS Pricing Calculator and the first real bill; adjust the table.]
+We host in **us-west-2 (Oregon)** across **two Availability Zones.** AWS has no region in the Solomon Islands, and two zones are two buildings inside one region, not two countries. The nearest AWS region to the Solomon Islands is Sydney, which is about 2,900 km from Honiara against about 9,800 km for Oregon, but it is about 12,900 km from the donors, board and graders in Utah (Oregon is about 1,100 km), and it costs about $11 a month more for the servers, database and storage alone. The field app is **offline-first**: it saves entries on the phone and sends small requests when a connection appears, so distance makes a sync slightly slower and never makes the app unusable, and the in-country first load is under 1 MB. We chose on design and cost, **not on measured delay** (we did not measure round trips from the Solomon Islands). We would move to Sydney if staff in the Solomon Islands did heavy interactive work in the admin site, or if most users turned out to be in Australia or the Pacific. The full comparison is in `docs/is404/cost-and-region.md`.
+
+### 6.10 Monthly Cost Estimate
+
+**Estimated range: about $64 to $80 per month if the environment runs all month; about $67 is the likeliest.** That is about $2.20 a day. Prices were read from the AWS Price List on 2026-12-02 and are explained in full, with what we measured and the region comparison, in `docs/is404/cost-and-region.md`.
 
 | Item | Assumption | Low | High |
 |---|---|---|---|
-| Application Load Balancer | 1 load balancer, light traffic | $17 | $25 |
-| EC2 web servers | t3.micro, 1 running (up to 2 at peak) | $8 | $16 |
-| Public IPv4 addresses | 2 on the load balancer, 1 to 2 on servers (about $3.65 each) | $11 | $15 |
-| RDS PostgreSQL | db.t4g.micro single instance, 20 GiB gp3 storage, 7-day backups | $14 | $18 |
+| Application Load Balancer | 1 load balancer ($0.0225 an hour is $16.43), light traffic | $17 | $22 |
+| EC2 web servers and disks | 2 × t3.micro always on (one per zone, as the brief requires), $0.0104 an hour each, plus 2 × 8 GiB disks | $16 | $17 |
+| Public IPv4 addresses | 2 on the servers and 2 on the load balancer, $0.005 an hour each ($3.65) | $15 | $15 |
+| RDS PostgreSQL | db.t4g.micro single instance ($0.016 an hour is $11.68) plus 20 GiB gp3 storage ($0.115 per GiB-month is $2.30), 7-day backups | $14 | $14 |
 | S3 photos | under 10 GB | $0 | $1 |
-| Secrets Manager | 3 secrets at about $0.40 each | $1 | $2 |
-| CloudWatch logs and metrics | 7-day retention | $1 | $4 |
-| Route 53 and domain | 1 hosted zone, domain about $13 a year (may be free if the course domain is used) | $0 | $2 |
-| SES email | a few hundred messages | $0 | $1 |
-| AI service (if used) | priced separately | $0 | $5 |
-| **Total** | | **about $54** | **about $89** |
+| Secrets Manager | 3 secrets at $0.40 each | $1 | $1 |
+| CloudWatch logs and metrics | short retention | $1 | $4 |
+| Route 53 and domain | 1 hosted zone ($0.50), domain about $13 a year | $1 | $2 |
+| SES email | a few hundred messages ($0.10 per 1,000) | $0 | $1 |
+| AI service | none in the current build | $0 | $0 |
+| **Total** | | **about $64** | **about $80** |
 
-**Assumptions:** Region us-west-2; on-demand list prices (not reserved or savings plans); about 730 hours in a month; low traffic (a small charity's site); no NAT gateway (saves about $32 a month because servers use public addresses and a free S3 endpoint); no Multi-AZ database (that would add roughly the database line again); no data-transfer charges worth noting at this size. Prices are approximate and change; check the AWS Pricing Calculator before quoting.
+**Measured, not only calculated:** AWS Cost Explorer showed about $1.10 of gross usage in the first part of the environment's life, dominated by the database, the load balancer, the public addresses and the servers, which matches the table.
 
-**Biggest levers:** an always-on Multi-AZ database (more), Aurora instead of RDS (about $30 more a month), a NAT gateway (about $32 more), and running two servers all the time (about $8 more). For the project week the real spend is a few dollars, because the environment only runs for a few days.
+**Assumptions:** Region us-west-2; on-demand list prices (not reserved or savings plans); about 730 hours in a month; low traffic (a small charity's site); no NAT gateway (it would add about $33 a month, and we avoided it by using public addresses and a free S3 endpoint); no Multi-AZ database (that would add about $14); no data-transfer charges worth noting at this size.
 
-**Who pays:** SRCA owns the AWS account and the domain at handoff. A budget alert emails when spending crosses the limit; it warns but does not stop spending.
+**Biggest levers:** a Multi-AZ database (about $14 more), Aurora instead of RDS (about $30 more), a NAT gateway (about $33 more), and a test environment left running (about $2.20 a day for each full copy). Shutting the web servers down while nobody uses the site stops about $48 of the monthly $67. For the project week the real spend is about $10 to $15, because the environment only runs for a few days.
 
-### 6.10 Known Limits (Honest List)
+**Who pays:** SRCA owns the AWS account and the domain at handoff. A budget alert (`infra/aws-05-budget.ps1`) emails at $25, $50, $75 and $90 of actual spend against a $100 monthly limit, counted before credits; it warns but does not stop spending.
+
+### 6.11 Known Limits (Honest List)
 
 [FILL: finalize on Thursday from the Trello board. Start from these, and delete or add:]
 - The database is a single instance (no automatic failover); recovery is from a backup.
