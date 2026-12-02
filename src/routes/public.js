@@ -20,6 +20,13 @@ const { renderBody } = require('../lib/format');
 const { getMapData, getPublicPhotoKey } = require('../lib/map-data');
 const { createPhotoStore, isJpeg } = require('../lib/photo-store');
 
+/** The map data plus the same data as JSON for public/js/map.js. "<" is escaped so no text in the data can ever close
+ *  the <script> block it is written into. Used by the home page and /where-we-work (views/partials/map-tool.ejs). */
+async function mapLocals(pool) {
+  const map = await getMapData(pool);
+  return { map, mapJson: JSON.stringify(map).replace(/</g, '\\u003c') };
+}
+
 /** Make text safe to use inside an ILIKE pattern: % and _ are wildcards, so treat them as plain characters. */
 const likePattern = (text) => `%${String(text).replace(/[\\%_]/g, '\\$&')}%`;
 
@@ -38,6 +45,7 @@ function publicRoutes(pool, deps = {}) {
       signedOut: req.query.signedout === '1',
       results: await getHeadlineResults(pool),
       pillars: PILLARS,
+      ...(await mapLocals(pool)),           // the "Where We Work" map section, after the three pillars
     });
   });
 
@@ -85,13 +93,10 @@ function publicRoutes(pool, deps = {}) {
   // with a screen reader, and when the map tiles (an outside service, OpenStreetMap) fail to load. public/js/map.js then
   // draws the map from the same data, which it reads from a JSON block in the page (no second request).
   router.get('/where-we-work', async (req, res) => {
-    const map = await getMapData(pool);
     res.render('where-we-work', {
       title: 'Where We Work',
       description: 'A map of the villages and towns in the Solomon Islands where SRCA works, with results counted from reviewed field entries.',
-      map,
-      // JSON for the map script. "<" is escaped so no text in the data can ever close the <script> block early.
-      mapJson: JSON.stringify(map).replace(/</g, '\\u003c'),
+      ...(await mapLocals(pool)),
     });
   });
 

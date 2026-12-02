@@ -1,19 +1,8 @@
 <%# =====================================================================================================
-   views/where-we-work.ejs: the map of SRCA's field sites.
+   views/where-we-work.ejs: the map of SRCA's field sites. The tool itself is views/partials/map-tool.ejs (also on the home page).
    Variables: map (from src/lib/map-data.js getMapData), mapJson (the same, as safe JSON for public/js/map.js)
-
-   Built so the LIST is the real page and the map is an extra: every place, its numbers and its photos are in the HTML,
-   so the page works without JavaScript, with a keyboard or screen reader, and when the map tiles fail to load.
-   public/js/map.js adds the map, the filter buttons, the side panel (bottom sheet on a phone) and the photo viewer.
    =================================================================================================== %>
 <%- include('partials/header') %>
-<%
-  const pillarName = (code) => { const p = map.pillars.find((x) => x.code === code); return p ? p.name : code; };
-  // Each pillar is shown by its icon (the same one as on the Our Work pages) next to its name, never by color.
-  const pillarIcon = (code, size = 16) => { const p = map.pillars.find((x) => x.code === code); return p ? `<span class="pillar-icon" aria-hidden="true">${icon(p.icon, size)}</span>` : ''; };
-  const asOf = fmtDate(map.asOf);
-  const num = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
-%>
 <section class="page-head">
   <div class="container">
     <p class="eyebrow">Where We Work</p>
@@ -24,120 +13,7 @@
 
 <section class="section tight map-section" aria-labelledby="places-heading">
   <div class="container">
-    <% if (!map.sites.length) { %>
-      <div class="aside-card">
-        <h2 id="places-heading">No Places Yet</h2>
-        <p class="muted">Places appear here once field staff record work there and a reviewer approves it. As of <%= asOf %>.</p>
-      </div>
-    <% } else { %>
-    <div class="map-layout" data-map-root>
-      <div class="map-side" data-map-side>
-        <div class="site-list-wrap" data-site-list-wrap>
-          <h2 id="places-heading" class="map-side-title">Places</h2>
-          <div class="map-filters" role="group" aria-label="Show work in" data-filters hidden>
-            <button type="button" class="filter-chip" aria-pressed="true" data-filter="all">All</button>
-            <% map.pillars.forEach((p) => { %>
-              <button type="button" class="filter-chip" aria-pressed="false" data-filter="<%= p.code %>"><%- pillarIcon(p.code) %><%= p.name %></button>
-            <% }) %>
-          </div>
-          <ul class="map-legend" aria-label="Map key">
-            <% map.pillars.forEach((p) => { %>
-              <li><%- pillarIcon(p.code) %><%= p.name %></li>
-            <% }) %>
-          </ul>
-          <ul class="site-list" data-site-list>
-            <% map.sites.forEach((s) => { %>
-              <li data-site-item="<%= s.id %>" data-pillars="<%= s.pillars.join(' ') %>">
-                <a class="site-link" href="#<%= s.slug %>" data-site-link="<%= s.id %>">
-                  <span class="site-link-name"><%= s.name %></span>
-                  <span class="site-link-meta"><%= s.province %> · <%= s.entryCount %> reviewed <%= s.entryCount === 1 ? 'entry' : 'entries' %></span>
-                  <span class="site-link-pillars">
-                    <% s.pillars.forEach((c) => { %><span class="pillar-tag"><%- pillarIcon(c, 15) %><%= pillarName(c) %></span><% }) %>
-                  </span>
-                </a>
-              </li>
-            <% }) %>
-          </ul>
-          <p class="asof">Counted from <%= map.source.toLowerCase() %>, as of <%= asOf %>.</p>
-        </div>
-
-        <%# One article per place. Without JavaScript they all show, one after another. With it, the chosen one opens as a panel. %>
-        <div class="site-details" data-site-details>
-          <% map.sites.forEach((s) => { %>
-            <article class="site-panel" id="<%= s.slug %>" data-site-panel="<%= s.id %>" aria-labelledby="<%= s.slug %>-title">
-              <div class="site-panel-head">
-                <div>
-                  <h3 class="site-panel-title" id="<%= s.slug %>-title" tabindex="-1"><%= s.name %></h3>
-                  <p class="muted small"><%= s.province %>, Solomon Islands</p>
-                </div>
-                <button type="button" class="btn btn-secondary btn-sm site-panel-close" data-close-panel hidden>Back to All Places</button>
-              </div>
-
-              <h4>What We Do Here</h4>
-              <ul class="site-projects">
-                <% s.projects.forEach((p) => { %>
-                  <li><%- pillarIcon(p.pillar, 18) %>
-                    <span><strong><%= p.name %></strong><br><span class="muted small"><%= pillarName(p.pillar) %><%= p.status === 'completed' ? ', completed' : '' %></span></span></li>
-                <% }) %>
-              </ul>
-
-              <h4>Results Here</h4>
-              <dl class="site-stats">
-                <div><dt>Reviewed field entries</dt><dd><%= num(s.entryCount) %></dd></div>
-                <% s.metrics.forEach((m) => { %>
-                  <div><dt><%= m.label %></dt><dd><%= num(m.value) %></dd></div>
-                <% }) %>
-              </dl>
-              <p class="asof">Counted from approved field entries<%= s.latestEntry ? `, the latest dated ${fmtDate(s.latestEntry + 'T12:00:00')}` : '' %>. As of <%= asOf %>.</p>
-
-              <% if (s.recent.length) { %>
-                <h4>Recent Field Entries</h4>
-                <ul class="site-entries">
-                  <% s.recent.forEach((e) => { %>
-                    <li>
-                      <p class="site-entry-line"><strong><%= e.typeLabel %></strong> <span class="muted">· <%= fmtDate(e.date + 'T12:00:00') %> · <%= pillarName(e.pillar) %></span></p>
-                      <% if (e.photos.length) { %>
-                        <div class="site-photos">
-                          <% e.photos.forEach((ph, i) => { const alt = `Field photo ${i + 1}: ${e.typeLabel.toLowerCase()} for ${e.project} in ${s.name}, ${fmtDate(e.date + 'T12:00:00')}`; %>
-                            <a class="site-photo" href="<%= ph.url %>" data-photo data-alt="<%= alt %>"><img src="<%= ph.url %>" alt="<%= alt %>" width="96" height="96" loading="lazy" decoding="async"></a>
-                          <% }) %>
-                        </div>
-                      <% } else { %>
-                        <p class="muted small">No photo shared for this entry.</p>
-                      <% } %>
-                    </li>
-                  <% }) %>
-                </ul>
-              <% } %>
-            </article>
-          <% }) %>
-        </div>
-      </div>
-
-      <div class="map-main">
-        <%# The map itself is drawn by public/js/map.js. Hidden until the script runs, so no empty box shows without JavaScript. %>
-        <div id="map" class="map-canvas" role="region" aria-label="Map of SRCA field sites in the Solomon Islands. The same places are listed in the panel next to it." hidden></div>
-        <%# Full screen: the map fills the window and the places list floats over it on the left. Shown by map.js once the map loads. %>
-        <button type="button" class="btn btn-light btn-sm map-fullscreen-btn" data-fullscreen hidden><span class="icon-enter"><%- icon('maximize', 16) %></span><span class="icon-exit"><%- icon('minimize', 16) %></span><span data-fullscreen-label>Full Screen</span></button>
-        <p class="map-status" data-map-status role="status"></p>
-      </div>
-    </div>
-    <% } %>
-
-    <p class="small muted map-note">We show a photo only when the people in it agreed, and a child's photo only with a parent's or guardian's consent. Names and personal details are never shown. See <a href="/accountability">how we count our results</a>.</p>
+    <%- include('partials/map-tool', { map, mapJson, level: 2 }) %>
   </div>
 </section>
-
-<dialog class="photo-dialog" data-photo-dialog aria-label="Field photo">
-  <form method="dialog"><button class="btn btn-light btn-sm photo-dialog-close" type="submit">Close</button></form>
-  <img src="data:," alt="" data-photo-full>
-</dialog>
-
-<%# The same data the list above was built from, for the map script. Not executed (type is JSON); "<" is escaped server-side. %>
-<%# The pillar icons for the map markers, ready for map.js to copy (so the icon drawings live only in src/lib/icons.js). %>
-<% map.pillars.forEach((p) => { %><template data-pillar-icon="<%= p.code %>"><%- icon(p.icon, 14) %></template><% }) %>
-<script type="application/json" id="map-data"><%- mapJson %></script>
-<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
-<script src="/vendor/leaflet/leaflet.js" defer></script>
-<script src="/js/map.js" defer></script>
 <%- include('partials/footer') %>
