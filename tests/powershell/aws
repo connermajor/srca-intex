@@ -66,5 +66,9 @@ case "$1 $2" in
  "elbv2 describe-load-balancers") echo '["sg-0lb"]';;
  "ec2 authorize-security-group-ingress") echo "$*" >> "$D/ingress.txt"; [ -f "$D/dupe" ] && err "An error occurred (InvalidPermission.Duplicate) when calling the AuthorizeSecurityGroupIngress operation: the specified rule already exists"; echo '{"Return":true}';;
  "s3 cp") echo "$*" >> "$D/s3cp.txt"; exit 0;;
+ # ---- Budgets (the spending alarm)
+ "budgets describe-budget") [ -f "$D/budget.json" ] && echo "{\"Budget\":$(cat "$D/budget.json")}" || err "An error occurred (NotFoundException) when calling the DescribeBudget operation: [srca-project-cap] is not a valid budget." 254;;
+ "budgets create-budget") cp "$(fileof "$(arg --budget "$@")")" "$D/budget.json"; cp "$(fileof "$(arg --notifications-with-subscribers "$@")")" "$D/budget-notify.json"; exit 0;;
+ "budgets delete-budget") rm -f "$D/budget.json"; echo "deleted budget" >> "$D/calls.log"; exit 0;;
  *) echo "fake aws: unhandled $*" >&2; exit 2;;
 esac

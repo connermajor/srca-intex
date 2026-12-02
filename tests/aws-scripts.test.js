@@ -138,7 +138,7 @@ test('aws-30: -Delete needs the name typed, and keeps a final snapshot unless to
 });
 
 test('every infra script: stops with a plain message when not signed in, and never touches anything', { skip }, () => {
-  for (const script of ['aws-10-iam.ps1', 'aws-20-bucket-and-secrets.ps1', 'aws-30-database.ps1', 'aws-40-beanstalk.ps1']) {
+  for (const script of ['aws-05-budget.ps1', 'aws-10-iam.ps1', 'aws-20-bucket-and-secrets.ps1', 'aws-30-database.ps1', 'aws-40-beanstalk.ps1']) {
     const s = sandbox(); s.write('nologin');
     const r = s.run(script, ['-Yes']); assert.equal(r.code, 1, script); assert.match(r.out, /did not accept your sign-in/);
     assert.doesNotMatch(s.calls(), /create-|put-|attach-/, script);
@@ -217,4 +217,41 @@ test('aws-40: -Delete needs the environment name typed, and leaves the database 
   assert.match(s.run('aws-40-beanstalk.ps1', ['-Delete'], 'nope\n').out, /Cancelled/); assert.doesNotMatch(s.calls(), /terminate-environment/);
   const gone = s.run('aws-40-beanstalk.ps1', ['-Delete'], 'srca-intex-prod\n'); assert.equal(gone.code, 0, gone.out);
   assert.match(s.calls(), /terminate-environment --environment-name srca-intex-prod/); assert.doesNotMatch(s.calls(), /delete-db-instance|delete-secret/);
+});
+
+// ------------------------------------------------------------------------------------------------------------------ the spending alarm (aws-05)
+test('aws-05: -CheckOnly says what it would do and creates nothing', { skip }, () => {
+  const s = sandbox(); const r = s.run('aws-05-budget.ps1', ['-CheckOnly', '-Email', 'me@example.com']);
+  assert.equal(r.code, 0, r.out); assert.match(r.out, /\$25, \$50, \$75, \$90/); assert.doesNotMatch(s.calls(), /create-budget/);
+});
+
+test('aws-05: a $100 budget that counts spend BEFORE credits, with four email alerts, read back to prove it', { skip }, () => {
+  const s = sandbox(); const r = s.run('aws-05-budget.ps1', ['-Yes', '-Email', 'me@example.com']);
+  assert.equal(r.code, 0, r.out);
+  const budget = JSON.parse(s.read('budget.json'));
+  assert.equal(budget.BudgetLimit.Amount, '100'); assert.equal(budget.BudgetLimit.Unit, 'USD'); assert.equal(budget.TimeUnit, 'MONTHLY'); assert.equal(budget.BudgetType, 'COST');
+  assert.equal(budget.CostTypes.IncludeCredit, false, 'credits must NOT be subtracted, or free credits would hide real usage and the alarm would never fire');
+  assert.equal(budget.CostTypes.IncludeRefund, false);
+  const alerts = JSON.parse(s.read('budget-notify.json'));
+  assert.deepEqual(alerts.map((a) => a.Notification.Threshold), [25, 50, 75, 90]);
+  for (const a of alerts) {
+    assert.equal(a.Notification.NotificationType, 'ACTUAL'); assert.equal(a.Notification.ComparisonOperator, 'GREATER_THAN'); assert.equal(a.Notification.ThresholdType, 'ABSOLUTE_VALUE');
+    assert.deepEqual(a.Subscribers, [{ SubscriptionType: 'EMAIL', Address: 'me@example.com' }]);
+  }
+  assert.match(r.out, /Counts credits: False/); assert.match(r.out, /confirm/i);
+});
+
+test('aws-05: -Limit scales the alert steps, a bad email stops before anything is made, and running twice makes one budget', { skip }, () => {
+  const s = sandbox(); s.run('aws-05-budget.ps1', ['-Yes', '-Email', 'me@example.com', '-Limit', '40']);
+  assert.deepEqual(JSON.parse(s.read('budget-notify.json')).map((a) => a.Notification.Threshold), [10, 20, 30, 36]);
+  const again = s.run('aws-05-budget.ps1', ['-Yes', '-Email', 'me@example.com']);
+  assert.equal(again.code, 0, again.out); assert.match(again.out, /Found it: 40/); assert.equal((s.calls().match(/budgets create-budget/g) || []).length, 1);
+  const bad = sandbox(); const r = bad.run('aws-05-budget.ps1', ['-Yes', '-Email', 'not-an-email']);
+  assert.equal(r.code, 1); assert.match(r.out, /does not look like an email/); assert.doesNotMatch(bad.calls(), /create-budget/);
+});
+
+test('aws-05: -Delete needs the budget name typed', { skip }, () => {
+  const s = sandbox(); s.run('aws-05-budget.ps1', ['-Yes', '-Email', 'me@example.com']);
+  assert.match(s.run('aws-05-budget.ps1', ['-Delete'], 'nope\n').out, /Cancelled/); assert.ok(s.has('budget.json'));
+  assert.equal(s.run('aws-05-budget.ps1', ['-Delete'], 'srca-project-cap\n').code, 0); assert.ok(!s.has('budget.json'));
 });
