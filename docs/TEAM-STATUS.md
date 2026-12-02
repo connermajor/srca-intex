@@ -61,6 +61,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 - [x] AWS spending alarm script (#31) and cost estimate with region choice, from AWS's own price list (#33)
 - [x] Contact page and inquiry form: spam traps, consent, no cookie, no stored address, saved through the CRM (#35)
 - [x] Teammates can deploy: find-resources script and `docs/DEPLOY.md` (#37)
+- [x] Field staff can add a project or business from the phone (also offline); it arrives Planned with no map position for office staff to review
 - [x] Projects screen: staff add the projects and places the field app records against and the public map shows (without it the live field app had nothing to choose)
 - [x] Live deploy 2026-12-02: database updated with the CRM change (migration 003), then all of the above released to `https://www.solomonrise-care.org`
 

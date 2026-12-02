@@ -13,7 +13,7 @@
 //
 // The server side of this contract is described in docs/field-api.md.
 // =====================================================================================================
-import { listEntries, putEntry, listPhotos, putPhoto, getMeta, setMeta } from './db.js';
+import { listEntries, putEntry, listPhotos, putPhoto, getMeta, setMeta, listProjects, putProject, getProject } from './db.js';
 
 let running = false;
 let runAgain = false;
@@ -50,6 +50,13 @@ export async function syncAll(onChange = () => {}) {
   try {
     do {
       runAgain = false;
+      // Projects and businesses added on this phone go FIRST: an entry recorded against a new one cannot be sent until the server knows it.
+      for (const project of await listProjects()) {
+        if (project.status !== 'pending') continue;
+        const outcome = await sendProject(project);
+        if (outcome !== 'ok' && outcome !== 'skip') { summary.stopped = outcome; break; }
+      }
+      if (summary.stopped) break;
       for (const entry of await listEntries()) {
         if (entry.status === 'pending') {
           const outcome = await sendEntry(entry);
@@ -72,8 +79,55 @@ export async function syncAll(onChange = () => {}) {
   return summary;
 }
 
+/** Add one project or business made on this phone. The server answers with the same project if it already has one of that name, so a retry is safe.
+ *  @returns 'ok' | 'skip' | 'offline' | 'signin' */
+async function sendProject(project) {
+  let response;
+  try {
+    response = await send('POST', '/api/field/projects', JSON.stringify({ name: project.name, pillar: project.pillar, town: project.town || '', province: project.province || '' }), { 'content-type': 'application/json' });
+  } catch {
+    return 'offline';
+  }
+  if (response.status === 200 || response.status === 201) {
+    const result = await response.json().catch(() => ({}));
+    await putProject({ ...project, status: 'synced', server_id: result.id ?? null, kind: result.kind || project.kind, error: null });
+    return 'ok';
+  }
+  if (response.status === 401) { drain(response); return 'signin'; }
+  if (response.status === 403) { drain(response); try { await refreshLookups(); } catch { /* still offline or signed out */ } return 'offline'; }
+  if (response.status >= 400 && response.status < 500) {
+    const detail = await response.json().catch(() => ({}));
+    await putProject({ ...project, status: 'rejected', error: detail.error || `The server refused this project (${response.status}).` });
+    return 'skip';
+  }
+  drain(response);
+  return 'offline';
+}
+
+/** An entry recorded against a project added on this phone has the target "local:<id>". Once the server has that project, point the entry at the real one.
+ *  @returns {Promise<{entry: object}|{outcome: string}>}  the entry ready to send, or a stop reason for sendEntry to return */
+async function resolveTarget(entry) {
+  if (!String(entry.data.target).startsWith('local:')) return { entry };
+  const project = await getProject(entry.data.target.slice('local:'.length));
+  if (!project) {
+    await putEntry({ ...entry, status: 'rejected', error: 'The new project this entry belongs to is missing from this phone. Choose a project and record it again.' });
+    return { outcome: 'skip' };
+  }
+  if (project.status === 'rejected') {
+    await putEntry({ ...entry, status: 'rejected', error: `The new project "${project.name}" could not be added: ${project.error}` });
+    return { outcome: 'skip' };
+  }
+  if (project.status !== 'synced' || !project.server_id) return { outcome: 'offline' };       // the project goes first; try again on the next run
+  const resolved = { ...entry, data: { ...entry.data, target: `${project.kind}:${project.server_id}` } };
+  await putEntry(resolved);
+  return { entry: resolved };
+}
+
 /** @returns 'ok' | 'skip' | 'offline' | 'signin' (a stop reason means: stop this whole run) */
 async function sendEntry(entry) {
+  const resolution = await resolveTarget(entry);
+  if (resolution.outcome) return resolution.outcome;
+  entry = resolution.entry;
   let response;
   try {
     response = await send('POST', '/api/field/entries', JSON.stringify({ client_id: entry.client_id, ...entry.data }), { 'content-type': 'application/json' });

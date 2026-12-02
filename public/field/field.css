@@ -23,3 +23,9 @@ fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 14px; 
 .ok { color: var(--ok); font-weight: 600; }
 ul { padding-left: 20px; }
 [hidden] { display: none !important; }
+
+/* "Not in the list? Add a project or business": closed by default so it never gets in the way of recording an entry. */
+.new-project { margin: 0 0 16px; padding: 10px 12px; border: 1px solid #b9c3cc; border-radius: 8px; background: #f7f9fb; }
+.new-project summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.new-project[open] summary { margin-bottom: 8px; }
+.signin-notice { margin: 0 0 14px; padding: 12px; border: 2px solid #b45309; border-radius: 8px; background: #fff7ed; font-weight: 600; }

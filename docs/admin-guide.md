@@ -143,6 +143,8 @@ The field app can only record a visit **against a project or business**, so the 
 4. To put the place on the **public map**, also type its **latitude and longitude** (in Google Maps, right-click the spot to copy its numbers; the Solomon Islands are at about -6 to -12 and 155 to 170). A place appears on the map once it has a position **and** has an active or completed project, or an approved field entry.
 5. Press **Add Project**. The change is written to the audit log.
 
+**Field staff can add one too.** In the field app, under the project list, **Not in the list? Add a project or business** lets them add a name, a pillar and optionally a town and province, even with no signal. These arrive as **Planned**, with **no map position**, so they do **not** appear on the public map. Open **Projects** now and then, check the name, set the status to **Active** if it is real, and add the latitude and longitude. If two phones add the same name, only one project is made. The audit log shows who added it.
+
 **To change one,** press **Edit** beside it. **To remove one,** an admin presses **Delete**, but only if it has no field entries; otherwise set its status to **Completed** so it leaves the app's list and its history stays.
 
 **Who can do what:** viewers can look; editors and admins can add and change; only admins can delete.
