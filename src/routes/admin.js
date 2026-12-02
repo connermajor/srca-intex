@@ -19,7 +19,8 @@ const bcrypt = require('bcryptjs');
 const { TABLES, accessFor } = require('../lib/tables');
 const { audit } = require('../lib/audit');
 const { titleCase } = require('../lib/format');
-const { getDashboardMetrics, getReviewBacklog, getWaitingBreakdown, getSyncHealth, getRecentActivity } = require('../lib/metrics');
+const { getDashboardMetrics, getReviewBacklog, getWaitingBreakdown, getSyncHealth, getRecentActivity, getHistory, HISTORY_WEEKS } = require('../lib/metrics');
+const charts = require('../lib/charts');
 const { getUsdToSbd } = require('../lib/fx');
 const { validateForm, blankValues } = require('../lib/validate');
 const { requireLogin } = require('../middleware');
@@ -123,11 +124,15 @@ function adminRoutes(pool, deps = {}) {
     // One `now` for every number on the page, so the "as of" time printed is true for all of them.
     const now = new Date();
     const isAdmin = req.session.user.role === 'admin';
-    const [metrics, crm, backlog, waiting, sync, activity] = await Promise.all([
+    // The trend range is one of a fixed list (8, 12 or 26 weeks); anything else in the query string is ignored.
+    const asked = Number.parseInt(req.query.weeks, 10);
+    const weeks = HISTORY_WEEKS.includes(asked) ? asked : 12;
+    const [metrics, crm, backlog, waiting, sync, activity, history] = await Promise.all([
       getDashboardMetrics(pool, req.session.user), crmSummary(pool, { now }),
       getReviewBacklog(pool, { now }), getWaitingBreakdown(pool), getSyncHealth(pool, { now }),
-      isAdmin ? getRecentActivity(pool) : Promise.resolve(null)]);          // the audit log is admin-only: other roles never even query it
-    res.render('admin/metrics', { title: 'Metrics', metrics, crm, backlog, waiting, sync, activity, asOf: now });
+      isAdmin ? getRecentActivity(pool) : Promise.resolve(null),           // the audit log is admin-only: other roles never even query it
+      getHistory(pool, { now, weeks })]);
+    res.render('admin/metrics', { title: 'Metrics', metrics, crm, backlog, waiting, sync, activity, history, charts, asOf: now });
   });
 
   // ---- the audit log (admins only, read only) ---------------------------------------------------------------

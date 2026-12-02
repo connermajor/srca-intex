@@ -120,10 +120,78 @@ async function getSyncHealth(pool, { now = new Date() } = {}) {
   };
 }
 
+// =====================================================================================================
+// HISTORY: the same numbers, week by week, for the trend charts on the Metrics page.
+//
+// A "week" is the 7 days ending at a moment: the newest week ends at `now`, the one before it 7 days earlier, and so on, so the last point
+// always matches the live numbers above it. No snapshot table (no schema change): every point is rebuilt from timestamps the same way
+// getReviewBacklog rebuilds "a week ago", with the same limit (a reopened entry loses its first decision time).
+//
+//   received   entries that reached the server that week
+//   decided    entries approved or rejected that week
+//   waiting    entries waiting for review at the end of the week (the headline metric, as it stood then)
+//   pastGoal   of those, how many had waited longer than the goal
+//   medianDays the median days from arriving to a decision, for entries decided that week (null if none were)
+//   reached    people served so far, counting only approved entries decided by the end of the week (the public site's rule)
+//   inquiries  website inquiries received that week
+// =====================================================================================================
+const HISTORY_WEEKS = [8, 12, 26];
+
+/**
+ * @param {import('pg').Pool} pool
+ * @param {{now?: Date, weeks?: number}} [options]  weeks must be one of HISTORY_WEEKS; anything else falls back to 12
+ */
+async function getHistory(pool, { now = new Date(), weeks = 12 } = {}) {
+  const span = HISTORY_WEEKS.includes(weeks) ? weeks : 12;
+  const { rows } = await pool.query(
+    `WITH w AS (SELECT g AS ends, g - interval '7 days' AS starts
+                  FROM generate_series($1::timestamptz - make_interval(weeks => $2::int - 1), $1::timestamptz, interval '7 days') AS g)
+     SELECT w.ends,
+            (SELECT count(*) FROM field_entries e
+              WHERE e.field_entry_synced_at > w.starts AND e.field_entry_synced_at <= w.ends)::int AS received,
+            (SELECT count(*) FROM field_entries e
+              WHERE e.field_entry_review_status IN ('approved', 'rejected')
+                AND e.field_entry_reviewed_at > w.starts AND e.field_entry_reviewed_at <= w.ends)::int AS decided,
+            (SELECT count(*) FROM field_entries e
+              WHERE e.field_entry_review_status <> 'not_required' AND e.field_entry_synced_at <= w.ends
+                AND (e.field_entry_reviewed_at IS NULL OR e.field_entry_reviewed_at > w.ends))::int AS waiting,
+            (SELECT count(*) FROM field_entries e
+              WHERE e.field_entry_review_status <> 'not_required' AND e.field_entry_synced_at <= w.ends - make_interval(days => $3::int)
+                AND (e.field_entry_reviewed_at IS NULL OR e.field_entry_reviewed_at > w.ends))::int AS past_goal,
+            (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM e.field_entry_reviewed_at - e.field_entry_synced_at))
+               FROM field_entries e
+              WHERE e.field_entry_review_status IN ('approved', 'rejected')
+                AND e.field_entry_reviewed_at > w.starts AND e.field_entry_reviewed_at <= w.ends) AS median_s,
+            (SELECT coalesce(sum(m.metric_value), 0) FROM field_entry_metrics m JOIN field_entries e ON e.field_entry_id = m.field_entry_id
+              WHERE e.field_entry_review_status = 'approved' AND e.field_entry_reviewed_at <= w.ends
+                AND m.metric_type = 'people_served') AS reached,
+            (SELECT count(*) FROM inquiries q
+              WHERE q.inquiry_submitted_at > w.starts AND q.inquiry_submitted_at <= w.ends)::int AS inquiries
+       FROM w ORDER BY w.ends`, [now, span, REVIEW_GOAL_DAYS]);
+  const points = rows.map((r) => ({
+    ends: r.ends, received: r.received, decided: r.decided, waiting: r.waiting, pastGoal: r.past_goal,
+    medianDays: r.median_s == null ? null : Math.round(Number(r.median_s) / 8640) / 10,      // seconds to days, one decimal place
+    reached: Math.round(Number(r.reached)), inquiries: r.inquiries,
+  }));
+  const sum = (key) => points.reduce((t, p) => t + p[key], 0);
+  const decidedTimes = points.filter((p) => p.medianDays != null);
+  return {
+    weeks: span, options: HISTORY_WEEKS, points, goalDays: REVIEW_GOAL_DAYS,
+    totals: {
+      received: sum('received'), decided: sum('decided'), inquiries: sum('inquiries'),
+      reachedNow: points.length ? points[points.length - 1].reached : 0,
+      reachedStart: points.length ? points[0].reached : 0,
+      weeksOnGoal: points.filter((p) => p.pastGoal === 0).length,
+      // The typical week's median: a simple, honest summary that is not pulled by one slow week.
+      typicalDays: decidedTimes.length ? [...decidedTimes].sort((a, b) => a.medianDays - b.medianDays)[Math.floor((decidedTimes.length - 1) / 2)].medianDays : null,
+    },
+  };
+}
+
 /** The newest audit-log rows. Admins only: the route decides who calls this; this function just reads. */
 async function getRecentActivity(pool, limit = 8) {
   const { rows } = await pool.query('SELECT audit_id, created_at, actor_email, action, detail FROM audit_log ORDER BY audit_id DESC LIMIT $1', [limit]);
   return rows;
 }
 
-module.exports = { getDashboardMetrics, getReviewBacklog, getWaitingBreakdown, getSyncHealth, getRecentActivity, REVIEW_GOAL_DAYS };
+module.exports = { getDashboardMetrics, getReviewBacklog, getWaitingBreakdown, getSyncHealth, getRecentActivity, getHistory, REVIEW_GOAL_DAYS, HISTORY_WEEKS };

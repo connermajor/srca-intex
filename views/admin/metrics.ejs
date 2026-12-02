@@ -7,6 +7,9 @@
 
    Charts are small inline SVG bars. Every bar is decorative (aria-hidden) and its number is printed as text beside it, so a screen reader or a
    printout gets the same information. No chart library: the admin site stays light.
+
+   Trends: the "How It Is Going" section draws the same numbers week by week (src/lib/metrics.js getHistory) as SVG charts from
+   src/lib/charts.js. Each chart has a "Show the numbers" table under it, so nothing is read from a line or a color alone.
    =================================================================================================== %>
 <%- include('../partials/admin-header') %>
 <%
@@ -22,6 +25,10 @@
   const dayName = (key) => new Date(key + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   const ACTIONS = { login: 'Signed in', login_failed: 'Failed sign-in', logout: 'Signed out', field_entry_approve: 'Approved a field entry',
     field_entry_reject: 'Rejected a field entry', field_entry_reopen: 'Reopened a field entry' };
+  const weekLabel = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const H = history.points;
+  const labels = H.map((p) => weekLabel(p.ends));
+  const days = (n) => (n === null ? 'No decisions' : `${n} ${n === 1 ? 'day' : 'days'}`);
   const actionName = (a) => ACTIONS[a] || a.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 %>
 
@@ -29,6 +36,12 @@
   <div class="container">
     <h1>Metrics</h1>
     <p class="lead">The numbers that say what needs doing, each calculated live and linked to where you act on it.</p>
+    <nav class="range-switch" aria-label="Trend range">
+      <span class="range-switch-label">Trends over</span>
+      <% history.options.forEach((w) => { %>
+        <a class="range-chip<%= w === history.weeks ? ' is-on' : '' %>" href="/admin/metrics?weeks=<%= w %>#trends-h"<% if (w === history.weeks) { %> aria-current="true"<% } %>><%= w === 26 ? '6 months' : w + ' weeks' %></a>
+      <% }) %>
+    </nav>
   </div>
 </section>
 
@@ -38,7 +51,13 @@
     <article class="metric-hero <%= backlog.onTarget ? 'is-ok' : 'is-late' %>">
       <div class="metric-hero-main">
         <h2 id="today-h" class="metric-hero-title">Field Entries Waiting for Review</h2>
-        <p class="metric-hero-value"><%= backlog.waiting %></p>
+        <div class="metric-hero-figure">
+          <p class="metric-hero-value"><%= backlog.waiting %></p>
+          <% const heroSpark = charts.sparkline(H.map((p) => p.waiting), backlog.onTarget ? 'ocean' : 'err'); %>
+          <% if (heroSpark) { %>
+            <div class="metric-hero-spark"><%- heroSpark %><span>Last <%= history.weeks %> weeks</span></div>
+          <% } %>
+        </div>
         <p class="metric-hero-status">
           <% if (backlog.waiting === 0) { %>
             <span class="badge stage-partner_donor">On goal</span> Nothing is waiting. The public results are up to date.
@@ -63,6 +82,133 @@
         <p class="as-of">As of <%= when(asOf) %>. Calculated live from field entries.</p>
       </div>
     </article>
+  </div>
+</section>
+
+<%# ---- TRENDS: the same numbers, week by week ------------------------------------------------------------------------------ %>
+<section class="section tight trends-section" aria-labelledby="trends-h">
+  <div class="container">
+    <div class="trends-head">
+      <h2 id="trends-h" class="trends-title">How It Is Going</h2>
+      <p class="muted">The last <%= history.weeks === 26 ? 'six months' : history.weeks + ' weeks' %>, one point per week. Each week ends at the same time of day as this page (UTC). Point at a week to see its numbers.</p>
+    </div>
+
+    <%# Four tiles: the number, what it means in words, and a small line of the trend. %>
+    <% const t = history.totals; const perWeek = (n) => Math.round((n / history.weeks) * 10) / 10; %>
+    <ul class="kpi-row" aria-label="Totals for the period">
+      <li class="kpi">
+        <span class="kpi-label">Entries received</span>
+        <span class="kpi-value"><%= t.received %></span>
+        <span class="kpi-note">About <%= perWeek(t.received) %> a week</span>
+        <%- charts.sparkline(H.map((p) => p.received), 'ocean') %>
+      </li>
+      <li class="kpi">
+        <span class="kpi-label">Entries decided</span>
+        <span class="kpi-value"><%= t.decided %></span>
+        <span class="kpi-note"><%= t.decided >= t.received ? 'Keeping up with what arrives' : `${t.received - t.decided} fewer than arrived` %></span>
+        <%- charts.sparkline(H.map((p) => p.decided), 'green') %>
+      </li>
+      <li class="kpi">
+        <span class="kpi-label">Typical time to a decision</span>
+        <span class="kpi-value"><%= t.typicalDays === null ? '–' : t.typicalDays %><% if (t.typicalDays !== null) { %><small> days</small><% } %></span>
+        <span class="kpi-note">
+          <% if (t.typicalDays === null) { %>Nothing decided yet
+          <% } else if (t.typicalDays <= history.goalDays) { %><span class="badge stage-partner_donor">Within goal</span> of <%= history.goalDays %> days
+          <% } else { %><span class="badge badge-err">Over goal</span> of <%= history.goalDays %> days<% } %>
+        </span>
+        <%- charts.sparkline(H.map((p) => p.medianDays), 'ocean') %>
+      </li>
+      <li class="kpi">
+        <span class="kpi-label">People served (approved)</span>
+        <span class="kpi-value"><%= t.reachedNow.toLocaleString('en-US') %></span>
+        <span class="kpi-note"><%= t.reachedNow > t.reachedStart ? `Up ${(t.reachedNow - t.reachedStart).toLocaleString('en-US')} in this period` : 'No change in this period' %></span>
+        <%- charts.sparkline(H.map((p) => p.reached), 'green') %>
+      </li>
+    </ul>
+
+    <div class="chart-grid">
+      <%# 1. The headline metric over time. %>
+      <figure class="card chart-card wide">
+        <figcaption>
+          <h3 class="chart-title">Entries Waiting for Review</h3>
+          <p class="chart-sub">How many were waiting at the end of each week. The goal is that none wait more than <%= history.goalDays %> days;
+            <%= history.totals.weeksOnGoal %> of <%= history.weeks %> weeks met it.</p>
+        </figcaption>
+        <%- charts.lineChart({ labels, values: H.map((p) => p.waiting), tone: 'ocean', width: 1000, height: 260,
+              label: `Entries waiting for review at the end of each of the last ${history.weeks} weeks`,
+              tips: H.map((p, i) => `Week ending ${labels[i]}: ${plural(p.waiting, 'entry', 'entries')} waiting, ${p.pastGoal} past goal`) }) %>
+        <details class="chart-data"><summary>Show the numbers</summary>
+          <table class="chart-table"><thead><tr><th scope="col">Week ending</th><th scope="col">Waiting</th><th scope="col">Past goal</th></tr></thead>
+            <tbody><% H.forEach((p, i) => { %><tr><th scope="row"><%= labels[i] %></th><td><%= p.waiting %></td><td><%= p.pastGoal %></td></tr><% }) %></tbody></table>
+        </details>
+      </figure>
+
+      <%# 2. Flow in vs flow out: when the blue bar is taller than the green one, the queue grows. %>
+      <figure class="card chart-card">
+        <figcaption>
+          <h3 class="chart-title">Received and Decided</h3>
+          <p class="chart-sub">When more arrive than are decided, the queue grows.</p>
+          <ul class="chart-legend" aria-label="Legend">
+            <li><span class="key ocean" aria-hidden="true"></span>Received from the field app</li>
+            <li><span class="key green" aria-hidden="true"></span>Approved or rejected</li>
+          </ul>
+        </figcaption>
+        <%- charts.barChart({ labels, series: [{ tone: 'ocean', values: H.map((p) => p.received) }, { tone: 'green', values: H.map((p) => p.decided) }],
+              label: `Entries received and decided each week, last ${history.weeks} weeks`,
+              tips: H.map((p, i) => `Week ending ${labels[i]}: ${p.received} received, ${p.decided} decided`) }) %>
+        <details class="chart-data"><summary>Show the numbers</summary>
+          <table class="chart-table"><thead><tr><th scope="col">Week ending</th><th scope="col">Received</th><th scope="col">Decided</th></tr></thead>
+            <tbody><% H.forEach((p, i) => { %><tr><th scope="row"><%= labels[i] %></th><td><%= p.received %></td><td><%= p.decided %></td></tr><% }) %></tbody></table>
+        </details>
+      </figure>
+
+      <%# 3. Speed: the median days from arriving to a decision, against the goal line. A week with no decisions is a gap, not a zero. %>
+      <figure class="card chart-card">
+        <figcaption>
+          <h3 class="chart-title">Days to a Decision</h3>
+          <p class="chart-sub">The median wait for entries decided that week. Below the dashed line is on goal.</p>
+        </figcaption>
+        <%- charts.lineChart({ labels, values: H.map((p) => p.medianDays), tone: 'ocean', area: false,
+              goal: { value: history.goalDays, text: `Goal: ${history.goalDays} days` },
+              label: `Median days from arriving to a decision each week, last ${history.weeks} weeks`,
+              tips: H.map((p, i) => `Week ending ${labels[i]}: ${days(p.medianDays)}`) }) %>
+        <details class="chart-data"><summary>Show the numbers</summary>
+          <table class="chart-table"><thead><tr><th scope="col">Week ending</th><th scope="col">Median days</th></tr></thead>
+            <tbody><% H.forEach((p, i) => { %><tr><th scope="row"><%= labels[i] %></th><td><%= days(p.medianDays) %></td></tr><% }) %></tbody></table>
+        </details>
+      </figure>
+
+      <%# 4. Impact: the running total the public site shows, as it grew. Only approved entries count, as on the public site. %>
+      <figure class="card chart-card">
+        <figcaption>
+          <h3 class="chart-title">People Served, Running Total</h3>
+          <p class="chart-sub">From approved field entries only, the same rule as the public results.</p>
+        </figcaption>
+        <%- charts.lineChart({ labels, values: H.map((p) => p.reached), tone: 'green',
+              fmt: (n) => n.toLocaleString('en-US'),
+              label: `Running total of people served from approved entries, last ${history.weeks} weeks`,
+              tips: H.map((p, i) => `Week ending ${labels[i]}: ${p.reached.toLocaleString('en-US')} people served so far`) }) %>
+        <details class="chart-data"><summary>Show the numbers</summary>
+          <table class="chart-table"><thead><tr><th scope="col">Week ending</th><th scope="col">People served so far</th></tr></thead>
+            <tbody><% H.forEach((p, i) => { %><tr><th scope="row"><%= labels[i] %></th><td><%= p.reached.toLocaleString('en-US') %></td></tr><% }) %></tbody></table>
+        </details>
+      </figure>
+
+      <%# 5. Demand from outside: website inquiries per week. %>
+      <figure class="card chart-card">
+        <figcaption>
+          <h3 class="chart-title">Website Inquiries</h3>
+          <p class="chart-sub"><%= plural(history.totals.inquiries, 'inquiry', 'inquiries') %> from the contact form in this period.</p>
+        </figcaption>
+        <%- charts.barChart({ labels, series: [{ tone: 'ocean', values: H.map((p) => p.inquiries) }],
+              label: `Website inquiries received each week, last ${history.weeks} weeks`,
+              tips: H.map((p, i) => `Week ending ${labels[i]}: ${plural(p.inquiries, 'inquiry', 'inquiries')}`) }) %>
+        <details class="chart-data"><summary>Show the numbers</summary>
+          <table class="chart-table"><thead><tr><th scope="col">Week ending</th><th scope="col">Inquiries</th></tr></thead>
+            <tbody><% H.forEach((p, i) => { %><tr><th scope="row"><%= labels[i] %></th><td><%= p.inquiries %></td></tr><% }) %></tbody></table>
+        </details>
+      </figure>
+    </div>
   </div>
 </section>
 
