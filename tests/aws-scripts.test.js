@@ -191,6 +191,7 @@ test('aws-40: two servers in two zones, the database login from Secrets Manager 
   assert.match(opt(options, secretNs, 'DATABASE_PASSWORD'), /secret:srca\/database\/app-role-AbCdEf:password$/);
   for (const k of ['SESSION_SECRET', 'MFA_ENCRYPTION_KEY', 'ADMIN_EMAIL', 'ADMIN_PASSWORD']) assert.match(opt(options, secretNs, k), new RegExp(`secret:srca/app/settings-AbCdEf:${k}$`));
   const plainNs = 'aws:elasticbeanstalk:application:environment';
+  assert.equal(opt(options, plainNs, 'PHOTO_BUCKET'), `srca-photos-${ACCOUNT}-us-west-2`, 'photos go to the private bucket');
   assert.equal(opt(options, plainNs, 'DATABASE_INIT'), 'off'); assert.equal(opt(options, plainNs, 'DATABASE_TLS_MODE'), 'verify-full'); assert.equal(opt(options, plainNs, 'MFA_REQUIRED'), 'true');
   assert.equal(opt(options, plainNs, 'DATABASE_HOST'), 'srca-db.abc.us-west-2.rds.amazonaws.com');
   for (const secretName of ['DATABASE_PASSWORD', 'SESSION_SECRET', 'MFA_ENCRYPTION_KEY', 'ADMIN_PASSWORD']) assert.equal(opt(options, plainNs, secretName), undefined, `${secretName} must not be a plain-text property`);
@@ -206,6 +207,9 @@ test('aws-40: running it again deploys the new zip instead of making a second en
   const again = s.run('aws-40-beanstalk.ps1', ['-Yes']); assert.equal(again.code, 0, again.out);
   assert.equal((s.calls().match(/elasticbeanstalk create-environment/g) || []).length, 1); assert.match(s.read('eb-update.txt'), /--version-label 1\.2\.3-/);
   assert.match(again.out, /Already allowed/);
+  const refreshed = JSON.parse(s.read('eb-update-options.json'));
+  assert.ok(refreshed.length > 5 && refreshed.every((o) => o.Namespace.startsWith('aws:elasticbeanstalk:application:')), 'an update refreshes only the environment properties, not the network or server settings');
+  assert.equal(opt(refreshed, 'aws:elasticbeanstalk:application:environment', 'PHOTO_BUCKET'), `srca-photos-${ACCOUNT}-us-west-2`);
 });
 
 test('aws-40: -Delete needs the environment name typed, and leaves the database alone', { skip }, () => {

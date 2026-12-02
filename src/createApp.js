@@ -9,6 +9,7 @@ const { sessionMiddleware, locals, verifyCsrf } = require('./middleware');
 const { publicRoutes } = require('./routes/public');
 const { authRoutes } = require('./routes/auth');
 const { adminRoutes } = require('./routes/admin');
+const { fieldRoutes } = require('./routes/field');
 const { icon } = require('./lib/icons');
 const { clip, fmtDate, titleCase } = require('./lib/format');
 const { photo } = require('./lib/photos');
@@ -22,13 +23,13 @@ const LINKS = {
 /**
  * @param pool     the PostgreSQL connection pool
  * @param env      environment variables (a parameter so tests can pass their own)
- * @param photoStore  optional replacement for where field photos are read from (tests pass a fake; see src/lib/photo-store.js)
+ * @param photoStore  where field photos are kept, read and written (S3 on AWS; in tests a fake or memory); see src/lib/photo-store.js
  * @param getUsdToSbd  optional replacement for the exchange-rate lookup (tests pass a fake so they never use the internet)
  * @param ensureReady  an async function that resolves once the database is prepared (tables, starter content). The first
  *                     request waits for it (up to 25 seconds). On a serverless host there is no "startup", so this is
  *                     how the very first visit gets the database ready. Tests prepare the database themselves.
  */
-function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter, getUsdToSbd, photoStore }) {
+function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter, getUsdToSbd, photoStore = createPhotoStore(env) }) {
   const app = express();
   const production = env.NODE_ENV === 'production';
 
@@ -107,6 +108,8 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
 
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));   // reads <form> submissions into req.body
   app.use(sessionMiddleware(pool, env));                               // who is signed in
+  // The field app talks JSON and sends its CSRF token in a header, so it sits BEFORE the form-token check below and does its own check.
+  app.use('/api/field', fieldRoutes(pool, { photoStore }));
   app.use(locals(LINKS));                                              // values every page can use
   app.use(verifyCsrf);                                                 // every POST must carry the form token
 
