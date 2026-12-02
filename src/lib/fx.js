@@ -1,7 +1,7 @@
 // =====================================================================================================
 // src/lib/fx.js: the exchange rate between the US dollar and the Solomon Islands dollar (SBD), from an outside service.
 //
-// This is the project's call to an EXTERNAL API (an IS 403 requirement). Why this one: SRCA's field staff record business
+// This is the project's call to an EXTERNAL API (an IS 403 requirement). Why this one: SR&C's field staff record business
 // money in Solomon Islands dollars, while donors and partners think in US dollars, so the staff pages show both.
 //
 // Decisions, and why (written down because the brief asks us to explain them):
@@ -13,7 +13,7 @@
 //     else is ignored, so a broken or hostile reply can never put nonsense on a page.
 //   * It must never slow down or break a page. There is a short timeout, and if the service is down we show the last good rate
 //     (marked old) or simply say the rate is unavailable.
-//   * We send nothing about SRCA, its staff, or anyone it serves. The request is the same for everybody.
+//   * We send nothing about SR&C, its staff, or anyone it serves. The request is the same for everybody.
 // =====================================================================================================
 const URL_USD = 'https://open.er-api.com/v6/latest/USD';
 const HOUR = 60 * 60 * 1000;

@@ -1,4 +1,4 @@
-/* public/field/field.css: small, plain styles for the field app. Placeholder colors until the SRCA brand is chosen.
+/* public/field/field.css: small, plain styles for the field app. Placeholder colors until the SR&C brand is chosen.
    Kept tiny on purpose: the whole app must load in under 1 MB on a slow connection. */
 :root { --ink: #1c2530; --bg: #faf7f0; --brand: #12456f; --line: #c9ccd1; --err: #a4262c; --ok: #1d6b3a; }
 * { box-sizing: border-box; }

@@ -55,13 +55,13 @@ mark.fill { background: #fbeeec; color: #a33b2a; font-weight: 700; padding: 0 2p
 blockquote { border-left: 4px solid #1b6f72; margin: 8pt 0; padding: 2pt 10pt; background: #f2efe6; }
 a { color: #12456f; }
 `;
-const doc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>IS 404 Handoff: SRCA</title><style>${css}</style></head><body>${html}</body></html>`;
+const doc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>IS 404 Handoff: SR&amp;C</title><style>${css}</style></head><body>${html}</body></html>`;
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome' }).catch(() => chromium.launch({ channel: 'msedge' }));
 const page = await browser.newPage();
 await page.setContent(doc, { waitUntil: 'load' });
 const out = path.join(here, final ? 'handoff.pdf' : 'handoff-DRAFT.pdf');
 await page.pdf({ path: out, format: 'Letter', printBackground: true, margin: { top: '0.7in', bottom: '0.75in', left: '0.75in', right: '0.75in' },
   displayHeaderFooter: true, headerTemplate: '<span></span>',
-  footerTemplate: `<div style="font:8pt Calibri,Arial;color:#4b5563;width:100%;text-align:center;">SRCA INTEX: IS 404 handoff${final ? '' : ' (DRAFT)'}  |  page <span class="pageNumber"></span> of <span class="totalPages"></span></div>` });
+  footerTemplate: `<div style="font:8pt Calibri,Arial;color:#4b5563;width:100%;text-align:center;">SR&amp;C INTEX: IS 404 handoff${final ? '' : ' (DRAFT)'}  |  page <span class="pageNumber"></span> of <span class="totalPages"></span></div>` });
 await browser.close();
 console.log(`${final ? 'FINAL' : 'DRAFT'} PDF written: ${path.relative(process.cwd(), out)}  (${fills.length} FILL marker${fills.length === 1 ? '' : 's'} ${final ? 'left: none allowed' : 'still to fill'})`);

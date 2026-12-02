@@ -2,7 +2,7 @@
 
 *Due with everything else on Thursday 12/3, 11:59 PM. The brief says: "Include an AI disclosure statement explaining what you used AI for and what you did yourselves." This draft is built from our running log (`AI-DISCLOSURE.md`) and from the project history, so every claim here can be checked. **Red `[FILL ...]` items are for each teammate to complete about their own work. Do not submit while any remain, and delete any sentence that is not true for you.***
 
-**Team:** Sharon, Carlos, Heber, Conner. **Project:** the SRCA website, admin site, and field app.
+**Team:** Sharon, Carlos, Heber, Conner. **Project:** the SR&C website, admin site, and field app.
 
 ## 1. Summary
 
@@ -81,7 +81,7 @@ We keep this list because the brief asks us to "make sure it handles edge cases 
 ## 7. Safeguards About Data and Credentials
 
 - **No secrets to AI.** We did not give AI tools passwords, access keys, or authenticator codes. The AI had no access to our AWS account or credentials. Secrets in the product live in AWS Secrets Manager, never in the repository.
-- **No personal data about the people SRCA serves.** The AI was given SRCA's public briefing and the project brief only. No names, photos, or private records of beneficiaries were used. Our sample data is invented.
+- **No personal data about the people SR&C serves.** The AI was given SR&C's public briefing and the project brief only. No names, photos, or private records of beneficiaries were used. Our sample data is invented.
 - **Our own teammates' details** (such as emails) are not in the repository or in prompts. [FILL: confirm.]
 
 ## 8. AI Inside the Product
@@ -94,7 +94,7 @@ The brief asks for AI features that save staff time, and requires the following.
 | What data it receives | [FILL: for example, only the text of an inquiry; never names of people served; never photos] |
 | Monthly cost | [FILL: $__] |
 | What the feature does when the service is unavailable | [FILL: for example, inquiries are saved and staff handle them by hand] |
-| A human approves everything before it reaches anyone outside SRCA | [FILL: how it is enforced in the screens] |
+| A human approves everything before it reaches anyone outside SR&C | [FILL: how it is enforced in the screens] |
 | Accuracy on at least 30 real or realistic inquiries | [FILL: __ of __ correct, and what the mistakes were] |
 
 ## 9. Each Person's Statement

@@ -1,6 +1,6 @@
-# Admin Guide: Running the SRCA Website
+# Admin Guide: Running the SR&C Website
 
-For SRCA staff. You do not need to know how to program. Every step names the exact button you will see.
+For SR&C staff. You do not need to know how to program. Every step names the exact button you will see.
 
 **What this guide covers today:** signing in, setting up two-step sign-in, adding and removing staff, roles, lost phones, and the audit log, and the CRM (including exporting it). Publishing updates and approving field entries are written when those screens are built (see "Coming Soon" at the end).
 
@@ -66,7 +66,7 @@ A change of role takes effect immediately, even if the person is signed in right
 *(Admins only.)*
 
 1. **Maintain Users**, then click **Delete** next to the person and confirm.
-2. If someone leaves SRCA, do this the same day.
+2. If someone leaves SR&C, do this the same day.
 
 You cannot delete your own account or the last admin.
 

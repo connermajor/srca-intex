@@ -72,7 +72,7 @@ Cost Explorer reports with a delay of up to a day, and the services were running
 ## 3. Who Pays, and Staying Under a Limit
 
 - **During the project,** the account owner pays (your free AWS credits cover it). The spending alarm counts usage **before** credits are applied, so it keeps tracking real usage even while credits cover the bill.
-- **At handoff,** SRCA owns the AWS account and the domain. The estimate above is what they should expect, and the teardown steps are in the runbook.
+- **At handoff,** SR&C owns the AWS account and the domain. The estimate above is what they should expect, and the teardown steps are in the runbook.
 - **To stop all spending after the project:** delete the web servers (`aws-40-beanstalk.ps1 -Delete`), then the database (`aws-30-database.ps1 -Delete`, which keeps a final backup unless told not to), then the secrets and bucket if they are not wanted.
 
 ## 4. Why us-west-2 (Oregon)
@@ -105,7 +105,7 @@ Prices for the load balancer, addresses and secrets were not compared for Sydney
 
 ### 4.3 What Would Change Our Mind
 
-- If SRCA's staff in the Solomon Islands do **heavy interactive work in the admin site** (not just the field app), and measured delays hurt them: move to Sydney.
+- If SR&C's staff in the Solomon Islands do **heavy interactive work in the admin site** (not just the field app), and measured delays hurt them: move to Sydney.
 - If most users turn out to be in Australia, New Zealand or the Pacific: move to Sydney.
 - If speed to Oregon is a problem for a small group of users: add a content delivery network (CloudFront) in front of the public pages, which caches them close to the visitor without moving the database.
 

@@ -36,7 +36,7 @@ function validateEntry(body, now = new Date()) {
   const clientId = typeof body.client_id === 'string' && UUID.test(body.client_id) ? body.client_id.toLowerCase() : null;
   if (!clientId) return bad('The entry has no valid client_id.');
 
-  // "project:12" or "business:3". Both name a project: SRCA's own businesses are projects in the job_creation pillar (docs/is402).
+  // "project:12" or "business:3". Both name a project: SR&C's own businesses are projects in the job_creation pillar (docs/is402).
   const target = typeof body.target === 'string' ? body.target.match(/^(project|business):(\d{1,9})$/) : null;
   if (!target) return bad('Choose the project or business.');
   const projectId = Number(target[2]);

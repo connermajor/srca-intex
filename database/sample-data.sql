@@ -86,7 +86,7 @@ INSERT INTO subscribers (subscriber_email, subscriber_subscribed_at) VALUES
   ('lina.sasa@example.com',    '2026-11-15')
 ON CONFLICT (subscriber_email) DO NOTHING;
 
--- Projects (the Gizo shave ice pilot is an SRCA business, so it is in the job_creation pillar)
+-- Projects (the Gizo shave ice pilot is an SR&C business, so it is in the job_creation pillar)
 INSERT INTO projects (pillar_code, location_id, project_name, project_status, project_start_date, project_budget_usd)
 SELECT p.pillar, l.location_id, p.name, p.status, p.start::date, p.budget
   FROM (VALUES

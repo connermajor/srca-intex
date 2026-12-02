@@ -1,7 +1,7 @@
 // =====================================================================================================
 // src/lib/photos.js: every photo on the public site, in one place.
 //
-// Most entries are free Unsplash placeholders used until SRCA sends its own photos (with consent records; see
+// Most entries are free Unsplash placeholders used until SR&C sends its own photos (with consent records; see
 // brand/BRAND.md, "Photo Guidance"). The homepage banner is a client-supplied photo cleared for website use.
 // To swap in a real photo, change one entry here: point `src` at a file in /img/ and remove `unsplash`.
 //

@@ -1,7 +1,7 @@
 /* =====================================================================================================
    public/css/site.css: the whole site's look. Plain CSS, no build step.
 
-   This file IS the SRCA design system in code. brand/DESIGN.md explains every token and component and
+   This file IS the SR&C design system in code. brand/DESIGN.md explains every token and component and
    the rules for using them; change a value in the :root block below and the whole site follows.
 
    Palette: deep ocean blue, island forest green, sun gold, charcoal slate, crisp white and coastal mist.
@@ -16,7 +16,7 @@
 
 /* ---------- Design tokens ---------- */
 :root {
-  /* Official SRCA palette. Gold is decorative or paired with dark text. */
+  /* Official SR&C palette. Gold is decorative or paired with dark text. */
   --color-primary: #0051BA;        /* Deep Ocean Blue: links, primary buttons, key headers */
   --color-secondary: #215B33;      /* Island Forest Green: growth and livelihood accents */
   --color-secondary-dark: #184426; /* Dark Island Green: small text on light backgrounds */
@@ -193,7 +193,7 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
 
 /* ---------- Staff area shell (views/partials/admin-header.ejs) ----------
    Signed-in pages are their own small app: a night-blue sidebar with the staff sections, and a light "Coastal Mist"
-   workspace where white cards and tables sit. Same tokens as the public site, so it still reads as SRCA. On narrow screens
+   workspace where white cards and tables sit. Same tokens as the public site, so it still reads as SR&C. On narrow screens
    the sidebar becomes a sticky top bar and the sections fold into a Menu (open without JavaScript). */
 .admin-body { background: var(--sand); }
 .admin-shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
@@ -610,13 +610,13 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .about-facts span { display: block; margin-top: 6px; font-size: var(--text-small); line-height: 1.35; color: var(--color-muted); }
 
 /* About: mission statement beside the island photo; stacked on narrow screens. */
-.mission-section { padding-bottom: var(--space-6); }   /* the How SRCA Works cards follow on the same white background */
+.mission-section { padding-bottom: var(--space-6); }   /* the How SR&C Works cards follow on the same white background */
 .mission-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-7); align-items: center; }
 .mission-statement { margin-top: var(--space-5); font-family: var(--font-head); font-size: clamp(1.35rem, 2.2vw, 1.75rem); line-height: 1.4; color: var(--ink); max-width: 30ch; }
 .mission-photo { margin: 0; border-radius: var(--radius-lg); overflow: hidden; aspect-ratio: 4 / 3; background: var(--sand); }
 .mission-photo img { width: 100%; height: 100%; object-fit: cover; }
 
-/* About: "How SRCA Works" cards, three across and one per row on a phone (same rule as the pillar cards). */
+/* About: "How SR&C Works" cards, three across and one per row on a phone (same rule as the pillar cards). */
 .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-5); }
 .about-card h3 { font-family: var(--font-head); font-size: 1.3rem; font-weight: 600; color: var(--ink); margin-top: var(--space-4); }
 .about-card p { margin-top: var(--space-2); }

@@ -15,7 +15,7 @@
 -- Codes, not labels, are stored; src/lib/crm.js has the [code, label] lists, so the forms, filters and CSV export agree.
 
 -- ---- contacts: relationship fields -----------------------------------------------------------------------------------
--- The type is the RELATIONSHIP to SRCA (what they are to us), not what one inquiry was about (inquiries.inquiry_type).
+-- The type is the RELATIONSHIP to SR&C (what they are to us), not what one inquiry was about (inquiries.inquiry_type).
 -- With IF NOT EXISTS the whole ADD COLUMN, including its CHECK, is skipped when the column is already there.
 ALTER TABLE contacts ADD COLUMN IF NOT EXISTS contact_type VARCHAR(12) NOT NULL DEFAULT 'other'
   CHECK (contact_type IN ('donor', 'partner', 'volunteer', 'other'));

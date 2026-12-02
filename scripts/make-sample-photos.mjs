@@ -3,7 +3,7 @@
 // The sample data points each field entry at a photo key like sample/<entry uuid>.jpg. On a developer's computer the app
 // reads those keys from database/sample-photos/ (src/lib/photo-store.js), so the map page has pictures to show.
 // These are DRAWN illustrations with a "Sample photo" label, never real people: the brand guide allows no real photos in
-// the repository without SRCA's permission and a consent record. Rerun after adding sample entries:
+// the repository without SR&C's permission and a consent record. Rerun after adding sample entries:
 //   node scripts/make-sample-photos.mjs        (needs Chrome or Edge, like the other browser checks)
 import fs from 'node:fs';
 import path from 'node:path';

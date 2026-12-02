@@ -1,6 +1,6 @@
 Last updated: [date]
 
-Solomon Rise & Care Association ("SRCA", "we") helps families in the Solomon Islands with education, clean water and shelter, and jobs. This page explains what information we collect through this website and our field app, why, who can see it, how long we keep it, and what choices you have. We collect only what we need.
+Solomon Rise & Care Association ("SR&C", "we") helps families in the Solomon Islands with education, clean water and shelter, and jobs. This page explains what information we collect through this website and our field app, why, who can see it, how long we keep it, and what choices you have. We collect only what we need.
 
 Who to ask: [Named contact person, role], at [email address] [and phone or Messenger link].
 
@@ -47,10 +47,10 @@ Our website and database run on Amazon Web Services in the United States (Oregon
 
 ## 5. How Long We Keep It
 
-[SRCA to confirm these periods.]
+[SR&C to confirm these periods.]
 - Inquiries: [3 years] after the last contact, then deleted or made anonymous.
 - Newsletter list: until you unsubscribe.
-- Field entries and approved results: [for as long as SRCA reports on that program]. Names of people who gave consent are kept for as long as the story or photo is used.
+- Field entries and approved results: [for as long as SR&C reports on that program]. Names of people who gave consent are kept for as long as the story or photo is used.
 - Photos and stories: until consent is withdrawn, or the program ends.
 - Backups: kept for [7] days, then replaced.
 - Sign-in and change logs: [2 years].
@@ -62,7 +62,7 @@ You can ask us to:
 - correct it,
 - delete it,
 - stop emailing you (every newsletter has an unsubscribe link), or
-- withdraw consent for a story or photo. If you are shown or quoted in one, you (or your parent or guardian) can ask us at any time, in person, through a SRCA staff member, or at the contact above. We take it off the website straight away.
+- withdraw consent for a story or photo. If you are shown or quoted in one, you (or your parent or guardian) can ask us at any time, in person, through an SR&C staff member, or at the contact above. We take it off the website straight away.
 
 Contact [named person] at [email]. We aim to reply within [30 days]. We will treat your request the same way wherever you live.
 

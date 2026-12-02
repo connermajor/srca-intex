@@ -10,7 +10,7 @@ Never claim something works that we have not tested. "We did not build that yet,
 The brief told us to work out the problem behind each request and decide whether his solution is best. Each change is on the "Where We Changed the Wishlist" slide with the reason. The two biggest: results come from approved field entries instead of typed text (so funders can trust them), and AI only drafts and sorts while a person approves (so a small staff saves time without risking a wrong reply to a donor).
 
 **Why build the CRM instead of buying one?**
-Our requirements are small and tightly connected to our own data: the same logins, roles, audit log, field entries, consent, and AI sorting. A bought CRM would mean a second login, a second system to learn, and an integration to keep working. Cost to SRCA is $0 beyond hosting. The build-vs-buy paper says when it is time to switch: online donations, tax receipts, large email campaigns, or a bigger team. We made switching easy with an admin-only CSV export and a documented database.
+Our requirements are small and tightly connected to our own data: the same logins, roles, audit log, field entries, consent, and AI sorting. A bought CRM would mean a second login, a second system to learn, and an integration to keep working. Cost to SR&C is $0 beyond hosting. The build-vs-buy paper says when it is time to switch: online donations, tax receipts, large email campaigns, or a bigger team. We made switching easy with an admin-only CSV export and a documented database.
 
 **Why is the server in Oregon, not near the Solomon Islands?**
 AWS has no Solomon Islands region; the closest are in Australia. Most of the people who need a fast website (donors, partners, the board) are in the US. Staff in the Solomon Islands use the field app, which is installed on the phone and works with no signal, so server distance matters far less for them. A content delivery network or a Sydney region are written down as next steps. Two Availability Zones protect against a data center failure.
@@ -33,7 +33,7 @@ Three roles (viewer, editor, admin), enforced on the server and re-checked from 
 We list ours in the threat model rather than hide them: the sign-in attempt limit is per server, so two servers allow about twice the attempts; field entries sit unencrypted on the phone until sent; there is one database instance, so no instant failover. Each has a stated mitigation and next step.
 
 **What data goes to the AI, and what if it is wrong?** [CHECK]
-Only the text of an inquiry needed to sort it and draft a reply; never names of people SRCA serves and never photos. A person approves everything before it goes out, and staff can override the AI's category (overrides are logged so accuracy can be measured). We tested it on [FILL: N] inquiries: [FILL: N correct]. When the service is down the form and the CRM still work; staff just do it by hand.
+Only the text of an inquiry needed to sort it and draft a reply; never names of people SR&C serves and never photos. A person approves everything before it goes out, and staff can override the AI's category (overrides are logged so accuracy can be measured). We tested it on [FILL: N] inquiries: [FILL: N correct]. When the service is down the form and the CRM still work; staff just do it by hand.
 
 ## About How It Works
 
@@ -47,7 +47,7 @@ The brief wants staff to see both versions and choose. The phone and server cont
 Each photo uploads separately and the upload is safe to repeat. The next attempt (when the app is open, on reconnect, every 30 seconds, or when staff tap Send Now) just does it again. Nothing is deleted from the phone until the server confirms it.
 
 **How do you know results on the home page are real?** [CHECK]
-They are calculated from field entries that a second person approved, and each shows an "as of" date. [FILL: today the headline figures come from SRCA's own program data given to us at kickoff, dated November 2026; say whether the live calculation from approved entries is finished.]
+They are calculated from field entries that a second person approved, and each shows an "as of" date. [FILL: today the headline figures come from SR&C's own program data given to us at kickoff, dated November 2026; say whether the live calculation from approved entries is finished.]
 
 **How do you know it is accessible?**
 Automated checks (axe, WCAG 2.2 AA) run on every public page and the staff pages at desktop and phone widths, on every code change, and they caught a real problem we fixed. We also know automated tools find only part of the issues, so [FILL: describe the keyboard-only and screen-reader pass we did].
@@ -61,9 +61,9 @@ Public pages are 12 to 89 KB, the field app is 43 KB, against a 1 MB limit; the 
 About $54 to $89 a month if left running all month: the load balancer, small servers, and public addresses are the biggest part, then a small database. The real spend this week is a fraction because it runs only a few days. [CHECK: replace with the number from the deployed environment.] We chose a small single-instance database instead of Aurora to avoid pausing delays and to save money, and no NAT gateway (about $32 a month) because the servers use public addresses.
 
 **Who owns the accounts and the domain?**
-SRCA does. The handoff has the steps to move every account across. During the project email can send from a domain owned by a team member; the runbook explains how SRCA verifies its own domain instead. [CHECK]
+SR&C does. The handoff has the steps to move every account across. During the project email can send from a domain owned by a team member; the runbook explains how SR&C verifies its own domain instead. [CHECK]
 
-**What if the student team disappears? Can SRCA maintain this?**
+**What if the student team disappears? Can SR&C maintain this?**
 That is why we wrote an admin guide for staff, a runbook for the technical person, a README, and a threat model, and why we kept the stack plain (Node.js and PostgreSQL, no exotic tools) with automated tests so a future developer can change it safely. [FILL: a staff member did the three sign-off tasks without our help on ____.]
 
 **How do you recover from a disaster?**
@@ -75,7 +75,7 @@ Daily automated backups are kept for 7 days, and we tested one restore before la
 Yes, openly. Each of us logged what AI did and what we did ourselves, and that log became our AI disclosure statement. We own everything we submit: we read it, tested it, and can explain any part of it. Example: AI helped write the code for two-step sign-in, and we checked that part against the official test values for that standard. [Everyone: be ready to explain one thing you built or reviewed.]
 
 **What would you do with another month?**
-Finish editing the same record on two phones, a real-phone field trial with SRCA staff, a Pijin option with a fluent reviewer, the Impact Map and university board if still wanted, a shared login limiter, and a content delivery network for faster pages in the Pacific.
+Finish editing the same record on two phones, a real-phone field trial with SR&C staff, a Pijin option with a fluent reviewer, the Impact Map and university board if still wanted, a shared login limiter, and a content delivery network for faster pages in the Pacific.
 
 **What did the faculty and client feedback change?**
 Admin simplicity (we wrote a step-by-step admin guide and test it with someone who did not build the site), the Messenger link beside the contact form (it is how people there talk), and treating "works well in both the US and the Solomon Islands" as a design rule.

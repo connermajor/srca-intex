@@ -27,14 +27,14 @@ HEAD, BODY = 'Georgia', 'Calibri'
 SLIDES = [
  dict(kind='title', title='A Website That Works Where the Work Happens', sub='Solomon Rise & Care Association  |  BYU INTEX, Fall 2026', minutes=0.75, who='Sharon',
       bullets=['Sharon  |  Carlos  |  Heber  |  Conner'],
-      notes='Open with the client, not the technology. "SRCA helps families in the Solomon Islands stay in school, have clean water and safe homes, and find a first job. Its staff work in places with little or no signal. We built a site that works there, and that a small team can run." Introduce the four of us in one breath, say we will show it working for every kind of visitor and for staff, and say where we changed the wishlist and why.'),
+      notes='Open with the client, not the technology. "SR&C helps families in the Solomon Islands stay in school, have clean water and safe homes, and find a first job. Its staff work in places with little or no signal. We built a site that works there, and that a small team can run." Introduce the four of us in one breath, say we will show it working for every kind of visitor and for staff, and say where we changed the wishlist and why.'),
  dict(kind='bullets', title='The Problems Under the Wishlist', minutes=1.5, who='Sharon',
-      bullets=['Donors and partners cannot tell whether SRCA is real, or whether it works (no web presence at all)',
+      bullets=['Donors and partners cannot tell whether SR&C is real, or whether it works (no web presence at all)',
                'Results live in people\'s heads and notebooks, and field staff often have no signal to enter them',
                'A small staff cannot answer every inquiry quickly',
                'Real people, including children, appear in stories and photos: consent and safety are not optional',
-               'SRCA must be able to run this itself after we leave'],
-      notes='This is the heart of the case. The client gave us solutions (a map, a CRM, an app). Each one answers a problem. Say the problem first. Point out that the five groups who use it have very different conditions: US donors on desktop and phone with good internet; institutional funders who check governance closely; partners; the board and staff in the US; and field staff in the Solomon Islands on low-cost Android phones with slow, costly, or no data. About one in three people there use the internet (ITU 2024, from SRCA\'s own briefing). Use Sharon\'s problem/solution matrix as the backup.'),
+               'SR&C must be able to run this itself after we leave'],
+      notes='This is the heart of the case. The client gave us solutions (a map, a CRM, an app). Each one answers a problem. Say the problem first. Point out that the five groups who use it have very different conditions: US donors on desktop and phone with good internet; institutional funders who check governance closely; partners; the board and staff in the US; and field staff in the Solomon Islands on low-cost Android phones with slow, costly, or no data. About one in three people there use the internet (ITU 2024, from SR&C\'s own briefing). Use Sharon\'s problem/solution matrix as the backup.'),
  dict(kind='table', title='Where We Changed the Wishlist, and Why', minutes=2.75, who='Sharon + Heber',
       header=['What he asked for', 'The problem underneath', 'What we did'],
       rows=[['Results typed on pages', 'Numbers go stale; funders do not trust them', 'Calculated from field entries a second person approved, each with an "as of" date'],
@@ -89,19 +89,19 @@ SLIDES = [
       header=['Item', 'Approximate per month'],
       rows=[['Load balancer, servers, public addresses', '$36 to $56'], ['Database (small, single instance, 7-day backups)', '$14 to $18'], ['Photos, secrets, logs, domain, email', '$4 to $10'], ['AI service', '[FILL: $__]'],
             ['Total, running all month', '[FILL: confirm after deploy; estimate $54 to $89]']],
-      notes='Give the range and say what drives it. Say SRCA owns every account and the domain, and that we chose the cheaper database option (and why: no pause delay in a demo). Say plainly that for this week it is running only a few days, so the real spend is a fraction of this. Name the three biggest levers and what each would cost to change. Prices are approximate and must be re-checked in the AWS Pricing Calculator before presenting.'),
+      notes='Give the range and say what drives it. Say SR&C owns every account and the domain, and that we chose the cheaper database option (and why: no pause delay in a demo). Say plainly that for this week it is running only a few days, so the real spend is a fraction of this. Name the three biggest levers and what each would cost to change. Prices are approximate and must be re-checked in the AWS Pricing Calculator before presenting.'),
  dict(kind='bullets', title='What Is Finished, and What Is Not', minutes=1.25, who='Carlos',
       bullets=['Finished and tested: [FILL: list at the end of Thursday]',
                'Works but not fully tested on real devices: [FILL]',
                'Not built: [FILL: for example editing the same record on two phones, Pijin, Impact Map details]',
                'Known issues: [FILL]'],
       notes='The brief asks us to be honest about what is finished, what is not, and known issues. Fill this in on Thursday night from the board, not from memory. Judges trust a team that says "this is not done, here is why, here is the next step" more than one that claims everything.'),
- dict(kind='bullets', title='How SRCA Takes Over', minutes=1.0, who='Carlos',
+ dict(kind='bullets', title='How SR&C Takes Over', minutes=1.0, who='Carlos',
       bullets=['Admin guide for staff; runbook and README for the technical person',
-               'Every account and the domain belong to SRCA; steps to move them over are written down',
+               'Every account and the domain belong to SR&C; steps to move them over are written down',
                '[FILL: a staff member with no developer help published an update, approved an entry, and exported the CRM. Result: ____]',
                'First 30 days: who checks the budget alert, backups, and the audit log'],
-      notes='The brief\'s sign-off test is that an SRCA staff member does three things alone. Say whether we rehearsed it and what we changed because of it. Name the one person at SRCA who should own each account. Mention the cost alert and the tested restore.'),
+      notes='The brief\'s sign-off test is that an SR&C staff member does three things alone. Say whether we rehearsed it and what we changed because of it. Name the one person at SR&C who should own each account. Mention the cost alert and the tested restore.'),
  dict(kind='bullets', title='How We Worked', minutes=0.75, who='Carlos',
       bullets=['Four people, daily sprints: Sharon as Product Owner, Carlos as Scrum Master, everyone building',
                '[FILL: burndown chart image and total hours from Trello]',
@@ -138,7 +138,7 @@ def chrome(slide, n, total):
     rect(slide, 0, 0, 13.333, 0.12, OCEAN)
     rect(slide, 0.6, 1.2, 1.2, 0.06, SUN)
     slide.shapes.add_picture(os.path.join(BRAND, 'srca-icon-color-512.png'), Inches(12.35), Inches(6.78), height=Inches(0.5))
-    text(slide, 0.6, 6.95, 8, 0.35, 'SRCA INTEX Fall 2026', 11, MUTED)
+    text(slide, 0.6, 6.95, 8, 0.35, 'SR&C INTEX Fall 2026', 11, MUTED)
     text(slide, 11.4, 6.95, 0.9, 0.35, f'{n}', 11, MUTED, align=PP_ALIGN.RIGHT)
 
 def bullet_box(slide, items, x, y, w, h, size=22):
@@ -232,7 +232,7 @@ assert abs(total - 20) < 0.01, f'the time budget must add up to 20 minutes, not 
 md = ['# Pitch Outline (20 Minutes)', '',
       'Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run it). The deck is `srca-intex-pitch-skeleton.pptx` next to this file.', '',
       '**Red `[FILL ...]` items are placeholders for numbers or demo steps that exist only once a feature is built. Nothing marked `[FILL]` may be presented as fact.**', '',
-      '**Format (from the brief):** 20 minutes of pitch and tech demo, 5 of questions, then the judges deliberate and give feedback. The pitch has two jobs: win SRCA over, and make them trust that they can take it over. Every member must be able to explain any part of the system.', '',
+      '**Format (from the brief):** 20 minutes of pitch and tech demo, 5 of questions, then the judges deliberate and give feedback. The pitch has two jobs: win SR&C over, and make them trust that they can take it over. Every member must be able to explain any part of the system.', '',
       '| # | Slide | Minutes | Suggested presenter |', '|---|---|---|---|']
 t = 0
 for n, s in enumerate(SLIDES, 1):

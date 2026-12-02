@@ -35,7 +35,7 @@ Check each one: `pwsh --version`, `aws --version` (must say `aws-cli/2`), `node 
 - Default region name: `us-west-2`
 - Default output format: `json`
 
-Check it worked: `aws sts get-caller-identity`. The **Account** must be the SRCA account (Conner will tell you the number) and the **Arn** must end in your name.
+Check it worked: `aws sts get-caller-identity`. The **Account** must be the SR&C account (Conner will tell you the number) and the **Arn** must end in your name.
 
 **4. Get the code and the resource names:**
 

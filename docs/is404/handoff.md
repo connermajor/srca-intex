@@ -1,6 +1,6 @@
-# IS 404 Handoff: The SRCA Website on AWS
+# IS 404 Handoff: The SR&C Website on AWS
 
-*Team: Sharon, Carlos, Heber, Conner. Client: Solomon Rise & Care Association (SRCA). INTEX Fall 2026.*
+*Team: Sharon, Carlos, Heber, Conner. Client: Solomon Rise & Care Association (SR&C). INTEX Fall 2026.*
 
 <!-- draft-only:start -->
 > **How to use this file.** It is pre-written from our design. Every item in **red `[FILL ...]`** can only be completed from the real deployed environment (a URL, a pasted output, a screenshot, a check we ran). Do not guess: run the thing, paste the result. Build the PDF with `node docs/is404/build-handoff-pdf.mjs` (add `--final` for the version you submit: it refuses to build while any `[FILL` is left, or if it spots something that looks like a password or key). **Never put a password, access key, or secret value in this document.** Resource names, IDs, and ARNs are not secrets. Review the saved configuration text before you paste it.
@@ -73,9 +73,9 @@ Every change to `main` went through a reviewed pull request from a feature branc
 
 ## 6. Handoff Documentation
 
-### 6.1 Why SRCA Can Trust This Solution
+### 6.1 Why SR&C Can Trust This Solution
 
-The site runs on AWS behind a load balancer that is ready to use two data-center zones, with a private database that only our application can reach and that is backed up every day (with a restore we tested before launch). Every sign-in and change by staff is recorded, staff accounts need a code from their phone as well as a password, and the people shown in photos are protected by consent rules built into the software. It was built with automated tests on every change, and it comes with a staff guide and a technical runbook so SRCA's own people can run it. [FILL: confirm each claim is still true on submission day; delete any that are not.]
+The site runs on AWS behind a load balancer that is ready to use two data-center zones, with a private database that only our application can reach and that is backed up every day (with a restore we tested before launch). Every sign-in and change by staff is recorded, staff accounts need a code from their phone as well as a password, and the people shown in photos are protected by consent rules built into the software. It was built with automated tests on every change, and it comes with a staff guide and a technical runbook so SR&C's own people can run it. [FILL: confirm each claim is still true on submission day; delete any that are not.]
 
 ### 6.2 Security Features
 
@@ -108,7 +108,7 @@ The site runs on AWS behind a load balancer that is ready to use two data-center
 - **Small, cacheable pages:** the pages are 12 to 89 KB and the field app is 43 KB, so each server can serve many visitors; the field app does most of its work on the phone.
 - **Database growth path:** storage can grow, the instance can be moved to a bigger class, and Aurora Serverless is an alternative if traffic becomes unpredictable.
 - **Photos:** S3 scales without any change, and photos are shrunk to about 150 KB before upload.
-- **Next steps if SRCA grows:** a content delivery network for faster pages in the Pacific, a read replica, and a Multi-AZ database.
+- **Next steps if SR&C grows:** a content delivery network for faster pages in the Pacific, a read replica, and a Multi-AZ database.
 
 ### 6.5 Architecture Diagram
 
@@ -195,7 +195,7 @@ We host in **us-west-2 (Oregon)** across **two Availability Zones.** AWS has no 
 
 **Biggest levers:** a Multi-AZ database (about $14 more), Aurora instead of RDS (about $30 more), a NAT gateway (about $33 more), and a test environment left running (about $2.20 a day for each full copy). Shutting the web servers down while nobody uses the site stops about $48 of the monthly $67. For the project week the real spend is about $10 to $15, because the environment only runs for a few days.
 
-**Who pays:** SRCA owns the AWS account and the domain at handoff. A budget alert (`infra/aws-05-budget.ps1`) emails at $25, $50, $75 and $90 of actual spend against a $100 monthly limit, counted before credits; it warns but does not stop spending.
+**Who pays:** SR&C owns the AWS account and the domain at handoff. A budget alert (`infra/aws-05-budget.ps1`) emails at $25, $50, $75 and $90 of actual spend against a $100 monthly limit, counted before credits; it warns but does not stop spending.
 
 ### 6.11 Known Limits (Honest List)
 

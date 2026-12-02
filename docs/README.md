@@ -13,11 +13,11 @@
 | [pitch/QA-PREP.md](pitch/QA-PREP.md) | The questions judges are likely to ask, with honest answers and what to re-check Thursday night |
 | [is404/handoff.md](is404/handoff.md) | **The IS 404 PDF**, pre-written from our design with red blanks to fill from the real environment. Build with `node docs/is404/build-handoff-pdf.mjs` (`--final` to submit). Includes the labeled architecture diagram |
 | [ai-disclosure-statement.md](ai-disclosure-statement.md) | Draft of the AI disclosure statement due Thursday, built from the log. Each teammate completes their own parts |
-| [admin-guide.md](admin-guide.md) | **For SRCA staff:** signing in, two-step verification, adding people, roles, lost phones, the audit log |
+| [admin-guide.md](admin-guide.md) | **For SR&C staff:** signing in, two-step verification, adding people, roles, lost phones, the audit log |
 | [runbook.md](runbook.md) | **For the technical maintainer:** health checks, deploying, database changes, secrets, restores, email problems |
 | [inquiry-and-email.md](inquiry-and-email.md) | The inquiry form and email pieces, and exactly how the route and CRM must use them |
 | [trello-backlog.md](trello-backlog.md) | The work log so far and a board-shaped list of cards (our team's real board is in Trello; use this for descriptions and checks, do not import it) |
-| [content-needed.md](content-needed.md) | What we still need from SRCA (names, partners, reports, locations, consent) |
+| [content-needed.md](content-needed.md) | What we still need from SR&C (names, partners, reports, locations, consent) |
 | [../brand/BRAND.md](../brand/BRAND.md) | The brand guide: logo files and use, colors with contrast ratios, type, photo guidance |
 | [field-api.md](field-api.md) | The contract between the field app on the phone and the server |
 | [is401/problem-solution-matrix-draft.md](is401/problem-solution-matrix-draft.md) | Draft wording for the IS 401 problem/solution matrix (suggestions for Sharon) |

@@ -1,18 +1,18 @@
-# SRCA Brand Guide
+# SR&C Brand Guide
 
-> **Website logo selected.** The full-color logo supplied by the user is now used on the public website. Use the upper full logo only; the lower app tile in the reference image was not selected. Ask SRCA's local team to review the mark before institutional publication. The app icon remains separate and unchanged.
+> **Website logo selected.** The full-color logo supplied by the user is now used on the public website. Use the upper full logo only; the lower app tile in the reference image was not selected. Ask SR&C's local team to review the mark before institutional publication. The app icon remains separate and unchanged.
 
-The identity for Solomon Rise & Care Association (SRCA): logo, colors, type, and photo guidance. It covers the website, the field app, and printed materials.
+The identity for Solomon Rise & Care Association (SR&C): logo, colors, type, and photo guidance. It covers the website, the field app, and printed materials.
 
-**Artwork source:** the selected website logo was supplied as a Gemini-generated raster image. Confirm usage rights with SRCA before institutional publication. The image is not an editable vector; do not claim it is original in-house artwork.
+**Artwork source:** the selected website logo was supplied as a Gemini-generated raster image. Confirm usage rights with SR&C before institutional publication. The image is not an editable vector; do not claim it is original in-house artwork.
 
 ## The Idea
 
-**A sun over waves, held by open hands.** The selected website logo uses the SRCA blue, green, and gold palette. Its visible wordmark reads **Solomon Rise & Care**; “Association” has been removed from the logo. Use the provided image crops as-is; the white spaces are part of the artwork. Do not substitute the lower app tile from the reference image.
+**A sun over waves, held by open hands.** The selected website logo uses the SR&C blue, green, and gold palette. Its visible wordmark reads **Solomon Rise & Care**; “Association” has been removed from the logo. Use the provided image crops as-is; the white spaces are part of the artwork. Do not substitute the lower app tile from the reference image.
 
-**Cultural fit.** Any new mark should use original geometry and avoid borrowing traditional patterns, carvings, canoe prows, shell money designs, or other community-owned motifs. The blue, green, and yellow palette is inspired by the Solomon Islands flag without reproducing it. **Ask SRCA's local team to review new concepts for local meaning, accuracy, and fit.**
+**Cultural fit.** Any new mark should use original geometry and avoid borrowing traditional patterns, carvings, canoe prows, shell money designs, or other community-owned motifs. The blue, green, and yellow palette is inspired by the Solomon Islands flag without reproducing it. **Ask SR&C's local team to review new concepts for local meaning, accuracy, and fit.**
 
-> **Open question for SRCA:** the kickoff presentation's title slide shows a different logo (a flower with flag-colored stripes). Confirm whether it is already in official use and whether the selected website logo is the intended public identity.
+> **Open question for SR&C:** the kickoff presentation's title slide shows a different logo (a flower with flag-colored stripes). Confirm whether it is already in official use and whether the selected website logo is the intended public identity.
 
 ## Logo Files
 
@@ -67,11 +67,11 @@ Photos matter most for trust, and they carry the most risk to the people in them
 
 1. **Consent first, always.** No photo of a person is used without their consent, recorded in the field app. For a child, a parent or guardian must consent. The consent record travels with the photo, and a withdrawn photo comes off the site (see `docs/privacy-policy.md`).
 2. **Dignity over drama.** Show people as capable participants: building a water station, running a business, sitting in a classroom. Avoid pity imagery, "before and after" framing, and close-ups of distress.
-3. **Show local people leading.** SRCA's crews build the stations and its local team runs the work. Photos should show who actually does it.
+3. **Show local people leading.** SR&C's crews build the stations and its local team runs the work. Photos should show who actually does it.
 4. **Name and place, with permission.** Where the person agrees, caption with their first name and the place. Otherwise caption the activity.
 5. **Natural light and honest scenes.** Prefer locally made photographs of real work and places: staff maintaining a water station, students learning, families choosing improvements, or local businesses at work. Let coast, reef, rainforest, and village settings appear when they are genuinely part of the story. Avoid staged poses, disaster tourism, pity framing, and generic stock imagery labeled as Solomon Islands.
 6. **Weight.** Photos are shrunk on the phone to about 150 KB and served at the size shown. Any page used in the Solomon Islands stays under 1 MB.
 7. **Alt text on every photo:** describe what is happening, not "image of". Photos that are decoration get empty alt text.
-8. **No photos in this repository** unless SRCA has given permission and we have the consent records. The kickoff slides' photos are SRCA's and are not ours to republish.
+8. **No photos in this repository** unless SR&C has given permission and we have the consent records. The kickoff slides' photos are SR&C's and are not ours to republish.
 
 For new photography, work with local staff on names, places, language, and captions. Do not infer a person's story or community from appearance, clothing, or location alone. Keep the landscape as context and the people doing the work as the focus.
