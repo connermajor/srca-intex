@@ -407,7 +407,11 @@ a.tag:hover { background: var(--color-accent); color: var(--ink); }
 .check-group { border: 0; padding: 0; min-width: 0; }
 .check-group legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px; padding: 0; }
 .check-group label { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; min-height: 44px; font-weight: 500; cursor: pointer; }
-.check-group input, .radio-list input { width: 18px; height: 18px; accent-color: var(--ocean); }
+.check-group input, .radio-list input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; accent-color: var(--ocean); }
+/* Radios and checkboxes inside a .field are not text boxes: no 44px height, padding or soft focus glow, just the normal focus outline. */
+.check-group input:focus, .radio-list input:focus { box-shadow: none; }
+.check-group input:focus-visible, .radio-list input:focus-visible { outline: 3px solid var(--ocean); outline-offset: 3px; border-radius: 50%; }
+.check-group input[type="checkbox"]:focus-visible { border-radius: 3px; }
 .filter-buttons { display: flex; gap: 10px; }
 .crm-headline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; color: var(--ink-2); }
 .crm-layout { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
