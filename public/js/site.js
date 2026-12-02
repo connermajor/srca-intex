@@ -2,6 +2,8 @@
 // public/js/site.js: the only browser JavaScript on the site. Three small jobs:
 //   1. open and close the menu on small screens
 //   2. ask "are you sure?" before a Delete button submits its form
+//   3. open the admin sign-in pop-up
+//   4. close the flash pop-up (and hide a success message on its own after a few seconds)
 // (The site works without it: the menu stays open and Delete still needs its own click.)
 // =====================================================================================================
 (function () {
@@ -32,4 +34,22 @@
     var message = event.target.getAttribute && event.target.getAttribute('data-confirm');
     if (message && !window.confirm(message)) event.preventDefault();
   });
+
+  // 4. Flash pop-up. The X removes it. A success message also goes away after 6 seconds, but not while the
+  //    pointer is over it or it has keyboard focus. Errors stay until closed.
+  var toast = document.querySelector('[data-toast]');
+  if (toast) {
+    var hide = function () {
+      toast.classList.add('is-hiding');
+      setTimeout(function () { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 260);
+    };
+    toast.querySelector('[data-close-toast]').addEventListener('click', hide);
+    if (!toast.classList.contains('flash-error')) {
+      var timer = setTimeout(hide, 6000);
+      var pause = function () { clearTimeout(timer); };
+      var resume = function () { clearTimeout(timer); timer = setTimeout(hide, 3000); };
+      toast.addEventListener('mouseenter', pause); toast.addEventListener('focusin', pause);
+      toast.addEventListener('mouseleave', resume); toast.addEventListener('focusout', resume);
+    }
+  }
 })();

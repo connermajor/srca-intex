@@ -1,6 +1,6 @@
 <%# ===================================================================================================
-   views/partials/header.ejs: the top of every page: <head>, the site header (with a Staff Admin button when
-   signed in), flash messages, and the opening <main>. Pages include this, then their own content,
+   views/partials/header.ejs: the top of every page: <head>, the site header (the same for visitors and signed-in staff), a flash
+   message as a small pop-up, and the opening <main>. Pages include this, then their own content,
    then partials/footer.ejs.
    Variables: title (required), description (optional), noindex (optional: keep out of search engines)
    =================================================================================================== %>
@@ -42,21 +42,16 @@
         <a href="/our-work" <%- path.startsWith('/our-work') ? 'aria-current="page"' : '' %>>Our Work</a>
         <a href="/where-we-work" <%- path.startsWith('/where-we-work') ? 'aria-current="page"' : '' %>>Where We Work</a>
         <a href="/accountability" <%- path.startsWith('/accountability') ? 'aria-current="page"' : '' %>>Accountability</a>
-        <% if (user) { %>
-          <%# Signed in: the staff area is its own layout (partials/admin-header.ejs); the public site only links to it. %>
-          <a class="btn btn-primary btn-sm nav-staff" href="/admin">Staff Admin</a>
-          <form class="nav-logout" method="post" action="/logout">
-            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
-            <button class="btn btn-secondary btn-sm" type="submit"><%- icon('logout', 16) %> Log Out</button>
-          </form>
-        <% } %>
       </nav>
     </div>
   </header>
 
+  <%# A flash message ("You have been signed out.") is a small pop-up in the corner, not a banner in the page.
+     site.js hides a success after a few seconds (not while it is hovered or focused); errors stay until closed. %>
   <% if (flash) { %>
-    <div class="container">
-      <div class="flash flash-<%= flash.type %>" role="<%= flash.type === 'error' ? 'alert' : 'status' %>"><%= flash.message %></div>
+    <div class="toast flash-<%= flash.type %>" role="<%= flash.type === 'error' ? 'alert' : 'status' %>" data-toast>
+      <span class="toast-msg"><%= flash.message %></span>
+      <button class="toast-close" type="button" data-close-toast aria-label="Dismiss message"><%- icon('x', 18) %></button>
     </div>
   <% } %>
 
