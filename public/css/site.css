@@ -522,6 +522,16 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-5); }
 .about-card h3 { font-family: var(--font-head); font-size: 1.3rem; font-weight: 600; color: var(--ink); margin-top: var(--space-4); }
 .about-card p { margin-top: var(--space-2); }
+/* About: "Photos from the Field". Four across on a desktop, two on a tablet and on a phone (one column made the phone page
+   very long); every photo is a 4:3 crop. */
+.field-gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-5); }
+.field-gallery figure { margin: 0; }
+.field-gallery img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); background: var(--sand); }
+.field-gallery figcaption { margin-top: var(--space-2); font-size: var(--text-small); color: var(--ink-2); }
+@media (max-width: 640px) {
+  .field-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); }
+  .field-gallery figcaption { font-size: 0.8125rem; line-height: 1.35; }
+}
 @media (max-width: 860px) {
   .mission-split { grid-template-columns: 1fr; gap: var(--space-6); }
 }

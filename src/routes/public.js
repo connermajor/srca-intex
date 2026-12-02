@@ -14,7 +14,7 @@
 const express = require('express');
 const fs = require('node:fs');
 const path = require('node:path');
-const { PILLARS, bySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE } = require('../lib/content');
+const { PILLARS, bySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS } = require('../lib/content');
 const { getHeadlineResults } = require('../lib/results');
 const { renderBody } = require('../lib/format');
 const { getMapData, getPublicPhotoKey } = require('../lib/map-data');
@@ -58,6 +58,7 @@ function publicRoutes(pool, deps = {}) {
       founders: FOUNDERS,
       foundersIntro: FOUNDERS_INTRO,
       foundersFamilyNote: FOUNDERS_FAMILY_NOTE,
+      fieldPhotos: FIELD_PHOTOS,
     });
   });
 

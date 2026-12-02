@@ -127,4 +127,33 @@ const FOUNDERS_FAMILY_NOTE = [
   'Corey and Janis have 8 children and 31 grandchildren, and they enjoy running, horse riding, golf, and spending time with their family.',
 ];
 
-module.exports = { PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE };
+// ---------------------------------------------------------------------------------------------------
+// About page, "Photos from the Field": SRCA's own photos from the materials it sent the student teams (Dec 2026).
+// Each `from` is the original file name. Captions say only what the file name and the picture show, nothing more.
+//
+// Chosen to show the work and the people doing it. Photos centred on children are left out: the brand guide needs a
+// recorded consent from a parent or guardian for any child shown (brand/BRAND.md, "Photo Guidance"), and we have none yet.
+// The .HEIC photos (including "Office Team" and "New Bathroom") could not be converted here; convert them to JPEG to add them.
+//
+// Files: public/img/work/<slug>-480.jpg and -800.jpg, 4:3 crops re-saved without camera or location data.
+// ---------------------------------------------------------------------------------------------------
+const FIELD_PHOTOS = [
+  { slug: 'field-officers', from: 'Field Officers.JPG', caption: 'SRCA field officers',
+    alt: 'Two SRCA field officers in blue SRCA polo shirts, smiling on a veranda' },
+  { slug: 'water-tank-crew', from: 'Water Tank - 1.JPG', caption: 'A work crew at a new water tank',
+    alt: 'Eight men in orange and yellow work shirts stand with Corey Lindley in front of a large water tank' },
+  { slug: 'wash-station', from: 'WASH Station.JPG', caption: 'A WASH station: water tank and sink',
+    alt: 'A man in an orange shirt, Corey Lindley and Janis Lindley stand beside a large blue water tank and a concrete sink' },
+  { slug: 'water-tank-sink', from: 'Water Tank - 3.JPG', caption: 'A finished water tank and sink',
+    alt: 'Two women stand in front of a large water tank, with a new concrete sink beside it' },
+  { slug: 'home-construction', from: 'Home Construction.JPG', caption: 'Building a home',
+    alt: 'The timber frame of a home on raised posts, with a worker in a yellow shirt beside it' },
+  { slug: 'home-repair-before', from: 'Home Repair - Before.JPG', caption: 'Home repair: before',
+    alt: 'A small home with rusted, bent iron walls and a sagging roof' },
+  { slug: 'home-repair-after', from: 'Home Repair - After.JPG', caption: 'Home repair: after',
+    alt: 'A home raised on posts with blue walls and a red veranda, with a water tank beside it' },
+  { slug: 'small-business-class', from: 'Small business classes.JPG', caption: 'A small business class',
+    alt: 'About a dozen women sit around a table with papers and phones during a class' },
+];
+
+module.exports = { PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };

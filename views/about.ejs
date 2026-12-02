@@ -4,7 +4,8 @@
       2. Meet the Family: a donor's first question is who started it and who stands behind it, so the founders come next.
       3. Our Mission, with a photo of the islands.
       4. How We Work: who SRCA serves, how it finds families and how it is run, as three short cards instead of one long column.
-      5. The three pillars, linking on to Our Work.
+      5. Photos from the Field: SRCA's own photos of the work, so the page shows the real organization, not only stock images.
+      6. The three pillars, linking on to Our Work.
     Every sentence here was already on this page or comes from src/lib/content.js; this layout adds no new claims. %>
 <%- include('partials/header') %>
 <section class="page-head about-head">
@@ -88,6 +89,29 @@
         <p>A local team based in Honiara runs the work. SRCA has been funded mainly by Orchard Charities so far, with plans to widen its base of donors and to earn income from businesses it owns.</p>
       </article>
     </div>
+  </div>
+</section>
+
+<%# SRCA's own photos (src/lib/content.js, FIELD_PHOTOS). Lazy-loaded and sized by srcset (480 or 800 px wide), so the
+    eight photos add about 300 KB, and only as the reader scrolls to them. %>
+<section class="section tight" aria-labelledby="gallery-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">In the Solomon Islands</p>
+      <h2 id="gallery-h">Photos from the Field</h2>
+      <p class="section-lead">Photos taken by Solomon Rise &amp; Care Association.</p>
+    </div>
+    <ul class="field-gallery" role="list">
+      <% fieldPhotos.forEach((ph) => { %>
+        <li>
+          <figure>
+            <img src="/img/work/<%= ph.slug %>-480.jpg" srcset="/img/work/<%= ph.slug %>-480.jpg 480w, /img/work/<%= ph.slug %>-800.jpg 800w"
+              sizes="(max-width: 1100px) 50vw, 290px" alt="<%= ph.alt %>" width="800" height="600" loading="lazy" decoding="async">
+            <figcaption><%= ph.caption %></figcaption>
+          </figure>
+        </li>
+      <% }) %>
+    </ul>
   </div>
 </section>
 
