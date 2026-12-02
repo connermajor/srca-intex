@@ -40,6 +40,12 @@ const accessFor = (cfg) => {
 //   export  admins only: a CSV leaves the system with everyone's contact details, and every export is in the audit log
 const CRM_ACCESS = { read: ['viewer', 'editor', 'admin'], write: ['editor', 'admin'], delete: ['admin'], export: ['admin'] };
 
+// Who may do what in the field review queue (/admin/review), where staff approve or reject what the field app sent.
+//   read    everyone who can sign in can see the queue and each entry's numbers
+//   write   editors and admins decide: approve, reject, or send an entry back to pending
+//   photos  editors and admins see the photos (they show people, so a viewer does not)
+const REVIEW_ACCESS = { read: ['viewer', 'editor', 'admin'], write: ['editor', 'admin'], photos: ['editor', 'admin'] };
+
 const ORG_TYPES = { ngo: 'NGO', foundation: 'Foundation', family_trust: 'Family Trust', university: 'University', business: 'Business',
   church: 'Church', government: 'Government', other: 'Other' };
 const ORG_STATUSES = { prospect: 'Prospect', active: 'Active', inactive: 'Inactive' };
@@ -97,4 +103,4 @@ const TABLES = {
   },
 };
 
-module.exports = { TABLES, ROLES, accessFor, CRM_ACCESS };
+module.exports = { TABLES, ROLES, accessFor, CRM_ACCESS, REVIEW_ACCESS };

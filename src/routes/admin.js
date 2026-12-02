@@ -24,6 +24,7 @@ const { validateForm, blankValues } = require('../lib/validate');
 const { requireLogin } = require('../middleware');
 const { BCRYPT_ROUNDS } = require('../initDb');
 const { crmRoutes } = require('./crm');
+const { reviewRoutes } = require('./review');
 const { crmSummary, followUpsDue } = require('../lib/crm');
 
 const notFound = () => Object.assign(new Error('That page could not be found.'), { status: 404 });
@@ -49,6 +50,8 @@ function adminRoutes(pool, deps = {}) {
     }
     req.session.user.role = row.user_role;
     res.locals.user = req.session.user;
+    // How many field entries are waiting for a decision, for the "Field Review (3)" link in the sidebar. One cheap count per admin page.
+    res.locals.pendingReview = (await pool.query(`SELECT count(*)::int AS n FROM field_entries WHERE field_entry_review_status = 'pending'`)).rows[0].n;
     next();
   });
 
@@ -112,6 +115,8 @@ function adminRoutes(pool, deps = {}) {
 
   // ---- the lite CRM (its own screens; registered before ":table" so "crm" is never looked up as a table) ----------------
   router.use('/crm', crmRoutes(pool));
+  // ---- the field review queue: approve or reject what the field app sent (also before ":table") ------------------------------
+  router.use('/review', reviewRoutes(pool, { photoStore: deps.photoStore }));
 
   // ---- READ: the list -------------------------------------------------------------------------------
   router.get('/:table', async (req, res) => {

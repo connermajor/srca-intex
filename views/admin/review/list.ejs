@@ -1,0 +1,64 @@
+<%# ===================================================================================================
+   views/admin/review/list.ejs: the field review queue. Only entries approved here count toward the public numbers and the map.
+   The status choice is a plain GET form, so a filtered view is a link. Status is written as plain words (no colored labels).
+   =================================================================================================== %>
+<%- include('../../partials/admin-header') %>
+<% const typeName = (t) => ENTRY_TYPES[t] || t; const label = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', all: 'All' }; %>
+
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <span>Field Review</span></nav>
+    <div class="row-head">
+      <div>
+        <h1>Field Review</h1>
+        <p class="lead">What the field app sent waits here. Only entries you approve count toward the public numbers and the map.</p>
+      </div>
+    </div>
+    <p class="result-count" role="status">Waiting: <strong><%= counts.pending %></strong>. Approved: <%= counts.approved %>. Rejected: <%= counts.rejected %>.</p>
+
+    <form class="filter-bar" method="get" action="/admin/review" role="search" aria-label="Choose which entries to show">
+      <div class="field"><label for="f-status">Show</label>
+        <select id="f-status" name="status">
+          <% ['pending', 'approved', 'rejected', 'all'].forEach((s) => { %><option value="<%= s %>" <%= status === s ? 'selected' : '' %>><%= label[s] %></option><% }) %>
+        </select></div>
+      <div class="filter-buttons"><button class="btn btn-primary" type="submit"><%- icon('search', 18) %> Apply</button></div>
+    </form>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container">
+    <% if (!rows.length) { %>
+      <div class="empty card">
+        <h2><%= status === 'pending' ? 'Nothing Is Waiting' : 'No Entries Found' %></h2>
+        <p><%= status === 'pending' ? 'Every entry from the field app has been decided. New ones appear here as phones sync.' : 'No entries match this choice.' %></p>
+      </div>
+    <% } else { %>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Field entries table (scrolls sideways on small screens)">
+        <table class="data-table">
+          <caption class="sr-only">Field entries, <%= status === 'pending' ? 'oldest first' : 'newest first' %></caption>
+          <thead>
+            <tr><th scope="col">Entry</th><th scope="col">Date</th><th scope="col">Project</th><th scope="col">Type</th><th scope="col">Recorded By</th><th scope="col">Photos</th><th scope="col">Consent</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            <% rows.forEach((r) => { %>
+              <tr>
+                <td><a href="/admin/review/<%= r.id %>">Entry <%= r.id %><span class="sr-only">, <%= r.project_name %>, <%= fmtDate(r.entry_date) %></span></a></td>
+                <td><%= fmtDate(r.entry_date) %></td>
+                <td><%= r.project_name %><% if (r.town) { %><span class="crm-sub"><%= r.town %></span><% } %></td>
+                <td><%= typeName(r.type) %></td>
+                <td><%= r.recorder || 'Unknown' %></td>
+                <td><%= r.photos %></td>
+                <td><%= r.consent ? (r.child ? 'Yes, with a child' : 'Yes') : 'None' %></td>
+                <td><%= label[r.status] || r.status %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% if (rows.length === 200) { %><p class="hint">Showing the first 200. Decide some, or choose a narrower status.</p><% } %>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../../partials/admin-footer') %>
