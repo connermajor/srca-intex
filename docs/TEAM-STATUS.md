@@ -26,7 +26,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 | Inquiry form + Contact page, saved to the database | Core of the CRM; uses `src/lib/inquiry.js` | Heber's tables | **Done**: Conner (#35). Still needs SR&C's contact names and Messenger link |
 | CRM list in admin: statuses, notes, 5-business-day overdue flag, CSV export | IS 402 and IS 403 demo | Inquiry form | **Done**: Heber (#30) |
 | Review queue: staff approve field entries before they count | Public results must come only from approved entries | Field sync routes | **Done**: Conner (#32) |
-| Public results calculated from approved entries, with an "as of" date | Graded requirement; never typed in | Review queue | **Partly done.** The map (#27, Heber) is calculated from approved entries. **Open:** the home page headline numbers are still the typed November 2026 kickoff baseline (`src/lib/results.js`). Conner next |
+| Public results calculated from approved entries, with an "as of" date | Graded requirement; never typed in | Review queue | **Done** (Conner, in review). The map (#27, Heber) and the new "Recorded in the Field" block on the home and Accountability pages are calculated from approved entries. SR&C's own November 2026 program totals stay as dated, attributed baseline figures, because the field app does not record those things |
 | Content from SRCA: names, partners, reports, consent wording | Real content in place of placeholders (`docs/content-needed.md`) | SRCA or the TA | |
 | Replace the Unsplash stock photos | Third-party hotlinks, two show people | Real photos with consent | |
 | New logo | Current one is a placeholder | Sharon (said she will add it) | **Done**: Sharon (#25, #28) |

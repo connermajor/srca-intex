@@ -1,0 +1,18 @@
+<%# views/partials/recorded.ejs: what the field team has recorded since the baseline, calculated from APPROVED entries only.
+    Variable: results (from src/lib/results.js; results.recorded is the calculated part). %>
+<% const r = results.recorded; %>
+<% if (r) { %>
+  <div class="recorded" aria-labelledby="recorded-h">
+    <h3 id="recorded-h">Recorded in the Field Since <%= r.sinceLabel %></h3>
+    <% if (r.entries === 0) { %>
+      <p>Our field team records visits, people served and business figures on their phones, and a second person reviews every entry. No entry has been approved yet since <%= r.sinceLabel %>. Reviewed entries will appear here the moment they are approved.</p>
+    <% } else { %>
+      <div class="stat-grid">
+        <div class="stat"><p class="stat-value"><%= r.entries.toLocaleString('en-US') %></p><p class="stat-label">Reviewed Field Entries</p><p class="stat-detail">From <%= r.projects %> <%= r.projects === 1 ? 'project' : 'projects' %></p></div>
+        <div class="stat"><p class="stat-value"><%= r.peopleServed.toLocaleString('en-US') %></p><p class="stat-label">People Served</p><p class="stat-detail">Recorded by our field team</p></div>
+        <div class="stat"><p class="stat-value"><%= r.visits.toLocaleString('en-US') %></p><p class="stat-label">Site Visits</p><p class="stat-detail">Reviewed visit entries</p></div>
+      </div>
+    <% } %>
+    <p class="asof">Calculated <%= r.asOfLabel %> from <%= r.source.toLowerCase() %>. Only entries a reviewer has approved are counted.</p>
+  </div>
+<% } %>

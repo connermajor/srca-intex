@@ -4,10 +4,17 @@
 // THE RULE (from the client): results on the public site must be CALCULATED from data staff record, never typed into a
 // page. So pages never contain these numbers; they call getHeadlineResults() and print what it returns, with its "as of" date.
 //
-// Today (no field-entries table yet) this returns a BASELINE: the totals SR&C gave the student teams in its kickoff briefing
-// ("SR&C program data, November 2026"), clearly dated and attributed. When the field entries table exists, replace the body
-// with a SQL query over APPROVED entries (and add the baseline as the first imported entries so the totals still add up).
-// The shape of the returned object stays the same, so no page changes.
+// There are TWO kinds of number, and the site says which is which:
+//
+//   1. BASELINE: SR&C's own program totals, as they gave them to the student teams at the November 2026 kickoff ("SR&C program
+//      data, November 2026"). They describe work done BEFORE the field app existed (water stations built since 2025, children
+//      in school, microloans), and nothing in the field app records those things, so they cannot be calculated here. They stay
+//      clearly dated and attributed to SR&C, never presented as something this system measured.
+//
+//   2. RECORDED: everything the field app has sent since the baseline date AND a reviewer has approved (src/routes/review.js).
+//      This is calculated live from the database. Pending and rejected entries never count. The result carries an "as of" date,
+//      and it changes the moment a reviewer approves another entry. Heber's public map (src/lib/map-data.js) follows the same rule.
+//
 // =====================================================================================================
 
 const BASELINE = {
@@ -23,12 +30,37 @@ const BASELINE = {
   ],
 };
 
+const longDate = (d) => new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
 /**
- * @param {import('pg').Pool} [pool]  unused for now; will run the query over approved field entries
- * @returns {Promise<{asOf: string, asOfLabel: string, source: string, items: Array<{key:string, value:number, plus?:boolean, label:string, detail:string}>}>}
+ * What the field team has recorded since the baseline date, counting ONLY approved entries.
+ * "Since" is strictly after the baseline's as-of date, so nothing is counted twice (SR&C's totals already include the day itself).
+ * @param {import('pg').Pool} pool
  */
-async function getHeadlineResults(pool) { // eslint-disable-line no-unused-vars
-  return BASELINE;
+async function getRecordedResults(pool) {
+  const { rows: [row] } = await pool.query(
+    `SELECT count(*)::int AS entries,
+            count(*) FILTER (WHERE field_entry_type = 'visit')::int AS visits,
+            count(DISTINCT project_id)::int AS projects,
+            coalesce((SELECT sum(m.metric_value) FROM field_entry_metrics m
+                        JOIN field_entries e ON e.field_entry_id = m.field_entry_id
+                       WHERE e.field_entry_review_status = 'approved' AND e.field_entry_date > $1 AND m.metric_type = 'people_served'), 0) AS people_served
+       FROM field_entries
+      WHERE field_entry_review_status = 'approved' AND field_entry_date > $1`, [BASELINE.asOf]);
+  const now = new Date();
+  return {
+    entries: row.entries, visits: row.visits, projects: row.projects, peopleServed: Math.round(Number(row.people_served)),
+    since: BASELINE.asOf, sinceLabel: longDate(BASELINE.asOf), asOf: now.toISOString(), asOfLabel: longDate(now),
+    source: 'Approved SR&C field entries',
+  };
 }
 
-module.exports = { getHeadlineResults };
+/**
+ * @param {import('pg').Pool} [pool]  when given, the result also carries `recorded` (calculated from approved field entries); without it, only the baseline
+ * @returns {Promise<{asOf: string, asOfLabel: string, source: string, items: Array<{key:string, value:number, plus?:boolean, label:string, detail:string}>, recorded: null|object}>}
+ */
+async function getHeadlineResults(pool) {
+  return { ...BASELINE, recorded: pool ? await getRecordedResults(pool) : null };
+}
+
+module.exports = { getHeadlineResults, getRecordedResults, BASELINE };
