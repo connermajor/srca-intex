@@ -18,11 +18,15 @@ import { listEntries, putEntry, listPhotos, putPhoto, getMeta, setMeta } from '.
 let running = false;
 let runAgain = false;
 
+/** Let go of an answer we are not going to read. An answer whose body is never read can keep the request open in the browser
+ *  (and so the page never looks finished), especially when the server says "do not store this" (Cache-Control: no-store). */
+const drain = (response) => { try { response.body?.cancel().catch(() => {}); } catch { /* nothing to let go of */ } };
+
 /** Ask the server for the project/business lists and a CSRF token; cache them for offline use. */
 export async function refreshLookups() {
   const response = await fetch('/api/field/lookups', { credentials: 'same-origin', headers: { accept: 'application/json' } });
-  if (response.status === 401 || response.status === 403) throw Object.assign(new Error('Sign in required'), { signin: true });
-  if (!response.ok) throw new Error(`Lookups failed (${response.status})`);
+  if (response.status === 401 || response.status === 403) { drain(response); throw Object.assign(new Error('Sign in required'), { signin: true }); }
+  if (!response.ok) { drain(response); throw new Error(`Lookups failed (${response.status})`); }
   const data = await response.json();
   await setMeta('lookups', { projects: data.projects || [], businesses: data.businesses || [] });
   await setMeta('csrf', data.csrf || '');
@@ -81,12 +85,14 @@ async function sendEntry(entry) {
     await putEntry({ ...entry, status: 'synced', server_id: result.server_id ?? null, error: null });
     return 'ok';
   }
-  if (response.status === 401) return 'signin';
+  if (response.status === 401) { drain(response); return 'signin'; }
   if (response.status === 403) {                           // the CSRF token may have expired: get a fresh one, try next run
+    drain(response);
     try { await refreshLookups(); } catch { /* still offline or signed out */ }
     return 'offline';
   }
   if (response.status === 409) {
+    drain(response);
     await putEntry({ ...entry, status: 'conflict', error: 'The server has a different version of this record.' });
     return 'skip';
   }
@@ -95,6 +101,7 @@ async function sendEntry(entry) {
     await putEntry({ ...entry, status: 'rejected', error: detail.error || `The server refused this entry (${response.status}).` });
     return 'skip';
   }
+  drain(response);
   return 'offline';                                         // 5xx: the server is struggling; try again later
 }
 
@@ -109,6 +116,7 @@ async function sendPhotos(entry) {
       result.stopped = 'offline';
       return result;
     }
+    drain(response);                                        // we only need the status code
     if (response.status === 200 || response.status === 201) {
       await putPhoto({ client_photo_id: photo.client_photo_id, entry_id: photo.entry_id, size: photo.size, uploaded: true });   // drop the Blob: the server has it
       result.sent += 1;
