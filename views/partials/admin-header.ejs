@@ -9,6 +9,7 @@
   const here = (prefix, exact) => (exact ? path === prefix || path === prefix + '/' : path === prefix || path.startsWith(prefix + '/'));
   const navItems = [
     { href: '/admin', label: 'Dashboard', iconName: 'home', on: here('/admin', true) },
+    { href: '/admin/metrics', label: 'Metrics', iconName: 'chart', on: here('/admin/metrics') },
     { href: '/admin/crm', label: 'CRM', iconName: 'heart', on: here('/admin/crm') },
     { href: '/admin/projects', label: 'Projects', iconName: 'compass', on: here('/admin/projects') },
     { href: '/admin/review', label: 'Field Review' + (locals.pendingReview ? ` (${locals.pendingReview})` : ''), iconName: 'check', on: here('/admin/review') },
