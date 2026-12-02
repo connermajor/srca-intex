@@ -47,7 +47,7 @@ Everyone also writes their own lines in `AI-DISCLOSURE.md`, and everyone must be
 | Public Contact page and inquiry form (no cookie, no stored address, spam traps, consent, saved through the CRM) | **Done** (#35). Waiting on SR&C for contact names and the Messenger link |
 | Where We Work map of approved field entries | **Done** (Heber, #27) |
 | Public pages and brand: Home, About, Our Work, Accountability, Privacy, Contact, official logo | Built and deployed. Accessibility check passes (WCAG 2.2 AA) on every page and on the form's error state |
-| Home page headline numbers calculated from approved entries | **Not done.** They are still the typed November 2026 kickoff baseline, dated and attributed (`src/lib/results.js`) |
+| Home page numbers calculated from approved entries | **Done** (in review): a "Recorded in the Field" block, calculated live from approved entries, with an as-of date. SR&C's own November 2026 program totals remain as dated, attributed baseline figures (the field app cannot recalculate them) |
 | Email (SPF, DKIM, DMARC) | **Not done.** Emails are printed to the server log until Amazon SES and the DNS records at Squarespace are set up |
 | Cost estimate and hosting region choice | **Done** (#33): about $67 a month, Oregon not Sydney |
 | Spending alarm | Script merged (#31). **Conner has to run it** |
