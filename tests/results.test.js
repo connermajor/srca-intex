@@ -77,8 +77,9 @@ test('the public pages show the calculated block, its as-of date, and label SR&C
   assert.equal(attr(html, 'data-baseline-as-of'), '2026-11-30', 'SR&C\'s own totals keep their date');
   assert.match(plainText(html), /As of \w+ 2026/, 'and say "as of" in words');
   assert.ok(html.includes('977'), 'SR&C\'s baseline numbers are still shown');
-  const acct = (await browser(app.base).get('/accountability')).text;
-  assert.match(plainText(acct), /two kinds of number|approved/i, 'wherever the results are explained, it says what is counted');
+  // The old Accountability page was folded into the home page's results section: the address still works and lands on the numbers.
+  const acct = await browser(app.base).get('/accountability');
+  assert.equal(acct.status, 302); assert.equal(acct.location, '/#results-h');
 });
 
 test('END TO END: approving an entry in the review queue changes the public numbers at once, and sending it back changes them again', { skip }, async () => {

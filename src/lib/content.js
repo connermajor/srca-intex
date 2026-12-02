@@ -164,7 +164,7 @@ const FIELD_PHOTOS = [
 const WAYS_TO_HELP = [
   { type: 'give', icon: 'heart', title: 'Give',
     text: 'Gifts pay school fees, build water and sanitation stations, repair homes for widows and the elderly, and create local jobs. There is no online donation page. Tell us how you would like to give, and a person on our team will talk it through with you.',
-    photo: 'tank-and-washroom', cta: 'Tell Us You Would Like to Give', links: [['/accountability', 'How we are funded and report']] },
+    photo: 'tank-and-washroom', cta: 'Tell Us You Would Like to Give', links: [['/#results-h', 'See our latest results']] },
   { type: 'partner', icon: 'building', title: 'Partner as an Organization',
     text: 'Foundations, businesses, universities and faith groups can fund a project, share expertise, give in-kind support, or set up student projects. We already partner with BYU Pathway to equip and mentor students.',
     photo: 'water-tank-crew', cta: 'Start a Partnership Conversation' },
@@ -173,7 +173,7 @@ const WAYS_TO_HELP = [
     photo: 'small-business-class', cta: 'Offer Your Time' },
   { type: null, icon: 'sparkles', title: 'Spread the Word',
     text: 'Share our work with your friends, congregation, class or company. Every figure on our site shows the date it is current as of, so what you share stays honest. Tick "Send me updates" on the form for occasional news.',
-    photo: 'coastal-village', links: [['/our-work', 'See our work'], ['/accountability', 'See our results']] },
+    photo: 'coastal-village', links: [['/#home-pillars-h', 'See our pillars'], ['/#results-h', 'See our results']] },
   { type: 'question', icon: 'chat', title: 'Ask a Question',
     text: 'Not sure where you fit, or want to know more about the work in the Solomon Islands? Ask us anything. A person reads every message and writes back.',
     photo: 'field-officers', cta: 'Ask a Question' },

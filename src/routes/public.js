@@ -3,7 +3,6 @@
 //   /                 home: mission, headline results, the three pillars
 //   /about            who SR&C is and how it works
 //   /our-work         the three pillars, and one page for each
-//   /accountability   how the money and the numbers are handled
 //   /privacy          the privacy policy
 //   /where-we-work    the map of field sites, built from APPROVED field entries (src/lib/map-data.js)
 //   /api/map          the same map data as JSON
@@ -62,13 +61,7 @@ function publicRoutes(pool, deps = {}) {
     });
   });
 
-  router.get('/our-work', (req, res) => {
-    res.render('our-work/index', {
-      title: 'Our Work',
-      description: 'Education, clean water and shelter, and job creation: the three pillars of Solomon Rise & Care Association.',
-      pillars: PILLARS,
-    });
-  });
+  router.get('/our-work', (req, res) => res.redirect(302, '/#home-pillars-h'));
 
   router.get('/our-work/:slug', async (req, res, next) => {
     const pillar = bySlug(req.params.slug);
@@ -85,13 +78,7 @@ function publicRoutes(pool, deps = {}) {
     });
   });
 
-  router.get('/accountability', async (req, res) => {
-    res.render('accountability', {
-      title: 'Accountability',
-      description: 'How Solomon Rise & Care Association is funded, how it counts its results, and where to find its reports.',
-      results: await getHeadlineResults(pool),
-    });
-  });
+  router.get('/accountability', (req, res) => res.redirect(302, '/#results-h'));
 
   // ---- Where We Work: the map ------------------------------------------------------------------------
   // The page is rendered on the server with the full list of sites and their numbers, so it works with no JavaScript,
