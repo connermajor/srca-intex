@@ -23,24 +23,24 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 | Item | Why it matters | Needs | Owner |
 |---|---|---|---|
 | Field sync routes: the server side of `docs/field-api.md` (`/api/field/*`) | The acceptance test: 10 entries with photos in airplane mode, none lost, none duplicated | Heber's tables, S3 photo upload | **Done**: Conner (#29) |
-| Inquiry form + Contact page, saved to the database | Core of the CRM; uses `src/lib/inquiry.js` | Heber's tables | **Done**: Conner (built, in review) |
+| Inquiry form + Contact page, saved to the database | Core of the CRM; uses `src/lib/inquiry.js` | Heber's tables | **Done**: Conner (#35). Still needs SR&C's contact names and Messenger link |
 | CRM list in admin: statuses, notes, 5-business-day overdue flag, CSV export | IS 402 and IS 403 demo | Inquiry form | **Done**: Heber (#30) |
-| Review queue: staff approve field entries before they count | Public results must come only from approved entries | Field sync routes | Conner (built, in review) |
-| Public results calculated from approved entries, with an "as of" date | Graded requirement; never typed in | Review queue | Heber built the map (#27); Conner fills the gaps |
+| Review queue: staff approve field entries before they count | Public results must come only from approved entries | Field sync routes | **Done**: Conner (#32) |
+| Public results calculated from approved entries, with an "as of" date | Graded requirement; never typed in | Review queue | **Partly done.** The map (#27, Heber) is calculated from approved entries. **Open:** the home page headline numbers are still the typed November 2026 kickoff baseline (`src/lib/results.js`). Conner next |
 | Content from SRCA: names, partners, reports, consent wording | Real content in place of placeholders (`docs/content-needed.md`) | SRCA or the TA | |
 | Replace the Unsplash stock photos | Third-party hotlinks, two show people | Real photos with consent | |
-| New logo | Current one is a placeholder | Sharon (said she will add it) | |
-| Real-phone tests: QR code for two-step sign-in, field app on a low-cost Android | Not yet done on any real phone | A phone | |
-| Email from the SRCA domain (SPF, DKIM, DMARC) | Graded requirement | A domain (waiting on the TA) | |
-| Custom domain + HTTPS with redirect | IS 404 requirement | A domain (waiting on the TA) | |
-| Backup restore test (one, with a screenshot) | IS 404 / brief requirement | Database exists | |
+| New logo | Current one is a placeholder | Sharon (said she will add it) | **Done**: Sharon (#25, #28) |
+| Real-phone tests: QR code for two-step sign-in, field app on a low-cost Android | Not yet done on any real phone | A phone | **Ready to do.** The live site is on HTTPS and deployed (2026-12-02), so a phone can now install the field app. Needs a person with an Android phone |
+| Email from the SRCA domain (SPF, DKIM, DMARC) | Graded requirement | The domain `solomonrise-care.org` (it is at Squarespace) | **Open.** The domain exists. Needs Amazon SES set up and the DNS records added at Squarespace. Until then emails print to the server log |
+| Custom domain + HTTPS with redirect | IS 404 requirement | A domain | **Done**: Heber and Conner (#36). `https://www.solomonrise-care.org` is live, HTTP redirects to HTTPS, the bare domain redirects to `www`, listener settings kept in `.ebextensions/https.config` |
+| Backup restore test (one, with a screenshot) | IS 404 / brief requirement | Database exists | **Open.** The database exists and takes daily backups; the restore has not been tested yet |
 | Pijin language toggle (optional stretch) | Faculty mentioned it | A fluent reviewer | |
 
 ---
 
 ## Conner
 
-**Working on now:** the field app's Trello cards (all built; field review queue #32, cost and region #33 merged). Contact page + inquiry form: built, in review (`feat/inquiry-form`). Next: move the home page headline numbers from the typed kickoff baseline to figures calculated from approved entries.
+**Working on now:** the home page headline numbers (calculate them from approved field entries instead of the typed kickoff baseline), then the real-phone test of the field app on the live site.
 
 **Done and merged**
 - [x] Repo, protected `main`, CI, local setup guide (#1, #7)
@@ -55,15 +55,22 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 - [x] IS 404 handoff package and AI disclosure statement drafts (#14)
 - [x] CloudFormation network template, deployed (extra credit) (#3, #15)
 - [x] AWS scripts: roles, bucket and secrets, database, tables, web servers (#18, #20, #21, #22, #23)
-- [x] **AWS environment live:** network, database with 21 tables, two web servers in two zones behind a load balancer, secrets from Secrets Manager
+- [x] **AWS environment live:** network, database, two web servers in two zones behind a load balancer, secrets from Secrets Manager (deployed 2026-12-02, Green)
+- [x] Field sync routes: entries and photos saved exactly once, checked on the server, photos to S3, proved in real Chrome in airplane mode (#29)
+- [x] Field review queue: approve, reject or reopen; photos only with recorded consent; audited (#32)
+- [x] AWS spending alarm script (#31) and cost estimate with region choice, from AWS's own price list (#33)
+- [x] Contact page and inquiry form: spam traps, consent, no cookie, no stored address, saved through the CRM (#35)
+- [x] Teammates can deploy: find-resources script and `docs/DEPLOY.md` (#37)
+- [x] Live deploy 2026-12-02: database updated with the CRM change (migration 003), then all of the above released to `https://www.solomonrise-care.org`
 
 **Still to do**
-- [x] Field sync routes: entries and photos saved exactly once, checked on the server, photos to S3 (#29)
-- [x] AWS spending alarm (#31)
-- [ ] Commit the AWS evidence screenshots (`docs/is404/evidence/`)
-- [ ] DNS, HTTPS and email (blocked on the TA's answer about the domain)
-- [ ] Fill in the red `[FILL]` blanks in the IS 404 handoff from the real environment
-- [ ] Delete the temporary AWS access key after Thursday
+- [ ] Run the spending alarm (`pwsh ./infra/aws-05-budget.ps1 -Email ...`) and confirm AWS's email
+- [ ] Headline numbers on the home page calculated from approved entries (see the "Public results" row above)
+- [ ] Real-phone test: install the field app, record entries in airplane mode, reconnect, check the review queue
+- [ ] Email: Amazon SES and DNS records at Squarespace (SPF, DKIM, DMARC)
+- [ ] Backup restore test with a screenshot
+- [ ] Commit the AWS evidence screenshots (`docs/is404/evidence/`) and fill in the red `[FILL]` blanks in the IS 404 handoff
+- [ ] Delete the temporary AWS access key and the teammates' users after the project
 
 ---
 
@@ -74,6 +81,9 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 **Done and merged** _(filled in from the merged PRs; Heber, please correct)_
 - [x] Design system, blue and yellow palette, photo hero, credibility wording (#16)
 - [x] Schema v1: 3NF data model (migration 002), sample data, IS 402 notes, ERD (#19)
+- [x] Where We Work map of approved field entries and consented photos (#27)
+- [x] Lite CRM: contacts, timeline, follow-ups, consent history, audited CSV export, staff layout (#30), and its polish (#34)
+- [x] HTTPS for `www.solomonrise-care.org`, kept in `.ebextensions/https.config` (#36)
 
 **Still to do**
 - [ ] _(add yours)_
@@ -84,11 +94,11 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 
 **Working on now:** _(add a line)_
 
-**Done and merged**
-- [ ] _(add yours: for example the IS 401 matrix, the daily PNGs, the new logo)_
+**Done and merged** _(filled in from the merged PRs; Sharon, please correct and add your IS 401 work)_
+- [x] Official brand identity on the website (#25) and the selected logo in the header, favicon and footer (#28)
+- [ ] _(add yours: for example the IS 401 matrix and the daily PNGs)_
 
 **Still to do**
-- [ ] New logo files (full and icon; color, black, white), then replace the placeholder
 - [ ] _(add yours)_
 
 ---
