@@ -18,6 +18,7 @@ const axeSource = require('axe-core').source;
 const { Pool } = require('pg');
 const { createApp } = require('../../src/createApp');
 const { initDb } = require('../../src/initDb');
+const { saveInquiry } = require('../../src/lib/crm');
 
 if (!process.env.TEST_DATABASE_URL) { console.log('Skipping accessibility tests: set TEST_DATABASE_URL.'); process.exit(0); }
 
@@ -27,6 +28,11 @@ const quiet = { log() {}, warn() {}, error() {} };
 const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
 await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
 await initDb(pool, { ADMIN_EMAIL: 'a11y@example.com', ADMIN_PASSWORD: 'long-enough-1' }, quiet);
+// One CRM supporter with an inquiry, a follow-up and consent, so the CRM pages are checked with real content in them.
+const { contactId } = await saveInquiry(pool, { inquiry_type: 'donor', name: 'Ada Lovelace', email: 'ada@example.com', phone: '', country_state: 'Fiji',
+  pillars: ['education'], support_types: ['funding'], giving_range: 'under_500', message: 'I would like to help with school fees.', newsletter_opt_in: true,
+  consent_to_contact: true, source_page: '/get-involved' });
+await pool.query("INSERT INTO interactions (contact_id, interaction_type, interaction_date, interaction_summary, interaction_follow_up_date) VALUES ($1, 'call', current_date, 'Intro call.', current_date)", [contactId]);
 const app = createApp({ pool, env: { SESSION_SECRET: 'x', MFA_REQUIRED: 'false' }, getUsdToSbd: async () => ({ rate: 8.05, asOf: '2026-12-01T00:02:31.000Z', stale: false }) });
 const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -70,9 +76,12 @@ try {
     await staff.fill('#page-user_email', 'a11y@example.com'); await staff.fill('#page-user_password', 'long-enough-1');
     await Promise.all([staff.waitForURL(`${base}/`), staff.click('form.signin-form button[type=submit]')]);
     await staff.close();
-    for (const path of ['/admin', '/admin/users', '/admin/audit']) {
+    // The CRM pages too, including a form shown again with errors ("#submit" sends the empty Add form first).
+    const crmPages = ['/admin/crm', '/admin/crm/new', '/admin/crm/new#submit', `/admin/crm/${contactId}`, `/admin/crm/${contactId}/edit`, '/admin/partner_orgs', '/admin/partner_orgs/new'];
+    for (const path of ['/admin', '/admin/users', '/admin/audit', ...crmPages]) {
       const page = await context.newPage();
       await page.goto(base + path, { waitUntil: 'networkidle' });
+      if (path.endsWith('#submit')) { await Promise.all([page.waitForURL(`${base}/admin/crm`), page.click('form.form-card button[type=submit]')]); await page.waitForSelector('#error-summary'); }
       await page.evaluate(axeSource);
       const result = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } }));
       const label = `${String(viewport.width).padStart(4)}px ${path} (signed in)`;

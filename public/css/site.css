@@ -320,6 +320,80 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
 .inline-form { display: inline; margin: 0; }
 .list-footer { margin-top: 24px; }
 
+/* ---------- Lite CRM (Supporters) ----------
+   Small status chips and a timeline, built only from the palette tokens above. Chip text is always dark-on-light or
+   light-on-dark at AA contrast; gold is used only as a fill behind dark text. */
+.row-head-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 0.8rem; font-weight: 700; line-height: 1.5;
+  background: var(--color-surface); color: var(--ink-2); border: 1px solid var(--line); white-space: nowrap; }
+.badge-ocean, .stage-contacted { background: var(--ocean-soft); color: var(--ocean-deep); border-color: var(--ocean-line); }
+.stage-new { background: var(--sun-soft); color: var(--warn-ink); border-color: var(--warn-line); }
+.stage-in_conversation { background: var(--ocean); color: var(--on-dark); border-color: var(--ocean); }
+.stage-partner_donor { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-line); }
+.stage-closed { background: var(--color-surface); color: var(--ink-3); }
+.badge-err { background: var(--err-bg); color: var(--err-ink); border-color: var(--err-line); }
+.tag { display: inline-block; padding: 1px 8px; margin: 2px 4px 0 0; border-radius: var(--radius-pill); font-size: 0.78rem; background: var(--sun-soft);
+  color: var(--ink); border: 1px solid var(--warn-line); text-decoration: none; }
+a.tag:hover { background: var(--color-accent); color: var(--ink); }
+.crm-name { font-weight: 700; }
+.crm-sub { display: block; color: var(--ink-3); font-size: 0.86rem; margin-top: 2px; }
+.crm-tags { display: block; }
+.crm-table td { vertical-align: top; }
+.crm-table .badge-err { margin-top: 4px; }
+.due-now { color: var(--err-ink); font-weight: 700; }
+.ok-text { color: var(--ok-ink); }
+.err-text { color: var(--err-ink); }
+.crm-filters .field { min-width: 150px; }
+.check-group { border: 0; padding: 0; min-width: 0; }
+.check-group legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px; padding: 0; }
+.check-group label { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; min-height: 44px; font-weight: 500; cursor: pointer; }
+.check-group input, .radio-list input { width: 18px; height: 18px; accent-color: var(--ocean); }
+.filter-buttons { display: flex; gap: 10px; }
+.crm-headline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; color: var(--ink-2); }
+.crm-layout { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.crm-side { display: grid; gap: var(--space-5); }
+.crm-dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 14px 0 0; font-size: 0.93rem; }
+.crm-dl dt { font-weight: 600; color: var(--ink-2); }
+.crm-dl dd { margin: 0; overflow-wrap: anywhere; }
+.crm-gifts { margin-top: 16px; font-size: 0.93rem; }
+.crm-warn { margin: 14px 0 0; }
+.crm-history { margin-top: 14px; font-size: 0.9rem; }
+.crm-history summary { cursor: pointer; font-weight: 600; color: var(--ocean); min-height: 44px; display: flex; align-items: center; }
+.crm-history ul { padding-left: 18px; margin: 6px 0 0; }
+.crm-form { margin-top: 18px; }
+.crm-main .crm-form { margin: 14px 0 22px; }
+.crm-form-title { font-family: var(--font-head); font-weight: 400; font-size: 1.2rem; margin-bottom: 12px; }
+.form-section { border: 0; padding: 0; margin: 0 0 10px; min-width: 0; }
+.form-section > legend { font-family: var(--font-head); font-size: 1.25rem; padding: 0; margin-bottom: 12px; }
+.form-section.has-error .radio-list { border-left: 3px solid var(--err-ink); padding-left: 10px; }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+.field-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+fieldset.field { border: 0; padding: 0; min-width: 0; }
+fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px; padding: 0; }
+.radio-list { display: grid; gap: 4px; margin-bottom: 12px; }
+.radio-list label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.timeline-item { position: relative; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--ocean-line); border-radius: var(--radius-sm); padding: 14px 16px; }
+.timeline-item.is-inquiry { border-left-color: var(--color-accent); }
+.timeline-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--ink-2); }
+.timeline-body { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.timeline-follow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; font-size: 0.9rem; }
+.timeline-delete { display: block; margin-top: 10px; }
+.inquiry-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 10px; }
+.inquiry-form .field { margin: 0; min-width: 160px; }
+.follow-h { margin-top: 28px; }
+.follow-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+.follow-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; }
+.follow-list .follow-what { flex: 1 1 260px; }
+@media (max-width: 860px) {
+  .crm-layout { grid-template-columns: 1fr; }   /* stacks in reading order: details, consent, then the timeline */
+}
+@media (max-width: 640px) {
+  .field-row, .field-row.three { grid-template-columns: 1fr; }
+  .filter-buttons { width: 100%; }
+  .crm-filters .field { flex: 1 1 100%; }
+}
+
 /* Two-step verification screens. */
 .qr { margin: .75rem 0; max-width: 220px; }
 .qr svg { width: 100%; height: auto; display: block; background: #fff; }

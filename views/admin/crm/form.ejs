@@ -1,0 +1,86 @@
+<%# ===================================================================================================
+   views/admin/crm/form.ejs: add or edit a supporter. "mode" is "new" or "edit".
+   A new supporter must say whether they agreed to be contacted (the brief: consent on every form). On edit, consent is
+   changed on the supporter's page instead, so every change is kept as history.
+   =================================================================================================== %>
+<%- include('../../partials/header', { noindex: true }) %>
+<%
+  const v = (k) => (values[k] === null || values[k] === undefined ? '' : values[k]);
+  const ERR_ORDER = ['contact_first_name', 'contact_last_name', 'contact_email', 'contact_phone', 'partner_org_id', 'contact_job_title',
+    'contact_country_or_state', 'contact_type', 'contact_stage', 'contact_owner_id', 'tags', 'consent_given', 'consent_method'];
+  const errorKeys = ERR_ORDER.filter((k) => errors[k]);
+  const anchor = (k) => (k === 'consent_given' ? 'consent_given-yes' : k);
+%>
+
+<section class="page-head">
+  <div class="container narrow">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <a href="/admin/crm">Supporters</a> <span aria-hidden="true">/</span>
+      <% if (contact) { %><a href="/admin/crm/<%= contact.contact_id %>"><%= contact.name %></a> <span aria-hidden="true">/</span> <span>Edit</span><% } else { %><span>Add</span><% } %></nav>
+    <h1><%= mode === 'new' ? 'Add a Supporter' : `Edit ${contact.name}` %></h1>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container narrow">
+    <% if (errorKeys.length) { %>
+      <%# An error summary with links to each field: a keyboard or screen-reader user can jump straight to what needs fixing. %>
+      <div class="flash flash-error" role="alert" tabindex="-1" id="error-summary">
+        <strong>Please fix <%= errorKeys.length === 1 ? 'this' : 'these' %>:</strong>
+        <ul><% errorKeys.forEach((k) => { %><li><a href="#<%= anchor(k) %>"><%= errors[k] %></a></li><% }) %></ul>
+        <% if (typeof duplicateId !== 'undefined' && duplicateId) { %><p><a href="/admin/crm/<%= duplicateId %>">Open the supporter who already uses this email</a></p><% } %>
+      </div>
+    <% } %>
+
+    <form class="card form-card wide" method="post" action="<%= mode === 'new' ? '/admin/crm' : `/admin/crm/${contact.contact_id}` %>" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+
+      <fieldset class="form-section">
+        <legend>Who They Are</legend>
+        <div class="field-row">
+          <%- include('field', { id: 'contact_first_name', name: 'contact_first_name', label: 'First Name', type: 'text', value: v('contact_first_name'), error: errors.contact_first_name, required: true, max: 60, autocomplete: 'off' }) %>
+          <%- include('field', { id: 'contact_last_name', name: 'contact_last_name', label: 'Last Name', type: 'text', value: v('contact_last_name'), error: errors.contact_last_name, max: 60, autocomplete: 'off', hint: 'Leave blank if they use one name.' }) %>
+        </div>
+        <div class="field-row">
+          <%- include('field', { id: 'contact_email', name: 'contact_email', label: 'Email', type: 'email', value: v('contact_email'), error: errors.contact_email, required: true, max: 254, autocomplete: 'off', hint: 'Each supporter has one email. The CRM uses it to match repeat inquiries.' }) %>
+          <%- include('field', { id: 'contact_phone', name: 'contact_phone', label: 'Phone', type: 'tel', value: v('contact_phone'), error: errors.contact_phone, max: 30, autocomplete: 'off' }) %>
+        </div>
+        <div class="field-row">
+          <%- include('field', { id: 'partner_org_id', name: 'partner_org_id', label: 'Organization', type: 'select', value: v('partner_org_id'), error: errors.partner_org_id, empty: 'None (an individual)', options: orgs.map((o) => [o.partner_org_id, o.partner_org_name]), hint: 'Missing? Add it under Admin, Organizations.' }) %>
+          <%- include('field', { id: 'contact_job_title', name: 'contact_job_title', label: 'Role or Title', type: 'text', value: v('contact_job_title'), error: errors.contact_job_title, max: 160, autocomplete: 'off' }) %>
+        </div>
+        <%- include('field', { id: 'contact_country_or_state', name: 'contact_country_or_state', label: 'Country or State', type: 'select', value: v('contact_country_or_state'), error: errors.contact_country_or_state, empty: 'Not known', options: crm.LOCATIONS.map((l) => [l, l]) }) %>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend>Their Relationship With SRCA</legend>
+        <div class="field-row">
+          <%- include('field', { id: 'contact_type', name: 'contact_type', label: 'Type', type: 'select', value: v('contact_type'), error: errors.contact_type, required: true, empty: null, options: crm.CONTACT_TYPES }) %>
+          <%- include('field', { id: 'contact_stage', name: 'contact_stage', label: 'Stage', type: 'select', value: v('contact_stage'), error: errors.contact_stage, required: true, empty: null, options: crm.STAGES }) %>
+        </div>
+        <%- include('field', { id: 'contact_owner_id', name: 'contact_owner_id', label: 'Owner (the Staff Member Responsible)', type: 'select', value: v('contact_owner_id'), error: errors.contact_owner_id, empty: 'Nobody yet', options: staff.map((s) => [s.user_id, s.name]) }) %>
+        <%- include('field', { id: 'tags', name: 'tags', label: 'Tags', type: 'text', value: v('tags'), error: errors.tags, max: 450, autocomplete: 'off', hint: 'Separate with commas, for example: board referral, gizo pilot' }) %>
+      </fieldset>
+
+      <% if (mode === 'new') { %>
+        <% const cErr = errors.consent_given; const given = v('consent_given'); %>
+        <fieldset class="form-section <%= cErr ? 'has-error' : '' %>" <%- cErr ? 'aria-describedby="consent_given-error"' : '' %>>
+          <legend>Consent to Contact <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></legend>
+          <p class="hint" id="consent-hint">Only add someone who has given SRCA their details. Record what they agreed to and how you know.</p>
+          <div class="radio-list">
+            <label><input type="radio" id="consent_given-yes" name="consent_given" value="yes" <%= given === 'yes' ? 'checked' : '' %> aria-describedby="consent-hint"> Yes, they agreed SRCA may contact them</label>
+            <label><input type="radio" id="consent_given-no" name="consent_given" value="no" <%= given === 'no' ? 'checked' : '' %> aria-describedby="consent-hint"> No, or not yet (we will not contact them)</label>
+          </div>
+          <% if (cErr) { %><p class="error-text" id="consent_given-error"><%= cErr %></p><% } %>
+          <%- include('field', { id: 'consent_method', name: 'consent_method', label: 'How You Know', type: 'select', value: v('consent_method'), error: errors.consent_method, required: true, empty: 'Choose one', options: crm.CONSENT_METHODS }) %>
+        </fieldset>
+      <% } %>
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit"><%- icon('check', 18) %> <%= mode === 'new' ? 'Add Supporter' : 'Save Changes' %></button>
+        <a class="btn btn-secondary" href="<%= contact ? `/admin/crm/${contact.contact_id}` : '/admin/crm' %>">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<%- include('../../partials/footer') %>

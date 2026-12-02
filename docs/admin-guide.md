@@ -2,7 +2,7 @@
 
 For SRCA staff. You do not need to know how to program. Every step names the exact button you will see.
 
-**What this guide covers today:** signing in, setting up two-step sign-in, adding and removing staff, roles, lost phones, and the audit log. Publishing updates, approving field entries, and exporting the CRM are written when those screens are built (see "Coming Soon" at the end).
+**What this guide covers today:** signing in, setting up two-step sign-in, adding and removing staff, roles, lost phones, and the audit log, and the Supporters CRM (including exporting it). Publishing updates and approving field entries are written when those screens are built (see "Coming Soon" at the end).
 
 ## 1. Signing In for the First Time
 
@@ -97,13 +97,26 @@ If **every** admin is locked out, a technical person must reset an account direc
 - Use a different password here than anywhere else.
 - If something looks wrong, tell an admin right away.
 
+## 10. Supporters (the CRM)
+
+**Supporters** (in the dark admin bar) lists every donor, partner and volunteer: who owns the relationship, its stage (New, Contacted, In Conversation, Partner or Donor, Closed), the last contact and the next follow-up. Everyone signed in can look. Editors and admins can add and change supporters. Only admins can delete or export.
+
+- **Find someone:** type part of a name, email or organization in the search box, or choose a Type, Stage, Owner, Pillar or Tag, then press **Apply**. Tick **Follow-up due** or **Inquiry overdue** to see who needs attention.
+- **Add someone:** press **Add Supporter**, fill in the form, and answer **Consent to Contact** (did they agree, and how do you know). Each email can belong to only one supporter; if it is already there, the page links you to them.
+- **Log a call, email, meeting or Messenger chat:** open the supporter, fill in **Log an Interaction**, and add a **Follow Up By** date if you promised to get back to them. Due follow-ups appear on Admin Home until you press **Mark Done**.
+- **Someone says stop:** open them and use **Record a Consent Change** (choose "Withdrew or refused"). Their page then says "Do not contact this person." Consent is never edited away; the history keeps every change.
+- **Website inquiries** appear on the supporter's timeline. Set the status and who it is assigned to, then **Save**. An inquiry still "New" after five business days is flagged as overdue.
+- **Export to a spreadsheet (admins only):** open **Supporters**, choose any filters, then press **Export CSV**. The file downloads as `srca-supporters-<date>.csv` with only the supporters shown. Every export is written to the audit log. Keep the file private and delete it when you are done.
+- **Delete someone (admins only):** open them and press **Delete**. This erases their inquiries, timeline and consent records, so use it only for a "please delete my information" request.
+- **Organizations** (on Admin Home) holds the funders, NGOs, universities and businesses that supporters belong to.
+
 ## Coming Soon (Written When the Screens Exist)
 
 Before the project is handed over, a staff member with no developer's help must do these three things. Their steps will be added here, each with exact buttons:
 
 1. **Publish an update** to a public page (draft, review, publish)
 2. **Approve a field entry** so it appears in the public results
-3. **Export the CRM** to a spreadsheet (admins only)
+3. **Export the CRM** to a spreadsheet (admins only): see section 10 above
 
 ## Words You May See
 

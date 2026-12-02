@@ -1,0 +1,190 @@
+<%# ===================================================================================================
+   views/admin/crm/show.ejs: one supporter. Details and consent on the side, the relationship timeline (website inquiries
+   and staff-logged interactions, newest first) in the main column. Forms appear only for roles that may use them; the
+   server checks the role again on every POST.
+   =================================================================================================== %>
+<%- include('../../partials/header', { noindex: true }) %>
+<%
+  const L = crm.labelOf;
+  const when = (d) => new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
+  const iv = (k) => (interactionValues[k] === null || interactionValues[k] === undefined ? '' : interactionValues[k]);
+  const cv = (k) => (consentValues[k] === null || consentValues[k] === undefined ? '' : consentValues[k]);
+  const consentText = (k) => (!k ? 'Not recorded' : k.consent_given ? 'Yes' : 'No (withdrawn or refused)');
+%>
+
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <a href="/admin/crm">Supporters</a> <span aria-hidden="true">/</span> <span><%= contact.name %></span></nav>
+    <div class="row-head">
+      <div>
+        <h1><%= contact.name %></h1>
+        <p class="crm-headline">
+          <span class="badge"><%= L(crm.CONTACT_TYPES, contact.contact_type) %></span>
+          <span class="badge stage-<%= contact.contact_stage %>"><%= L(crm.STAGES, contact.contact_stage) %></span>
+          <% if (contact.contact_job_title || contact.partner_org_name) { %><span><%= [contact.contact_job_title, contact.partner_org_name].filter(Boolean).join(', ') %></span><% } %>
+        </p>
+      </div>
+      <div class="row-head-actions">
+        <% if (can.write) { %><a class="btn btn-primary" href="/admin/crm/<%= contact.contact_id %>/edit"><%- icon('pencil', 16) %> Edit Supporter</a><% } %>
+        <% if (can.delete) { %>
+          <form class="inline-form" method="post" action="/admin/crm/<%= contact.contact_id %>/delete" data-confirm="Delete <%= contact.name %> and ALL of their history (inquiries, interactions and consent records)? This cannot be undone.">
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+            <button class="btn btn-danger" type="submit"><%- icon('trash', 16) %> Delete</button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container crm-layout">
+    <div class="crm-side">
+      <section class="card" aria-labelledby="details-h">
+        <h2 class="card-title" id="details-h">Details</h2>
+        <dl class="crm-dl">
+          <dt>Email</dt><dd><a href="mailto:<%= contact.contact_email %>"><%= contact.contact_email %></a></dd>
+          <dt>Phone</dt><dd><%= contact.contact_phone || 'Not given' %></dd>
+          <dt>Organization</dt><dd><%= contact.partner_org_name || 'None (an individual)' %></dd>
+          <dt>Country or State</dt><dd><%= contact.contact_country_or_state || 'Not known' %></dd>
+          <dt>Owner</dt><dd><%= contact.owner_name || 'Nobody yet' %></dd>
+          <dt>Tags</dt><dd><% if (contact.tags) { contact.tags.split(', ').forEach((t) => { %><a class="tag" href="/admin/crm?tag=<%= encodeURIComponent(t) %>"><%= t %></a> <% }) } else { %>None<% } %></dd>
+          <dt>Added</dt><dd><%= fmtDate(contact.created_at) %></dd>
+          <dt>Last Changed</dt><dd><%= fmtDate(contact.contact_updated_at) %></dd>
+        </dl>
+        <% if (gifts) { %>
+          <p class="crm-gifts"><strong>Gifts From <%= contact.partner_org_name %>:</strong>
+            <%= gifts.n ? `$${Number(gifts.total).toLocaleString('en-US')} (US) in ${gifts.n} gift${gifts.n === 1 ? '' : 's'}, latest ${fmtDate(gifts.latest)}` : 'None recorded yet' %></p>
+        <% } %>
+      </section>
+
+      <section class="card" id="consent" aria-labelledby="consent-h">
+        <h2 class="card-title" id="consent-h">Consent</h2>
+        <dl class="crm-dl">
+          <% crm.CONSENT_TYPES.forEach(([code, label]) => { const k = currentConsent[code]; %>
+            <dt><%= label %></dt>
+            <dd><strong class="<%= k && k.consent_given ? 'ok-text' : (k ? 'err-text' : '') %>"><%= consentText(k) %></strong>
+              <% if (k) { %><span class="crm-sub"><%= fmtDate(k.consent_recorded_at) %>, <%= L(crm.CONSENT_METHODS, k.consent_method).toLowerCase() %><%= k.recorded_by_name ? `, recorded by ${k.recorded_by_name}` : ', given by them' %></span><% } %></dd>
+          <% }) %>
+        </dl>
+        <% if (currentConsent.contact && !currentConsent.contact.consent_given) { %>
+          <p class="flash flash-error crm-warn">Do not contact this person. They have not agreed, or they withdrew consent.</p>
+        <% } %>
+        <% if (consents.length) { %>
+          <details class="crm-history">
+            <summary>Consent History (<%= consents.length %>)</summary>
+            <ul>
+              <% consents.forEach((k) => { %>
+                <li><%= when(k.consent_recorded_at) %>: <%= L(crm.CONSENT_TYPES, k.consent_type) %>, <%= k.consent_given ? 'given' : 'withdrawn' %>, <%= L(crm.CONSENT_METHODS, k.consent_method).toLowerCase() %><%= k.recorded_by_name ? ` (by ${k.recorded_by_name})` : '' %><%= k.consent_note ? `. ${k.consent_note}` : '' %></li>
+              <% }) %>
+            </ul>
+          </details>
+        <% } %>
+
+        <% if (can.write) { %>
+          <form class="crm-form" method="post" action="/admin/crm/<%= contact.contact_id %>/consent#consent" novalidate>
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+            <h3 class="crm-form-title">Record a Consent Change</h3>
+            <% if (Object.keys(consentErrors).length) { %><p class="flash flash-error" role="alert">Please fix the consent form below.</p><% } %>
+            <%- include('field', { id: 'consent_type', name: 'consent_type', label: 'Which Consent', type: 'select', value: cv('consent_type'), error: consentErrors.consent_type, required: true, empty: null, options: crm.CONSENT_TYPES }) %>
+            <fieldset class="field <%= consentErrors.consent_given ? 'has-error' : '' %>" <%- consentErrors.consent_given ? 'aria-describedby="consent_given-error"' : '' %>>
+              <legend>Their Answer <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></legend>
+              <div class="radio-list">
+                <label><input type="radio" id="consent_given-yes" name="consent_given" value="yes" <%= cv('consent_given') === 'yes' ? 'checked' : '' %>> Agreed</label>
+                <label><input type="radio" id="consent_given-no" name="consent_given" value="no" <%= cv('consent_given') === 'no' ? 'checked' : '' %>> Withdrew or refused</label>
+              </div>
+              <% if (consentErrors.consent_given) { %><p class="error-text" id="consent_given-error"><%= consentErrors.consent_given %></p><% } %>
+            </fieldset>
+            <%- include('field', { id: 'consent_method', name: 'consent_method', label: 'How They Told Us', type: 'select', value: cv('consent_method'), error: consentErrors.consent_method, required: true, empty: 'Choose one', options: crm.CONSENT_METHODS }) %>
+            <%- include('field', { id: 'consent_note', name: 'consent_note', label: 'Note', type: 'text', value: cv('consent_note'), error: consentErrors.consent_note, max: 300, hint: 'Optional, for example: replied "unsubscribe" to the November update.' }) %>
+            <button class="btn btn-secondary" type="submit">Record Consent</button>
+          </form>
+        <% } %>
+      </section>
+    </div>
+
+    <div class="crm-main">
+      <section id="timeline" aria-labelledby="timeline-h">
+        <h2 id="timeline-h">Timeline</h2>
+
+        <% if (can.write) { %>
+          <form class="card crm-form" method="post" action="/admin/crm/<%= contact.contact_id %>/interactions#timeline" novalidate>
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+            <h3 class="crm-form-title">Log an Interaction</h3>
+            <% if (Object.keys(interactionErrors).length) { %><p class="flash flash-error" role="alert">Please fix the interaction form below.</p><% } %>
+            <div class="field-row three">
+              <%- include('field', { id: 'interaction_type', name: 'interaction_type', label: 'Kind', type: 'select', value: iv('interaction_type'), error: interactionErrors.interaction_type, required: true, empty: null, options: crm.INTERACTION_TYPES }) %>
+              <%- include('field', { id: 'interaction_date', name: 'interaction_date', label: 'Date', type: 'date', value: iv('interaction_date'), error: interactionErrors.interaction_date, required: true }) %>
+              <%- include('field', { id: 'interaction_staff_id', name: 'interaction_staff_id', label: 'Staff Member', type: 'select', value: iv('interaction_staff_id'), error: interactionErrors.interaction_staff_id, empty: 'Not recorded', options: staff.map((s) => [s.user_id, s.name]) }) %>
+            </div>
+            <%- include('field', { id: 'interaction_summary', name: 'interaction_summary', label: 'Summary', type: 'textarea', rows: 3, max: 4000, value: iv('interaction_summary'), error: interactionErrors.interaction_summary, required: true, hint: 'What was said or agreed. Do not write personal details about the families SRCA serves.' }) %>
+            <%- include('field', { id: 'interaction_follow_up_date', name: 'interaction_follow_up_date', label: 'Follow Up By', type: 'date', value: iv('interaction_follow_up_date'), error: interactionErrors.interaction_follow_up_date, hint: 'Optional. It appears on the admin home page until marked done.' }) %>
+            <button class="btn btn-primary" type="submit"><%- icon('plus', 16) %> Log Interaction</button>
+          </form>
+        <% } %>
+
+        <% if (!timeline.length) { %>
+          <p class="empty card">Nothing logged yet.</p>
+        <% } else { %>
+          <ol class="timeline">
+            <% timeline.forEach(({ kind, item }) => { %>
+              <% if (kind === 'interaction') { const i = item; %>
+                <li class="timeline-item">
+                  <p class="timeline-meta"><span class="badge"><%= L(crm.INTERACTION_TYPES, i.interaction_type) %></span> <%= fmtDate(i.interaction_date) %><%= i.staff_name ? `, ${i.staff_name}` : '' %></p>
+                  <p class="timeline-body"><%= i.interaction_summary %></p>
+                  <% if (i.interaction_follow_up_date) { %>
+                    <div class="timeline-follow">
+                      <% if (i.interaction_follow_up_done) { %>
+                        <span class="ok-text"><%- icon('check', 14) %> Follow-up done (was due <%= fmtDate(i.interaction_follow_up_date) %>)</span>
+                      <% } else { const late = toDay(i.interaction_follow_up_date) <= today; %>
+                        <span class="<%= late ? 'due-now' : '' %>">Follow up by <%= fmtDate(i.interaction_follow_up_date) %><%= late ? ' (due)' : '' %></span>
+                        <% if (can.write) { %>
+                          <form class="inline-form" method="post" action="/admin/crm/<%= contact.contact_id %>/interactions/<%= i.interaction_id %>/done">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                            <button class="btn btn-secondary btn-sm" type="submit"><%- icon('check', 14) %> Mark Done<span class="sr-only"> (follow-up from <%= fmtDate(i.interaction_date) %>)</span></button>
+                          </form>
+                        <% } %>
+                      <% } %>
+                    </div>
+                  <% } %>
+                  <% if (can.delete) { %>
+                    <form class="inline-form timeline-delete" method="post" action="/admin/crm/<%= contact.contact_id %>/interactions/<%= i.interaction_id %>/delete" data-confirm="Remove this timeline entry? This cannot be undone.">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                      <button class="btn btn-danger btn-sm" type="submit"><%- icon('trash', 14) %> Remove<span class="sr-only"> the <%= L(crm.INTERACTION_TYPES, i.interaction_type).toLowerCase() %> from <%= fmtDate(i.interaction_date) %></span></button>
+                    </form>
+                  <% } %>
+                </li>
+              <% } else { const q = item; %>
+                <li class="timeline-item is-inquiry" id="inquiry-<%= q.inquiry_id %>">
+                  <p class="timeline-meta"><span class="badge badge-ocean">Website Inquiry</span> <%= when(q.inquiry_submitted_at) %>, <%= L(crm.INQUIRY_TYPES, q.inquiry_type) %>
+                    <% if (q.overdue) { %><span class="badge badge-err">Overdue: reply was due <%= fmtDate(q.due) %></span><% } %></p>
+                  <p class="timeline-body"><%= q.inquiry_message %></p>
+                  <p class="crm-sub">
+                    <% if (q.pillars.length) { %>Pillars: <%= q.pillars.map((p) => L(crm.PILLARS, p)).join(', ') %>.<% } %>
+                    <% if (q.supports.length) { %> Help offered: <%= q.supports.map((s) => L(SUPPORT_TYPES, s)).join(', ') %>.<% } %>
+                    <% if (q.inquiry_giving_range) { %> Giving range: <%= L(GIVING_RANGES, q.inquiry_giving_range) %>.<% } %>
+                    Newsletter: <%= q.inquiry_newsletter_opt_in ? 'yes' : 'no' %>.
+                  </p>
+                  <% if (can.write) { %>
+                    <form class="inquiry-form" method="post" action="/admin/crm/<%= contact.contact_id %>/inquiries/<%= q.inquiry_id %>">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                      <div class="field"><label for="inq-<%= q.inquiry_id %>-status">Status</label>
+                        <select id="inq-<%= q.inquiry_id %>-status" name="inquiry_status"><% crm.INQUIRY_STATUSES.forEach(([c, t]) => { %><option value="<%= c %>" <%= q.inquiry_status === c ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
+                      <div class="field"><label for="inq-<%= q.inquiry_id %>-assigned">Assigned To</label>
+                        <select id="inq-<%= q.inquiry_id %>-assigned" name="inquiry_assigned_to"><option value="">Nobody yet</option><% staff.forEach((s) => { %><option value="<%= s.user_id %>" <%= q.inquiry_assigned_to === s.user_id ? 'selected' : '' %>><%= s.name %></option><% }) %></select></div>
+                      <button class="btn btn-secondary btn-sm" type="submit">Save<span class="sr-only"> inquiry from <%= fmtDate(q.inquiry_submitted_at) %></span></button>
+                    </form>
+                  <% } else { %>
+                    <p class="crm-sub">Status: <%= L(crm.INQUIRY_STATUSES, q.inquiry_status) %>. Assigned to <%= q.assigned_name || 'nobody yet' %>.</p>
+                  <% } %>
+                </li>
+              <% } %>
+            <% }) %>
+          </ol>
+        <% } %>
+      </section>
+    </div>
+  </div>
+</section>
+
+<%- include('../../partials/footer') %>

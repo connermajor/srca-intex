@@ -24,7 +24,7 @@
       <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
 
       <% cfg.fields.forEach((f) => { %>
-        <% const err = errors[f.name]; const val = values[f.name]; const hint = f.help ? `${f.name}-help` : ''; %>
+        <% const err = errors[f.name]; const val = values[f.name]; const hint = [f.help ? `${f.name}-help` : '', err ? `${f.name}-error` : ''].filter(Boolean).join(' '); %>
         <% if (f.type === 'checkbox') { %>
           <div class="field check">
             <label><input type="checkbox" name="<%= f.name %>" <%= val ? 'checked' : '' %>> <%= f.label %></label>
@@ -35,17 +35,17 @@
             <% if (f.type === 'textarea') { %>
               <textarea id="<%= f.name %>" name="<%= f.name %>" rows="<%= f.rows || 4 %>" maxlength="<%= f.max %>" <%= f.required ? 'required' : '' %> <%- err ? 'aria-invalid="true"' : '' %> <%- hint ? `aria-describedby="${hint}"` : '' %>><%= val %></textarea>
             <% } else if (f.type === 'select') { %>
-              <select id="<%= f.name %>" name="<%= f.name %>" <%= f.required ? 'required' : '' %> <%- err ? 'aria-invalid="true"' : '' %>>
+              <select id="<%= f.name %>" name="<%= f.name %>" <%= f.required ? 'required' : '' %> <%- err ? 'aria-invalid="true"' : '' %> <%- hint ? `aria-describedby="${hint}"` : '' %>>
                 <option value="">Choose one</option>
-                <% f.options.forEach((o) => { %><option value="<%= o %>" <%= o === val ? 'selected' : '' %>><%= o %></option><% }) %>
+                <% f.options.forEach((o) => { %><option value="<%= o %>" <%= o === val ? 'selected' : '' %>><%= f.labels ? f.labels[o] : o %></option><% }) %>
               </select>
             <% } else { %>
               <input id="<%= f.name %>" name="<%= f.name %>" type="<%= f.type === 'text' ? 'text' : f.type %>" value="<%= f.type === 'password' ? '' : val %>"
                      <%- f.max ? `maxlength="${f.max}"` : '' %> <%= f.required && !(mode === 'edit' && f.type === 'password') ? 'required' : '' %>
                      <%- f.type === 'password' ? 'autocomplete="new-password"' : '' %> <%- err ? 'aria-invalid="true"' : '' %> <%- hint ? `aria-describedby="${hint}"` : '' %>>
             <% } %>
-            <% if (f.help) { %><p class="hint" id="<%= hint %>"><%= f.help %></p><% } %>
-            <% if (err) { %><p class="error-text"><%= err %></p><% } %>
+            <% if (f.help) { %><p class="hint" id="<%= f.name %>-help"><%= f.help %></p><% } %>
+            <% if (err) { %><p class="error-text" id="<%= f.name %>-error"><%= err %></p><% } %>
           </div>
         <% } %>
       <% }) %>
