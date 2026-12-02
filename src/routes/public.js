@@ -14,7 +14,7 @@
 const express = require('express');
 const fs = require('node:fs');
 const path = require('node:path');
-const { PILLARS, bySlug } = require('../lib/content');
+const { PILLARS, bySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE } = require('../lib/content');
 const { getHeadlineResults } = require('../lib/results');
 const { renderBody } = require('../lib/format');
 const { getMapData, getPublicPhotoKey } = require('../lib/map-data');
@@ -53,8 +53,11 @@ function publicRoutes(pool, deps = {}) {
   router.get('/about', (req, res) => {
     res.render('about', {
       title: 'About',
-      description: 'Who Solomon Rise & Care Association is, who it serves, how it finds families in need, and how it is run.',
+      description: 'Who Solomon Rise & Care Association is, the family who founded it, who it serves, how it finds families in need, and how it is run.',
       pillars: PILLARS,
+      founders: FOUNDERS,
+      foundersIntro: FOUNDERS_INTRO,
+      foundersFamilyNote: FOUNDERS_FAMILY_NOTE,
     });
   });
 
