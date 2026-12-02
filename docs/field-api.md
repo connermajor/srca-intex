@@ -16,6 +16,13 @@ Every entry has a `client_id` (a UUID made on the phone). If the signal drops af
 `200` `{ "projects": [{ "id": 1, "name": "..." }], "businesses": [{ "id": 1, "name": "..." }], "csrf": "<token>" }`
 `401` when not signed in. The phone caches this for offline use.
 
+### `POST /api/field/projects`
+Adds a project or business that is not in the list yet. Body (JSON): `{ "name": "Gizo Shave Ice", "pillar": "job_creation", "town": "Gizo", "province": "Western" }`. Town and province are optional, but together. A Job Creation project is what the app calls a business.
+
+`201` `{ "id": 7, "name": "...", "kind": "business", "created": true }` when it was made; `200` with the same shape and `"created": false` when one with that name (ignoring capital letters) already exists, which also makes a retry, or two phones adding the same one at the same moment, safe. `422` for a bad name, pillar or place; `401`, `403` as for entries. **New ones are always `planned` with no map position** (the phone's status and position are ignored), so nothing appears on the public map until office staff review it in the admin Projects screen; the creation is written to the audit log.
+
+On the phone, a project added while offline is stored with a temporary id, and an entry recorded against it has the target `local:<id>`. Sync adds the project first, then rewrites the entry's target to `project:<id>` or `business:<id>` before sending it.
+
 ### `POST /api/field/entries`
 Body (JSON):
 

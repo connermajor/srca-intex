@@ -5,11 +5,13 @@
 // sent to the server later. Nothing is ever only in memory, so closing the app or losing power cannot
 // lose an entry.
 //
-// Three stores:
+// Four stores:
 //   entries  one row per field entry. The key is client_id, a random UUID made ON THE PHONE. The server
 //            uses that same id to recognise a retry, which is how we avoid duplicates (see sync.js).
 //   photos   one row per photo, with the compressed image as a Blob. The key is client_photo_id.
 //   meta     small values: the cached project/business lists and the CSRF token.
+//   projects projects or businesses ADDED FROM THIS PHONE that the server may not know yet. The key is client_project_id (a UUID made on the phone).
+//            An entry recorded against one has the target "local:<client_project_id>"; sync adds the project first, then rewrites the target.
 //
 // Entry status values:
 //   pending   saved on the phone, not yet accepted by the server
@@ -18,7 +20,7 @@
 //   rejected  the server refused it as invalid; staff must fix it
 // =====================================================================================================
 const DB_NAME = 'srca-field';
-const DB_VERSION = 1;
+const DB_VERSION = 2;                    // 2 adds the projects store; a phone that already has version 1 keeps all its entries and photos
 let dbPromise;
 
 export function openDb() {
@@ -27,9 +29,11 @@ export function openDb() {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
       request.onupgradeneeded = () => {
         const db = request.result;
-        db.createObjectStore('entries', { keyPath: 'client_id' });
-        db.createObjectStore('photos', { keyPath: 'client_photo_id' }).createIndex('by_entry', 'entry_id');
-        db.createObjectStore('meta', { keyPath: 'key' });
+        // Only create what is missing, so upgrading from version 1 never touches the entries and photos already saved on the phone.
+        if (!db.objectStoreNames.contains('entries')) db.createObjectStore('entries', { keyPath: 'client_id' });
+        if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'client_photo_id' }).createIndex('by_entry', 'entry_id');
+        if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+        if (!db.objectStoreNames.contains('projects')) db.createObjectStore('projects', { keyPath: 'client_project_id' });
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
@@ -61,6 +65,11 @@ export function saveEntryWithPhotos(entry, photos) {
 export const putEntry = (entry) => run('entries', 'readwrite', (t) => t.objectStore('entries').put(entry));
 export const getEntry = (id) => run('entries', 'readonly', (t) => t.objectStore('entries').get(id));
 export const listEntries = () => run('entries', 'readonly', (t) => t.objectStore('entries').getAll())
+  .then((rows) => rows.sort((a, b) => a.created_at.localeCompare(b.created_at)));
+
+export const putProject = (project) => run('projects', 'readwrite', (t) => t.objectStore('projects').put(project));
+export const getProject = (id) => run('projects', 'readonly', (t) => t.objectStore('projects').get(id));
+export const listProjects = () => run('projects', 'readonly', (t) => t.objectStore('projects').getAll())
   .then((rows) => rows.sort((a, b) => a.created_at.localeCompare(b.created_at)));
 
 export const putPhoto = (photo) => run('photos', 'readwrite', (t) => t.objectStore('photos').put(photo));

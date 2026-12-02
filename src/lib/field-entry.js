@@ -103,6 +103,24 @@ function validateEntry(body, now = new Date()) {
   };
 }
 
+/**
+ * A project or business added from the field app. Deliberately small: a name, a pillar, and optionally the town and province.
+ * No map position and no status: new ones are always "planned" and office staff finish them in the admin Projects screen.
+ * (A Job Creation project is what the app calls a business.)
+ */
+function validateNewProject(body) {
+  if (!isObject(body)) return bad('Send the project as a JSON object.');
+  const oneLine = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim() : '');
+  const name = oneLine(body.name);
+  if (name.length < 2) return bad('Enter the name of the project or business (at least 2 letters).');
+  if (name.length > 160) return bad('The name can be at most 160 characters.');
+  if (!PILLARS.includes(body.pillar)) return bad('Choose the pillar.');
+  const town = oneLine(body.town), province = oneLine(body.province);
+  if (town.length > 80 || province.length > 80) return bad('The town and province can each be at most 80 characters.');
+  if ((town && !province) || (province && !town)) return bad('Enter both the town and the province, or leave both blank.');
+  return { ok: true, value: { name, pillar: body.pillar, place: town ? { town, province } : null } };
+}
+
 /** Is this really a small JPEG? (The phone says image/jpeg; we look at the first bytes instead of believing it.) */
 function checkPhoto(bytes) {
   if (!Buffer.isBuffer(bytes) || bytes.length === 0) return { status: 415, error: 'Send the photo as a JPEG (Content-Type: image/jpeg).' };
@@ -111,4 +129,4 @@ function checkPhoto(bytes) {
   return null;
 }
 
-module.exports = { validateEntry, checkPhoto, UUID, ENTRY_TYPES, PILLARS, MAX_PHOTOS_PER_ENTRY, MAX_PHOTO_BYTES };
+module.exports = { validateEntry, validateNewProject, checkPhoto, UUID, ENTRY_TYPES, PILLARS, MAX_PHOTOS_PER_ENTRY, MAX_PHOTO_BYTES };
