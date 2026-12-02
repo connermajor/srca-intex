@@ -484,19 +484,20 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .pillar-split { margin-top: var(--space-7); }
 
 /* About, "Meet the Family": one card per person. auto-fit gives three across on a desktop and one per row on a phone
-   (300px minimum, shrinking to the screen on a 360px phone) without a media query. The photos are small crops from
-   one group photo (176 x 220), so they are shown at about that size rather than stretched to the card's width. */
+   (300px minimum, shrinking to the screen on a 360px phone) without a media query. Portraits are a fixed 200 x 250 (4:5);
+   the files are about twice that, so they stay sharp on phone screens without stretching to the card's width. */
 .founder-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-5); }
 .founder-card { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--sun); border-radius: var(--radius); padding: var(--space-5); box-shadow: var(--shadow-1); }
-.founder-photo { display: block; width: 160px; height: 200px; object-fit: cover; border-radius: var(--radius-sm); background: var(--ocean-soft); }
+.founder-photo { display: block; width: 200px; height: 250px; object-fit: cover; border-radius: var(--radius-sm); background: var(--ocean-soft); }
 .founder-initials { display: grid; place-items: center; font-family: var(--font-head); font-size: 2.6rem; color: var(--ocean); border: 1px dashed var(--ocean-line); }
 .founder-text { margin-top: var(--space-4); }
 .founder-text h3 { font-family: var(--font-head); font-size: 1.5rem; font-weight: 600; color: var(--ocean); line-height: 1.2; }
 .founder-role { margin-top: var(--space-1); font-size: var(--text-eyebrow); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-secondary-dark); }
 .founder-text p:not(.founder-role) { margin-top: var(--space-3); color: var(--ink-2); }
 .founder-pending { font-style: italic; }
-.founders-note { margin-top: var(--space-6); max-width: 60ch; font-family: var(--font-head); font-size: var(--text-lead); line-height: 1.4; color: var(--ink); }
-.founders-note + .small { margin-top: var(--space-3); }
+.founders-note { margin-top: var(--space-6); max-width: 62ch; font-family: var(--font-head); font-size: var(--text-lead); line-height: 1.45; color: var(--ink); }
+.founders-note p + p { margin-top: var(--space-4); }
+.founders-note + .small { margin-top: var(--space-4); }
 
 /* ---------- Footer: the night band ---------- */
 .site-footer { background: var(--night); color: var(--on-dark); padding-top: var(--space-9); }

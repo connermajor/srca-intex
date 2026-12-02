@@ -83,59 +83,57 @@ const CONTACT_PEOPLE = [
 const MESSENGER_URL = null;
 
 // ---------------------------------------------------------------------------------------------------
-// The family behind SRCA, shown on the About page ("Meet the Family").
+// The family behind SRCA, shown at the top of the About page ("Meet the Family").
 //
-// Source: "SRCA Founders Bio.docx" and "Company Profile.pdf", both sent by SRCA to the student teams
-// (Dec 2026). Every sentence below restates something in those two files. Nothing is added: a donor
-// reading this page must be able to trust it, so if a fact is not in SRCA's own words, it is not here.
+// Words: SRCA's own "SRCA Founders Bio.docx" (sent to the student teams, Dec 2026), kept close to its wording on purpose so the
+// family reads as they describe themselves. Only small edits: "SRCA" for the full name the page already gives, "The Church" capitalized.
+// We add nothing that is not in that document. It says nothing about Devin Lindley, so his card has a photo and no bio until SRCA sends one.
 //
-// Photos: cropped from SRCA's photo "Corey & Janis - 1" (the two of them at a donated water tank).
-// Each crop shows only that person; the children in the original are left out because we have no
-// consent record for them (brand/BRAND.md, "Photo Guidance"). The crops are small (176 x 220) because
-// they come from one group photo; ask SRCA for proper headshots and replace the files in public/img/people/.
-//
-// `placeholder: true` marks a person we have no approved bio or photo for yet. The page shows a plain
-// "profile coming soon" card instead of guessing. Fill in bio/photo and remove the flag when SRCA sends it.
+// Photos (public/img/people/, 4:5 portraits, about 2x the size shown): links the team chose (Dec 2, 2026), cropped and re-saved
+// without metadata. Corey: a press headshot (via Google Images); Janis: hope4orem.org; Devin: his LinkedIn profile photo.
+// TODO before launch: confirm with SRCA / the Lindleys that these photos may be used on the site, or swap in ones they send.
 // ---------------------------------------------------------------------------------------------------
-const FOUNDERS_INTRO = 'Corey and Janis Lindley founded SRCA, with the support of local Solomon Islander citizens, after living in the Solomon Islands '
-  + 'on an 18-month mission for The Church of Jesus Christ of Latter-day Saints. They continue to fund its work.';
+const FOUNDERS_INTRO = 'Corey and Janis Lindley have spent decades helping families around the world build lives of dignity and self-reliance. '
+  + 'Together, and with support of local Solomon Islander citizens, they founded and continue to fund SRCA to solve the complex set of '
+  + 'humanitarian issues they observed while living in the Solomon Islands on an 18-month mission for The Church of Jesus Christ of Latter-day Saints.';
 
 const FOUNDERS = [
   {
     name: 'Corey Lindley',
     role: 'Co-founder',
-    photo: { src: '/img/people/corey-lindley.jpg', width: 176, height: 220,
-      alt: 'Corey Lindley, smiling, in a white shirt and tie, outdoors among green trees in the Solomon Islands' },
+    photo: { src: '/img/people/corey-lindley.jpg', width: 320, height: 400,
+      alt: 'Corey Lindley, smiling, in a navy suit and pink tie, standing outside a building' },
     bio: [
-      'Corey and his wife, Janis, have spent decades helping families around the world build lives of dignity and self-reliance. '
-        + 'They started Solomon Rise & Care to solve the complex set of humanitarian problems they saw while living in the Solomon Islands.',
-      'Corey built his career scaling billion-dollar businesses in the wellness industry. He was chief financial officer of Nu Skin Enterprises, '
-        + 'and served as both chief financial officer and chief executive officer of doTERRA International.',
+      'Corey built his career scaling multiple billion-dollar businesses in the wellness industry, including Nu Skin Enterprises (NYSE: NUS), '
+        + 'where he was CFO, and doTERRA International, where he served as both CFO and CEO.',
     ],
   },
   {
     name: 'Janis Lindley',
     role: 'Co-founder',
-    photo: { src: '/img/people/janis-lindley.jpg', width: 176, height: 220,
-      alt: 'Janis Lindley, smiling, with long blond hair and a dark patterned dress, standing outside in the Solomon Islands' },
+    photo: { src: '/img/people/janis-lindley.jpg', width: 400, height: 500,
+      alt: 'Janis Lindley, smiling, speaking at a podium in a dark green jacket' },
     bio: [
-      'Janis founded and supports several charities, including Bridle Up Hope Mapleton, an equine therapy non-profit that blends time with horses '
-        + 'with the principles of The 7 Habits to create life-changing experiences for girls and women.',
-      'She and Corey love the people of the Solomon Islands and know that God loves them too. They feel a deep sense of stewardship over the '
-        + 'resources God has blessed them with, and are committed to using a portion of them to help lift communities there.',
+      'Janis previously founded and supports several charities, including Bridle Up Hope Mapleton, an equine therapy non-profit that blends '
+        + 'the healing power of connecting with horses with the proven principles of The 7 Habits to create life-changing experiences for girls and women.',
     ],
   },
   {
-    // PLACEHOLDER: SRCA's materials do not mention Devin Lindley (no role, bio or photo). Do not fill this in from memory or the web.
+    // SRCA's founders bio does not mention Devin, so there is no role or bio. Do not fill these in from memory or the web.
     name: 'Devin Lindley',
     role: null,
     placeholder: true,
-    photo: null,
+    photo: { src: '/img/people/devin-lindley.jpg', width: 400, height: 500,
+      alt: 'Devin Lindley, smiling, in a light T-shirt, with hills behind him' },
     bio: [],
   },
 ];
 
-// Shared by the whole family, so it closes the section instead of repeating on each card.
-const FOUNDERS_FAMILY_NOTE = 'Corey and Janis have 8 children and 31 grandchildren, and they enjoy running, horse riding, golf and time with their family.';
+// The last two paragraphs of the founders bio. They are about the whole family, so they close the section instead of sitting on one card.
+const FOUNDERS_FAMILY_NOTE = [
+  'They love the people in the Solomon Islands and know that God loves them too. They feel a deep sense of stewardship over the resources '
+    + 'that God has blessed them with and are committed to using a portion of those resources to help uplift communities in the Solomon Islands.',
+  'Corey and Janis have 8 children and 31 grandchildren, and they enjoy running, horse riding, golf, and spending time with their family.',
+];
 
 module.exports = { PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE };

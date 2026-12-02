@@ -7,6 +7,45 @@
     <p class="lead">A charitable association in the Solomon Islands, founded in 2025 by a couple serving a mission there.</p>
   </div>
 </section>
+<%# Meet the Family: the people behind SRCA, so a donor can see who started it and who funds it. It comes first on the page
+    because the brief's donor persona wants to see real, credible people before reading how the work is run.
+    Words and photos come from src/lib/content.js (FOUNDERS), which records where each fact came from.
+    All text uses the escaping tag even though it is ours, so moving it into the database later stays safe. %>
+<section class="section tight founders" aria-labelledby="founders-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">The Founders</p>
+      <h2 id="founders-h">Meet the Family</h2>
+      <p class="section-lead"><%= foundersIntro %></p>
+    </div>
+    <ul class="founder-list" role="list">
+      <% founders.forEach((f) => { %>
+        <li class="founder-card<%= f.placeholder ? ' is-placeholder' : '' %>">
+          <% if (f.photo) { %>
+            <img class="founder-photo" src="<%= f.photo.src %>" alt="<%= f.photo.alt %>" width="<%= f.photo.width %>" height="<%= f.photo.height %>" decoding="async">
+          <% } else { %>
+            <%# No photo yet: initials on a tint, hidden from screen readers because the name is right beside it. %>
+            <div class="founder-photo founder-initials" aria-hidden="true"><%= f.name.split(' ').map((w) => w[0]).join('') %></div>
+          <% } %>
+          <div class="founder-text">
+            <h3><%= f.name %></h3>
+            <% if (f.role) { %><p class="founder-role"><%= f.role %></p><% } %>
+            <% if (f.placeholder) { %>
+              <p class="founder-pending">Biography coming soon.</p>
+            <% } else { %>
+              <% f.bio.forEach((para) => { %><p><%= para %></p><% }) %>
+            <% } %>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+    <div class="founders-note">
+      <% foundersFamilyNote.forEach((para) => { %><p><%= para %></p><% }) %>
+    </div>
+    <p class="small muted">Biographies provided by Solomon Rise &amp; Care Association.</p>
+  </div>
+</section>
+
 <%- include('partials/page-photo', { key: 'island' }) %>
 
 <section class="section tight">
@@ -44,39 +83,4 @@
   </div>
 </section>
 
-<%# Meet the Family: the people behind SRCA, so a donor can see who started it and who funds it.
-    Words and photos come from src/lib/content.js (FOUNDERS), which records where each fact came from.
-    All text uses the escaping tag even though it is ours, so moving it into the database later stays safe. %>
-<section class="section section-tint founders" aria-labelledby="founders-h">
-  <div class="container">
-    <div class="section-head">
-      <p class="eyebrow">The Founders</p>
-      <h2 id="founders-h">Meet the Family</h2>
-      <p class="section-lead"><%= foundersIntro %></p>
-    </div>
-    <ul class="founder-list" role="list">
-      <% founders.forEach((f) => { %>
-        <li class="founder-card<%= f.placeholder ? ' is-placeholder' : '' %>">
-          <% if (f.photo) { %>
-            <img class="founder-photo" src="<%= f.photo.src %>" alt="<%= f.photo.alt %>" width="<%= f.photo.width %>" height="<%= f.photo.height %>" loading="lazy" decoding="async">
-          <% } else { %>
-            <%# No photo yet: initials on a tint, hidden from screen readers because the name is right beside it. %>
-            <div class="founder-photo founder-initials" aria-hidden="true"><%= f.name.split(' ').map((w) => w[0]).join('') %></div>
-          <% } %>
-          <div class="founder-text">
-            <h3><%= f.name %></h3>
-            <% if (f.role) { %><p class="founder-role"><%= f.role %></p><% } %>
-            <% if (f.placeholder) { %>
-              <p class="founder-pending">Profile coming soon.</p>
-            <% } else { %>
-              <% f.bio.forEach((para) => { %><p><%= para %></p><% }) %>
-            <% } %>
-          </div>
-        </li>
-      <% }) %>
-    </ul>
-    <p class="founders-note"><%= foundersFamilyNote %></p>
-    <p class="small muted">Photos and biographies provided by Solomon Rise &amp; Care Association.</p>
-  </div>
-</section>
 <%- include('partials/footer') %>
