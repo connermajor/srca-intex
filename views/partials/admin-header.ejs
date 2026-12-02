@@ -27,8 +27,8 @@
   <title><%= title %> | SRCA Staff</title>
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0B2D54">
-  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/source-serif-4-latin-400-normal.woff2">
   <link rel="stylesheet" href="/css/site.css">
   <script src="/js/boot.js"></script>
@@ -39,9 +39,14 @@
   <div class="admin-shell">
     <header class="admin-side">
       <div class="admin-side-top">
+        <%# The same round mark as the public header, on a white disc so it reads on the dark sidebar, with the name as text. %>
         <a class="admin-brand" href="/admin">
-          <img src="/img/srca-logo-white.svg" alt="Solomon Rise &amp; Care Association" width="138" height="42">
-          <span class="admin-brand-tag">Staff</span>
+          <span class="admin-brand-mark"><img src="/img/srca-mark.jpg" alt="" width="40" height="40"></span>
+          <span class="admin-brand-text">
+            <span class="admin-brand-name">Solomon Rise &amp; Care</span>
+            <span class="admin-brand-tag">Staff</span>
+          </span>
+          <span class="sr-only">, dashboard</span>
         </a>
         <button class="nav-toggle admin-nav-toggle" type="button" aria-expanded="false" aria-controls="admin-nav">
           <%- icon('menu', 22) %><span class="sr-only">Menu</span>

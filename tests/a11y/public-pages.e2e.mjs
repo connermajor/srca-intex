@@ -84,9 +84,11 @@ try {
     await staff.close();
     // The CRM pages too, including a form shown again with errors ("#submit" sends the empty Add form first).
     const crmPages = ['/admin/crm', '/admin/crm/new', '/admin/crm/new#submit', `/admin/crm/${contactId}`, `/admin/crm/${contactId}/edit`, '/admin/partner_orgs', '/admin/partner_orgs/new'];
-    for (const path of ['/admin', '/admin/users', '/admin/audit', '/admin/review', `/admin/review/${reviewEntry.field_entry_id}`, '/admin/review?status=approved', ...crmPages]) {
+    // Last: the public home page while signed in, then "#logout" logs out from the staff sidebar and checks the home page with its sign-out pop-up.
+    for (const path of ['/admin', '/admin/users', '/admin/audit', '/admin/review', `/admin/review/${reviewEntry.field_entry_id}`, '/admin/review?status=approved', ...crmPages, '/', '/#logout']) {
       const page = await context.newPage();
-      await page.goto(base + path, { waitUntil: 'networkidle' });
+      await page.goto(base + (path === '/#logout' ? '/admin' : path), { waitUntil: 'networkidle' });
+      if (path === '/#logout') { if (await page.locator('.admin-nav-toggle').isVisible()) await page.click('.admin-nav-toggle'); await Promise.all([page.waitForURL(`${base}/?signedout=1`), page.click('.admin-side form[action="/logout"] button')]); await page.waitForSelector('[data-toast]'); }
       if (path.endsWith('#submit')) { await Promise.all([page.waitForURL(`${base}/admin/crm`), page.click('form.form-card button[type=submit]')]); await page.waitForSelector('#error-summary'); }
       await page.evaluate(axeSource);
       const result = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } }));

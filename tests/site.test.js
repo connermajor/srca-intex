@@ -54,9 +54,10 @@ test('a wrong password is refused with a message; a correct login shows the main
   for (const label of ['Users', 'Audit Log', 'Log Out', 'View Public Site']) assert.match(dash.text, new RegExp(label), label);
   assert.match(dash.text, /class="admin-body"/, 'the staff area has its own layout');
   assert.doesNotMatch(dash.text, /class="site-header"/, 'and not the public header');
-  // The public site keeps its own header, with one link into the staff area.
+  // The public site looks the same signed in: no staff items in the header, just "Back to Admin" in the footer.
   const home = (await b.get('/')).text;
-  assert.match(home, /class="site-header"/); assert.match(home, /href="[/]admin">Staff Admin</);
+  assert.match(home, /class="site-header"/); assert.doesNotMatch(home, /Staff Admin|nav-logout/);
+  assert.match(home, /href="[/]admin">.*Back to Admin</);
 });
 
 test('a login with SQL in the email field simply fails', async () => {
@@ -80,7 +81,7 @@ test('anonymous visitors get no cookie, so logging out leaves none behind', asyn
   assert.equal(b.jar.size, 0);
   await b.login();
   assert.equal(b.jar.has('srca.sid'), true);
-  await b.submit('/', '/logout', {});
+  await b.submit('/admin', '/logout', {});
   await b.get('/'); await b.get('/about');
   assert.equal(b.jar.size, 0, 'no cookie anywhere after logging out and browsing');
 });
@@ -127,10 +128,13 @@ test('USERS: create hashes the password; duplicates, short passwords and self-de
 test('logout removes the cookie, ends the session and hides the buttons', async () => {
   const b = browser(ctx.base); await b.login();
   assert.ok(b.jar.has('srca.sid'), 'a session cookie exists');
-  const out = await b.submit('/', '/logout', {});
+  const out = await b.submit('/admin', '/logout', {});
   assert.equal(out.status, 302);
   assert.ok(out.setCookie.some((c) => c.startsWith('srca.sid=') && /expires=Thu, 01 Jan 1970/i.test(c)), 'the cookie is cleared');
   assert.equal(b.jar.has('srca.sid'), false);
+  const back = await b.get(out.location);
+  assert.match(back.text, /class="toast flash-success"[^>]*data-toast>[^<]*<span class="toast-msg">You have been signed out[.]</, 'the sign-out message is a pop-up');
+  assert.doesNotMatch(back.text, /class="notice"/, 'not a line in the hero');
   assert.doesNotMatch((await b.get('/')).text, /Maintain Users/);
   assert.equal((await b.get('/admin/users')).status, 302);
 });
