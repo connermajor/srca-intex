@@ -69,6 +69,7 @@ The Where We Work map shows each pillar by its icon (Education: book, Clean Wate
 | Sun button | `.btn.btn-sun` | The main action on photos and dark bands |
 | Ghost button | `.btn.btn-ghost` | White outline pill for other actions on dark |
 | Sizes | `.btn-sm`, `.btn-lg`, `.btn-block` | Every button is at least 44 px tall (36 px for `.btn-sm`) |
+| Website logo | `.brand-logo-mark` + `.brand-logo-word` | Header lockup cropped from the selected upper mark; the full lockup appears in the footer on a white tile |
 | Eyebrow | `.eyebrow` | Short label with a sun dash before it. Ocean on light, sun on dark |
 | Hero | `.hero` + `.hero-grid` + `.hero-visual` | Mission copy beside a photo, blue primary action, and three live figures from `results.js` |
 | Page photo | `partials/page-photo.ejs` | A wide rounded photo under a page title |
