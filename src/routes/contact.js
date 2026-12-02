@@ -27,7 +27,8 @@ const {
 const { saveInquiry } = require('../lib/crm');
 const { autoReply, staffNotification } = require('../lib/email-templates');
 const { audit } = require('../lib/audit');
-const { CONTACT_PEOPLE, MESSENGER_URL, WAYS_TO_HELP } = require('../lib/content');
+const { CONTACT_PEOPLE, MESSENGER_URL, WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug } = require('../lib/content');
+const { getHeadlineResults } = require('../lib/results');
 
 // An audit entry with NO address and no signed-in person: the visitor is anonymous, and the privacy policy says we do not keep their address.
 const ANONYMOUS = { session: {}, ip: '' };
@@ -41,7 +42,9 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
   const siteUrl = (env.SITE_URL || '').replace(/\/+$/, '');          // used in emails only; never taken from the visitor's request
 
   // What every rendering of the page needs. `state` holds the visitor's earlier answers and any errors.
-  const page = (req, res, state = {}, status = 200) => {
+  // The headline results are the same ones the home page shows (with their as-of date): seeing what support has already done is
+  // the best reason to trust a new ask.
+  const page = async (req, res, state = {}, status = 200) => {
     res.set('Cache-Control', 'no-store');                              // a form page with a token in it should not be reused from a cache
     const source = validateInquiry({ source_page: state.source_page ?? req.query.from }).values.source_page;
     const values = state.values || {};
@@ -49,7 +52,9 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
     if (!values.involvement && typeof req.query.type === 'string' && codes(INVOLVEMENT_TYPES).includes(req.query.type)) values.involvement = req.query.type;
     return res.status(status).render('contact', {
       title: 'Get Involved',
-      people: CONTACT_PEOPLE, messengerUrl: MESSENGER_URL, ways: WAYS_TO_HELP, lists: LISTS,
+      people: CONTACT_PEOPLE, messengerUrl: MESSENGER_URL, lists: LISTS, results: await getHeadlineResults(pool),
+      ways: WAYS_TO_HELP.map((w) => ({ ...w, photo: photoBySlug(w.photo) })),
+      photos: Object.fromEntries(GET_INVOLVED_PHOTOS.map((ph) => [ph.slug, ph])),
       values, errors: state.errors || {}, notice: state.notice || null,
       formToken: issueFormToken(secret), sourcePage: source, honeypot: HONEYPOT_FIELD, tokenField: TOKEN_FIELD,
     });

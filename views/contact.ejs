@@ -28,11 +28,23 @@
   const linkTo = (key) => FIELD_IDS[key] || `f-${key}`;
 %>
 
-<section class="page-head">
-  <div class="container">
-    <p class="eyebrow">Get Involved</p>
-    <h1>Get Involved</h1>
-    <p class="lead">There are many ways to help families in the Solomon Islands. Choose the one that fits you, and a person on our team will write back, usually within five business days.</p>
+<%# The top half of the page is there to build confidence before anyone is asked for anything: SRCA's own photos of the work and
+   the team, the ways to help, what happens after you write, the results so far (with their as-of date), and why the numbers can be
+   trusted. Every photo is lazy-loaded except the first, and served at 480 or 800 px (srcset), so the page stays under the 1 MB limit. %>
+<% const hero = photos['crew-finished-station']; const team = photos['office-team']; %>
+<section class="page-head gi-hero">
+  <div class="container gi-hero-grid">
+    <div>
+      <p class="eyebrow">Get Involved</p>
+      <h1>Get Involved</h1>
+      <p class="lead">There are many ways to help families in the Solomon Islands. Choose the one that fits you, and a person on our team will write back, usually within five business days.</p>
+      <p class="gi-hero-actions"><a class="btn btn-primary" href="#ways-h">See the Ways to Help</a> <a class="btn btn-secondary" href="#inquiry-form">Send Us a Message</a></p>
+    </div>
+    <figure class="gi-hero-photo">
+      <img src="/img/work/<%= hero.slug %>-800.jpg" srcset="/img/work/<%= hero.slug %>-480.jpg 480w, /img/work/<%= hero.slug %>-800.jpg 800w"
+        sizes="(max-width: 860px) 100vw, 560px" alt="<%= hero.alt %>" width="800" height="600" decoding="async">
+      <figcaption><%= hero.caption %>. Local crews do the building.</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -41,20 +53,75 @@
     <h2 id="ways-h">Ways to Help</h2>
     <ul class="card-grid way-grid" role="list">
       <% ways.forEach((w) => { %>
-        <li class="card way-card">
-          <span class="pillar-mark"><%- icon(w.icon, 22) %></span>
-          <h3><%= w.title %></h3>
-          <p><%= w.text %></p>
-          <p class="way-actions">
-            <% if (w.type) { %>
-              <%# A real link (works without JavaScript: the server pre-selects the type). get-involved.js instead ticks the choice in place. %>
-              <a class="btn btn-secondary btn-sm" href="/get-involved?type=<%= w.type %>#inquiry-form" data-involve="<%= w.type %>"><%= w.cta %></a>
-            <% } %>
-            <% (w.links || []).forEach(([href, text]) => { %><a class="text-link" href="<%= href %>"><%= text %> <%- icon('arrow', 16) %></a><% }) %>
-          </p>
+        <li class="card pillar-card way-card">
+          <% if (w.photo) { %>
+            <div class="card-media"><img src="/img/work/<%= w.photo.slug %>-480.jpg" srcset="/img/work/<%= w.photo.slug %>-480.jpg 480w, /img/work/<%= w.photo.slug %>-800.jpg 800w"
+              sizes="(max-width: 640px) 100vw, 380px" alt="<%= w.photo.alt %>" width="480" height="360" loading="lazy" decoding="async"></div>
+          <% } %>
+          <div class="card-body">
+            <h3><span class="way-icon"><%- icon(w.icon, 20) %></span> <%= w.title %></h3>
+            <p><%= w.text %></p>
+            <p class="way-actions">
+              <% if (w.type) { %>
+                <%# A real link (works without JavaScript: the server pre-selects the type). get-involved.js instead ticks the choice in place. %>
+                <a class="btn btn-secondary btn-sm" href="/get-involved?type=<%= w.type %>#inquiry-form" data-involve="<%= w.type %>"><%= w.cta %></a>
+              <% } %>
+              <% (w.links || []).forEach(([href, text]) => { %><a class="text-link" href="<%= href %>"><%= text %> <%- icon('arrow', 16) %></a><% }) %>
+            </p>
+          </div>
         </li>
       <% }) %>
     </ul>
+  </div>
+</section>
+
+<%# What happens next. Every promise here is already kept by the code: a person replies (nothing automatic answers for them), the
+   five-business-day overdue flag in the CRM, no payment on this site, consent and the privacy rules on the form. %>
+<section class="section tight section-tint" aria-labelledby="next-h">
+  <div class="container gi-next-grid">
+    <div>
+      <h2 id="next-h">What Happens When You Reach Out</h2>
+      <ol class="gi-steps">
+        <li><strong>A person reads your message.</strong> Nothing is answered automatically on our behalf.</li>
+        <li><strong>We aim to write back within five business days.</strong> Our admin site flags any message still waiting after that.</li>
+        <li><strong>We talk it through together.</strong> Sending the form commits you to nothing, and there is nothing to pay on this website.</li>
+        <li><strong>Your details stay private.</strong> We use them only to answer you, and you can ask us to delete them at any time (<a href="/privacy">privacy policy</a>).</li>
+      </ol>
+    </div>
+    <figure class="gi-team-photo">
+      <img src="/img/work/<%= team.slug %>-480.jpg" srcset="/img/work/<%= team.slug %>-480.jpg 480w, /img/work/<%= team.slug %>-800.jpg 800w"
+        sizes="(max-width: 860px) 100vw, 480px" alt="<%= team.alt %>" width="800" height="450" loading="lazy" decoding="async">
+      <figcaption><%= team.caption %> in Honiara. A local team runs the work.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section tight" aria-labelledby="done-h">
+  <div class="container">
+    <h2 id="done-h">What Support Has Done So Far</h2>
+    <%- include('partials/stats', { stats: results.items, results }) %>
+  </div>
+</section>
+
+<section class="section tight" aria-labelledby="trust-h">
+  <div class="container">
+    <h2 id="trust-h">Why You Can Get Involved With Confidence</h2>
+    <ul class="gi-trust">
+      <li><strong>Local people do the work.</strong> SR&amp;C hires community members: local crews build the water stations and repair homes, so every project also creates jobs.</li>
+      <li><strong>Help goes where it is needed.</strong> Local Church leaders, Relief Society sisters and ministering visits identify the families most in need. <a href="/about">How SR&amp;C works</a></li>
+      <li><strong>Results are counted, not guessed.</strong> Field staff record the work on their phones, a second person reviews each entry, and every figure shows its date. <a href="/accountability">How we count</a></li>
+      <li><strong>People are treated with dignity.</strong> We show a person's photo or story only with their consent.</li>
+    </ul>
+    <ul class="field-gallery gi-strip" role="list">
+      <% ['crew-pouring-concrete', 'crew-laying-blocks', 'crew-carrying-tank'].forEach((slug) => { const ph = photos[slug]; %>
+        <li><figure>
+          <img src="/img/work/<%= ph.slug %>-480.jpg" srcset="/img/work/<%= ph.slug %>-480.jpg 480w, /img/work/<%= ph.slug %>-800.jpg 800w"
+            sizes="(max-width: 640px) 50vw, 380px" alt="<%= ph.alt %>" width="800" height="600" loading="lazy" decoding="async">
+          <figcaption><%= ph.caption %></figcaption>
+        </figure></li>
+      <% }) %>
+    </ul>
+    <p class="small muted">Photos taken by Solomon Rise &amp; Care Association.</p>
   </div>
 </section>
 

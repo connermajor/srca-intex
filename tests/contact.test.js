@@ -61,7 +61,13 @@ test('the Get Involved page: ways to help, named-contact placeholders, Messenger
   assert.match(html, /<a href="\/get-involved" aria-current="page">Get Involved<\/a>/, 'the nav names the page and marks it current');
   assert.match(html, /<li><a href="\/get-involved">Get Involved<\/a><\/li>/, 'and so does the footer');
   assert.doesNotMatch(html, /href="\/contact"/, 'no link to the old address is left');
-  for (const way of ['Give', 'Partner as an Organization', 'Volunteer or Bring a Group', 'Spread the Word', 'Ask a Question']) assert.ok(html.includes(`<h3>${way}</h3>`), `way to help: ${way}`);
+  for (const way of ['Give', 'Partner as an Organization', 'Volunteer or Bring a Group', 'Spread the Word', 'Ask a Question']) assert.match(html, new RegExp(`<h3><span class="way-icon">[\\s\\S]*?</span> ${way}</h3>`), `way to help: ${way}`);
+  const wayCards = html.split('<li class="card pillar-card way-card">').slice(1).map((s) => s.slice(0, s.indexOf('</li>')));
+  assert.equal(wayCards.length, 5); for (const c of wayCards) assert.match(c, /<div class="card-media"><img src="\/img\/[^"]+-480\.jpg"/, 'every way to help has a photo');
+  assert.match(html, /<h2 id="next-h">What Happens When You Reach Out<\/h2>/, 'the page says what happens after a message is sent');
+  assert.match(html, /<h2 id="trust-h">Why You Can Get Involved With Confidence<\/h2>/);
+  assert.match(html, /<h2 id="done-h">What Support Has Done So Far<\/h2>/);
+  for (const m of html.matchAll(/<img src="\/img\/(?:work|founders)\/[^>]*>/g)) assert.match(m[0], /alt="[^"]+"/, `every photo has alt text: ${m[0].slice(0, 80)}`);
   for (const type of ['give', 'partner', 'volunteer', 'question']) assert.ok(html.includes(`href="/get-involved?type=${type}#inquiry-form" data-involve="${type}"`), `card links to the form with ${type} chosen`);
   assert.match(html, /name="form_token" value="\d+\.[0-9a-f]{32}"/);
   assert.match(html, /class="hp-field" aria-hidden="true"/); assert.match(html, /name="website"[^>]*tabindex="-1"[^>]*autocomplete="off"/);

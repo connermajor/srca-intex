@@ -160,22 +160,50 @@ const FIELD_PHOTOS = [
 // One card each. `type` is the first answer on the inquiry form (INVOLVEMENT_TYPES in inquiry.js): the card's button opens the form with it
 // chosen. Only facts SR&C gave us are used (the pillars above, the kickoff briefing). No prices, dates, trips or numbers are promised here;
 // what is still missing is listed in docs/content-needed.md. `links` are extra plain links shown under the text.
+// `photo` is the slug of one of SRCA's own photos in public/img/work/ (GET_INVOLVED_PHOTOS below, or FIELD_PHOTOS above).
 const WAYS_TO_HELP = [
   { type: 'give', icon: 'heart', title: 'Give',
     text: 'Gifts pay school fees, build water and sanitation stations, repair homes for widows and the elderly, and create local jobs. There is no online donation page. Tell us how you would like to give, and a person on our team will talk it through with you.',
-    cta: 'Tell Us You Would Like to Give', links: [['/accountability', 'How we are funded and report']] },
+    photo: 'tank-and-washroom', cta: 'Tell Us You Would Like to Give', links: [['/accountability', 'How we are funded and report']] },
   { type: 'partner', icon: 'building', title: 'Partner as an Organization',
     text: 'Foundations, businesses, universities and faith groups can fund a project, share expertise, give in-kind support, or set up student projects. We already partner with BYU Pathway to equip and mentor students.',
-    cta: 'Start a Partnership Conversation' },
+    photo: 'water-tank-crew', cta: 'Start a Partnership Conversation' },
   { type: 'volunteer', icon: 'users', title: 'Volunteer or Bring a Group',
     text: 'Mentor students, offer your professional skills, or bring a student or university team to work on a real SR&C problem. Tell us about yourself or your group and when you could help, and we will talk about what fits.',
-    cta: 'Offer Your Time' },
+    photo: 'small-business-class', cta: 'Offer Your Time' },
   { type: null, icon: 'sparkles', title: 'Spread the Word',
     text: 'Share our work with your friends, congregation, class or company. Every figure on our site shows the date it is current as of, so what you share stays honest. Tick "Send me updates" on the form for occasional news.',
-    links: [['/our-work', 'See our work'], ['/accountability', 'See our results']] },
+    photo: 'coastal-village', links: [['/our-work', 'See our work'], ['/accountability', 'See our results']] },
   { type: 'question', icon: 'chat', title: 'Ask a Question',
     text: 'Not sure where you fit, or want to know more about the work in the Solomon Islands? Ask us anything. A person reads every message and writes back.',
-    cta: 'Ask a Question' },
+    photo: 'field-officers', cta: 'Ask a Question' },
 ];
 
-module.exports = { PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, WAYS_TO_HELP, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };
+// ---------------------------------------------------------------------------------------------------
+// Get Involved page photos: more of SRCA's own photos from the materials it sent the student teams (Dec 2026), chosen so a
+// first-time supporter can SEE the work and the people behind it. Same rules as FIELD_PHOTOS: work, places and adults only;
+// nothing centred on children (no guardian consent recorded, brand/BRAND.md "Photo Guidance"); captions say only what the
+// picture shows. The .HEIC originals were decoded with Windows' own image decoder, then cropped to 4:3 (the office team 16:9)
+// and re-saved as JPEG without camera, date or GPS data. Files: public/img/work/<slug>-480.jpg and -800.jpg.
+// TODO before launch: SRCA confirms these photos may be used (the same open question as FIELD_PHOTOS).
+// ---------------------------------------------------------------------------------------------------
+const GET_INVOLVED_PHOTOS = [
+  { slug: 'crew-finished-station', from: 'IMG_8953.HEIC', caption: 'A local crew at a water tank and washroom they built',
+    alt: 'About a dozen men in work shirts gather in front of a new blue washroom and a water tank on a block stand' },
+  { slug: 'tank-and-washroom', from: 'IMG_8950.HEIC', caption: 'A water tank and washroom',
+    alt: 'A tan water tank on a concrete block stand beside a teal washroom, with banana plants behind' },
+  { slug: 'coastal-village', from: 'att.UiJVnUxLEF... (JPG)', caption: 'A coastal village in the Solomon Islands',
+    alt: 'Houses and a long wooden jetty along the shore, seen from the water, with forest behind' },
+  { slug: 'crew-pouring-concrete', from: 'IMG_8962.HEIC', caption: 'Pouring a concrete floor',
+    alt: 'Men mix and smooth fresh concrete on a rocky slope' },
+  { slug: 'crew-laying-blocks', from: 'IMG_8968.HEIC', caption: 'Laying blocks for a tank stand',
+    alt: 'Men lay concrete blocks on a rocky slope' },
+  { slug: 'crew-carrying-tank', from: 'C4C7A92C-... (JPG)', caption: 'Carrying a water tank up a steep slope',
+    alt: 'A crew in work shirts pushes a large water tank up a steep, green slope' },
+  { slug: 'office-team', from: 'Office Team.HEIC', caption: 'The SR&C team in its office',
+    alt: 'Fourteen members of the SR&C team, seated and standing together in their office' },
+];
+// One lookup over both lists, so a card can name any of SRCA's photos by slug.
+const photoBySlug = (slug) => [...GET_INVOLVED_PHOTOS, ...FIELD_PHOTOS].find((ph) => ph.slug === slug) || null;
+
+module.exports = { PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };
