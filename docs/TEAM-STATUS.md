@@ -67,6 +67,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 **Still to do**
 - [ ] Run the spending alarm (`pwsh ./infra/aws-05-budget.ps1 -Email ...`) and confirm AWS's email
 - [ ] Headline numbers on the home page calculated from approved entries (see the "Public results" row above)
+- [x] Two-step sign-in tested on the live site with a real phone's authenticator app (set up, signed out, signed in again with a code)
 - [ ] Real-phone test: install the field app, record entries in airplane mode, reconnect, check the review queue
 - [ ] Email: Amazon SES and DNS records at Squarespace (SPF, DKIM, DMARC)
 - [ ] Backup restore test with a screenshot
