@@ -5,11 +5,11 @@
 //   validate*()    server-side checks for the staff forms; they return { values, errors } like src/lib/inquiry.js
 //   listContacts() the searchable, filterable list (also what the CSV export writes)
 //   saveInquiry()  the ONE entry point the public inquiry form calls: matches a repeat sender by email, records consent,
-//                  and never creates a duplicate contact. The form page itself is not built yet (docs/inquiry-and-email.md).
+//                  and never creates a duplicate contact. The form is the Get Involved page (src/routes/contact.js).
 //
 // SQL safety: every value goes in as $1, $2 ...; column names and ORDER BY are fixed strings in this file, never from a request.
 // =====================================================================================================
-const { LOCATIONS, INQUIRY_TYPES, PILLARS, codes, labelOf } = require('./inquiry');
+const { LOCATIONS, INQUIRY_TYPES, PILLARS, CONTACT_TYPE_FROM_INVOLVEMENT, composeMessage, codes, labelOf } = require('./inquiry');
 const { isOverdue } = require('./business-days');
 
 const CONTACT_TYPES = [['donor', 'Donor'], ['partner', 'Partner'], ['volunteer', 'Volunteer'], ['other', 'Other']];
@@ -20,8 +20,8 @@ const CONSENT_TYPES = [['contact', 'May Contact Them'], ['newsletter', 'Newslett
 const CONSENT_METHODS = [['web_form', 'Website Form'], ['email', 'Email'], ['phone', 'Phone Call'], ['in_person', 'In Person'], ['messenger', 'Messenger'], ['other', 'Other']];
 const INQUIRY_STATUSES = [['new', 'New'], ['in_progress', 'In Progress'], ['responded', 'Responded'], ['closed', 'Closed']];
 
-// When the web form creates a NEW contact, a sensible starting relationship type from what the inquiry was about.
-// Staff change it freely afterwards; a repeat sender's type is never overwritten.
+// The relationship type for a contact made by the web form. The Get Involved form asks directly (CONTACT_TYPE_FROM_INVOLVEMENT in inquiry.js);
+// this older map from the inquiry type is the fallback for values without that answer. Staff change the type freely afterwards.
 const TYPE_FROM_INQUIRY = { donor: 'donor', funder: 'donor', university: 'partner', business: 'partner', volunteer_mentor: 'volunteer', other: 'other' };
 
 const EMAIL_PATTERN = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;   // same shape check as the public form
@@ -241,7 +241,10 @@ async function crmSummary(pool, { now = new Date(), holidays = [] } = {}) {
  *
  * De-duplication: contacts.contact_email is UNIQUE and stored lowercase, so INSERT ... ON CONFLICT attaches a repeat sender to
  * the SAME contact, even when two submissions race. For a repeat sender we only fill in blanks (phone, title, place); we never
- * overwrite what staff have already corrected. Everything is one transaction: an inquiry is never saved half-way.
+ * overwrite what staff have already corrected. The relationship type is treated the same way: 'other' is the blank (the default), so a
+ * repeat sender who now says "I want to give" becomes a donor, but a type staff already chose is kept.
+ * The stored message is the visitor's words plus their type-specific answers (composeMessage in inquiry.js).
+ * Everything is one transaction: an inquiry is never saved half-way.
  *
  * @returns {Promise<{contactId: number, inquiryId: number, created: boolean}>}  created = a new contact was made
  */
@@ -251,6 +254,7 @@ async function saveInquiry(pool, values) {
   if (!EMAIL_PATTERN.test(email)) throw new Error('saveInquiry: a valid email is required.');
   const [first, ...rest] = String(values.name || '').trim().split(/\s+/);
   const title = values.university_program || values.organization_role || null;
+  const contactType = CONTACT_TYPE_FROM_INVOLVEMENT[values.involvement] || TYPE_FROM_INQUIRY[values.inquiry_type] || 'other';
 
   const client = await pool.connect();
   try {
@@ -263,16 +267,17 @@ async function saveInquiry(pool, values) {
          contact_phone            = coalesce(contacts.contact_phone, EXCLUDED.contact_phone),
          contact_job_title        = coalesce(contacts.contact_job_title, EXCLUDED.contact_job_title),
          contact_country_or_state = coalesce(contacts.contact_country_or_state, EXCLUDED.contact_country_or_state),
+         contact_type             = CASE WHEN contacts.contact_type = 'other' THEN EXCLUDED.contact_type ELSE contacts.contact_type END,
          contact_updated_at       = now()
        RETURNING contact_id, (xmax = 0) AS created`,
       [first.slice(0, 60), rest.join(' ').slice(0, 60) || null, email, values.phone || null, title ? title.slice(0, 160) : null,
-        values.country_state || null, TYPE_FROM_INQUIRY[values.inquiry_type] || 'other']);
+        values.country_state || null, contactType]);
 
     const { rows: [inquiry] } = await client.query(
       `INSERT INTO inquiries (contact_id, inquiry_type, inquiry_giving_range, inquiry_message, inquiry_newsletter_opt_in,
                               inquiry_consent_to_contact, inquiry_source_page)
        VALUES ($1, $2, $3, $4, $5, TRUE, $6) RETURNING inquiry_id`,
-      [contact.contact_id, values.inquiry_type, values.giving_range || null, values.message, values.newsletter_opt_in === true, values.source_page || '/']);
+      [contact.contact_id, values.inquiry_type, values.giving_range || null, composeMessage(values), values.newsletter_opt_in === true, values.source_page || '/']);
     for (const p of values.pillars || []) {
       await client.query('INSERT INTO inquiry_pillars (inquiry_id, pillar_code) VALUES ($1, $2) ON CONFLICT DO NOTHING', [inquiry.inquiry_id, p]);
     }
