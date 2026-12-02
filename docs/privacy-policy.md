@@ -1,12 +1,12 @@
 # Privacy Policy (Draft)
 
-> **Draft for SRCA to review.** This is plain-language text written by the student team for the website's `/privacy` page. We are not lawyers. Before SRCA relies on it, its board (and, if it wishes, a lawyer familiar with the Solomon Islands and with US nonprofit rules) should read it and fix anything that does not match how SRCA really works. Items in [square brackets] must be filled in. The "Promises This Policy Makes" table below is for the team and is **not** part of the public text.
+> **Draft for SR&C to review.** This is plain-language text written by the student team for the website's `/privacy` page. We are not lawyers. Before SR&C relies on it, its board (and, if it wishes, a lawyer familiar with the Solomon Islands and with US nonprofit rules) should read it and fix anything that does not match how SR&C really works. Items in [square brackets] must be filled in. The "Promises This Policy Makes" table below is for the team and is **not** part of the public text.
 
 ---
 
 ## The Public Text
 
-The text visitors read lives in [`content/privacy-policy.txt`](../content/privacy-policy.txt) and is shown at `/privacy`. Edit it there (`## ` makes a heading, `- ` a bullet), not here, so there is only one copy. It is a draft until SRCA reviews it and fills in every [bracketed] item.
+The text visitors read lives in [`content/privacy-policy.txt`](../content/privacy-policy.txt) and is shown at `/privacy`. Edit it there (`## ` makes a heading, `- ` a bullet), not here, so there is only one copy. It is a draft until SR&C reviews it and fills in every [bracketed] item.
 
 ---
 
@@ -29,6 +29,6 @@ The policy is only honest if the product keeps these promises. Check each before
 | 11 | The newsletter has an unsubscribe link, and unsubscribing works | Email templates | To build |
 | 12 | Backups expire as stated | RDS backup retention set to 7 days | Designed |
 | 13 | **A second person reviews every field entry, and only reviewed entries are counted** (the home page and the Accountability page both say so) | The field review queue (`src/routes/review.js`) and the query behind the map (`src/lib/map-data.js`) | **Review queue and map: built and tested (approval is what puts an entry on the map). The home and Accountability pages now show two clearly labeled kinds of number: SR&C's own program totals (dated, attributed, cannot be recalculated because the field app does not record those things) and a block of figures CALCULATED from approved entries only (`src/lib/results.js`, tested in `tests/results.test.js`)** |
-| 14 | Photos shown on the site are SRCA's own with consent, or clearly labeled placeholders | Photos list in `src/lib/photos.js`; footer note | **Today: stock placeholders from Unsplash. Replace before the site is presented as SRCA's** |
+| 14 | Photos shown on the site are SR&C's own with consent, or clearly labeled placeholders | Photos list in `src/lib/photos.js`; footer note | **Today: stock placeholders from Unsplash. Replace before the site is presented as SR&C's** |
 | 15 | **A visitor who only reads or fills in the contact form is not given a cookie** | `src/routes/contact.js` (no session is created; the form's own signed token replaces the session token); `tests/contact.test.js` checks there is no `Set-Cookie` | Built and tested |
 | 16 | **The inquiry form does not store the visitor's internet address** (only a short-lived, in-memory limit of 5 messages an hour per address) | `src/routes/contact.js` writes its audit entry with no address; no inquiry column holds one; `tests/contact.test.js` checks the audit entry and the schema | Built and tested |

@@ -4,7 +4,7 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 **Red `[FILL ...]` items are placeholders for numbers or demo steps that exist only once a feature is built. Nothing marked `[FILL]` may be presented as fact.**
 
-**Format (from the brief):** 20 minutes of pitch and tech demo, 5 of questions, then the judges deliberate and give feedback. The pitch has two jobs: win SRCA over, and make them trust that they can take it over. Every member must be able to explain any part of the system.
+**Format (from the brief):** 20 minutes of pitch and tech demo, 5 of questions, then the judges deliberate and give feedback. The pitch has two jobs: win SR&C over, and make them trust that they can take it over. Every member must be able to explain any part of the system.
 
 | # | Slide | Minutes | Suggested presenter |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 | 10 | How It Is Built | 1.5 | Conner |
 | 11 | What It Costs to Run | 0.75 | Conner |
 | 12 | What Is Finished, and What Is Not | 1.25 | Carlos |
-| 13 | How SRCA Takes Over | 1 | Carlos |
+| 13 | How SR&C Takes Over | 1 | Carlos |
 | 14 | How We Worked | 0.75 | Carlos |
 | 15 | Thank You | 0.25 | Everyone |
 | | **Total** | **20** | |
@@ -29,17 +29,17 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 - Sharon  |  Carlos  |  Heber  |  Conner
 
-**Say:** Open with the client, not the technology. "SRCA helps families in the Solomon Islands stay in school, have clean water and safe homes, and find a first job. Its staff work in places with little or no signal. We built a site that works there, and that a small team can run." Introduce the four of us in one breath, say we will show it working for every kind of visitor and for staff, and say where we changed the wishlist and why.
+**Say:** Open with the client, not the technology. "SR&C helps families in the Solomon Islands stay in school, have clean water and safe homes, and find a first job. Its staff work in places with little or no signal. We built a site that works there, and that a small team can run." Introduce the four of us in one breath, say we will show it working for every kind of visitor and for staff, and say where we changed the wishlist and why.
 
 ## 2. The Problems Under the Wishlist  (1.5 min, Sharon)
 
-- Donors and partners cannot tell whether SRCA is real, or whether it works (no web presence at all)
+- Donors and partners cannot tell whether SR&C is real, or whether it works (no web presence at all)
 - Results live in people's heads and notebooks, and field staff often have no signal to enter them
 - A small staff cannot answer every inquiry quickly
 - Real people, including children, appear in stories and photos: consent and safety are not optional
-- SRCA must be able to run this itself after we leave
+- SR&C must be able to run this itself after we leave
 
-**Say:** This is the heart of the case. The client gave us solutions (a map, a CRM, an app). Each one answers a problem. Say the problem first. Point out that the five groups who use it have very different conditions: US donors on desktop and phone with good internet; institutional funders who check governance closely; partners; the board and staff in the US; and field staff in the Solomon Islands on low-cost Android phones with slow, costly, or no data. About one in three people there use the internet (ITU 2024, from SRCA's own briefing). Use Sharon's problem/solution matrix as the backup.
+**Say:** This is the heart of the case. The client gave us solutions (a map, a CRM, an app). Each one answers a problem. Say the problem first. Point out that the five groups who use it have very different conditions: US donors on desktop and phone with good internet; institutional funders who check governance closely; partners; the board and staff in the US; and field staff in the Solomon Islands on low-cost Android phones with slow, costly, or no data. About one in three people there use the internet (ITU 2024, from SR&C's own briefing). Use Sharon's problem/solution matrix as the backup.
 
 ## 3. Where We Changed the Wishlist, and Why  (2.75 min, Sharon + Heber)
 
@@ -125,7 +125,7 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 | AI service | [FILL: $__] |
 | Total, running all month | [FILL: confirm after deploy; estimate $54 to $89] |
 
-**Say:** Give the range and say what drives it. Say SRCA owns every account and the domain, and that we chose the cheaper database option (and why: no pause delay in a demo). Say plainly that for this week it is running only a few days, so the real spend is a fraction of this. Name the three biggest levers and what each would cost to change. Prices are approximate and must be re-checked in the AWS Pricing Calculator before presenting.
+**Say:** Give the range and say what drives it. Say SR&C owns every account and the domain, and that we chose the cheaper database option (and why: no pause delay in a demo). Say plainly that for this week it is running only a few days, so the real spend is a fraction of this. Name the three biggest levers and what each would cost to change. Prices are approximate and must be re-checked in the AWS Pricing Calculator before presenting.
 
 ## 12. What Is Finished, and What Is Not  (1.25 min, Carlos)
 
@@ -136,14 +136,14 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 **Say:** The brief asks us to be honest about what is finished, what is not, and known issues. Fill this in on Thursday night from the board, not from memory. Judges trust a team that says "this is not done, here is why, here is the next step" more than one that claims everything.
 
-## 13. How SRCA Takes Over  (1 min, Carlos)
+## 13. How SR&C Takes Over  (1 min, Carlos)
 
 - Admin guide for staff; runbook and README for the technical person
-- Every account and the domain belong to SRCA; steps to move them over are written down
+- Every account and the domain belong to SR&C; steps to move them over are written down
 - [FILL: a staff member with no developer help published an update, approved an entry, and exported the CRM. Result: ____]
 - First 30 days: who checks the budget alert, backups, and the audit log
 
-**Say:** The brief's sign-off test is that an SRCA staff member does three things alone. Say whether we rehearsed it and what we changed because of it. Name the one person at SRCA who should own each account. Mention the cost alert and the tested restore.
+**Say:** The brief's sign-off test is that an SR&C staff member does three things alone. Say whether we rehearsed it and what we changed because of it. Name the one person at SR&C who should own each account. Mention the cost alert and the tested restore.
 
 ## 14. How We Worked  (0.75 min, Carlos)
 

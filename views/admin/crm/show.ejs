@@ -117,7 +117,7 @@
               <%- include('field', { id: 'interaction_date', name: 'interaction_date', label: 'Date', type: 'date', value: iv('interaction_date'), error: interactionErrors.interaction_date, required: true }) %>
               <%- include('field', { id: 'interaction_staff_id', name: 'interaction_staff_id', label: 'Staff Member', type: 'select', value: iv('interaction_staff_id'), error: interactionErrors.interaction_staff_id, empty: 'Not recorded', options: staff.map((s) => [s.user_id, s.name]) }) %>
             </div>
-            <%- include('field', { id: 'interaction_summary', name: 'interaction_summary', label: 'Summary', type: 'textarea', rows: 3, max: 4000, value: iv('interaction_summary'), error: interactionErrors.interaction_summary, required: true, hint: 'What was said or agreed. Do not write personal details about the families SRCA serves.' }) %>
+            <%- include('field', { id: 'interaction_summary', name: 'interaction_summary', label: 'Summary', type: 'textarea', rows: 3, max: 4000, value: iv('interaction_summary'), error: interactionErrors.interaction_summary, required: true, hint: 'What was said or agreed. Do not write personal details about the families SR&C serves.' }) %>
             <%- include('field', { id: 'interaction_follow_up_date', name: 'interaction_follow_up_date', label: 'Follow Up By', type: 'date', value: iv('interaction_follow_up_date'), error: interactionErrors.interaction_follow_up_date, hint: 'Optional. It appears on the admin home page until marked done.' }) %>
             <button class="btn btn-primary" type="submit"><%- icon('plus', 16) %> Log Interaction</button>
           </form>
@@ -158,7 +158,12 @@
                 <li class="timeline-item is-inquiry" id="inquiry-<%= q.inquiry_id %>">
                   <p class="timeline-meta"><span class="badge badge-ocean">Website Inquiry</span> <%= when(q.inquiry_submitted_at) %>, <%= L(crm.INQUIRY_TYPES, q.inquiry_type) %>
                     <% if (q.overdue) { %><span class="badge badge-err">Overdue: reply was due <%= fmtDate(q.due) %></span><% } %></p>
-                  <p class="timeline-body"><%= q.inquiry_message %></p>
+                  <% if (q.own_message) { %><p class="timeline-body"><%= q.own_message %></p><% } %>
+                  <% if (q.answers.length) { %>
+                    <dl class="crm-dl crm-answers" aria-label="Answers from the Get Involved form">
+                      <% q.answers.forEach(([label, text]) => { %><dt><%= label %></dt><dd><%= text %></dd><% }) %>
+                    </dl>
+                  <% } %>
                   <p class="crm-sub">
                     <% if (q.pillars.length) { %>Pillars: <%= q.pillars.map((p) => L(crm.PILLARS, p)).join(', ') %>.<% } %>
                     <% if (q.supports.length) { %> Help offered: <%= q.supports.map((s) => L(SUPPORT_TYPES, s)).join(', ') %>.<% } %>

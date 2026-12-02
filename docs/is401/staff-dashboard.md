@@ -13,7 +13,7 @@ Code: `src/lib/metrics.js` (queries), `src/routes/admin.js` (`GET /admin` and `G
 
 | What a meaningful metric needs | How this one does it |
 |---|---|
-| Tied to the client's goal | SRCA's brief says public results are calculated **only from approved field entries**. Every entry starts as pending, so the review queue is the only step between work done in a village and the number a donor sees. While an entry waits, the public results are behind. |
+| Tied to the client's goal | SR&C's brief says public results are calculated **only from approved field entries**. Every entry starts as pending, so the review queue is the only step between work done in a village and the number a donor sees. While an entry waits, the public results are behind. |
 | Actionable | On the Metrics page, the button **Review the Oldest First** opens the pending queue, oldest first. After each decision, the queue opens the next entry. |
 | A target | **Goal: every entry is decided within 3 days of reaching the server.** The card shows "On goal", or how many entries are past the goal. |
 | A comparison | **The number waiting at this time last week**, for example "Up 1 from 1 at this time last week". |
@@ -22,7 +22,7 @@ Code: `src/lib/metrics.js` (queries), `src/routes/admin.js` (`GET /admin` and `G
 
 The card also shows how long the oldest entry has waited and how many entries were decided in the last 7 days (the team's pace).
 
-**Why 3 days:** the office is small, and phones sync in bursts after a trip. Three days lets a reviewer clear a burst without the public results falling a week behind. The goal is one constant (`REVIEW_GOAL_DAYS`), so SRCA can change it in one place.
+**Why 3 days:** the office is small, and phones sync in bursts after a trip. Three days lets a reviewer clear a burst without the public results falling a week behind. The goal is one constant (`REVIEW_GOAL_DAYS`), so SR&C can change it in one place.
 
 **How "last week" is calculated without a schema change:** an entry was waiting at a moment T if it had arrived by T and had not been decided by T. We use the time it arrived and the time it was reviewed. **One limit:** if an entry was approved and later sent back to pending, it loses its first decision time, so it counts as waiting the whole time. That can only make last week's figure look higher. It never hides a backlog today.
 
@@ -57,4 +57,4 @@ The bars are inline SVG marked `aria-hidden`, and each bar's number is printed a
 
 - **Entries per device or per field worker:** the table has a `field_entry_device_id` column, but the field app does not fill it in today. Counting by worker would put staff names on a page every viewer sees. We show totals only. When the field app starts sending a random device id, a per-device panel is one more `GROUP BY`.
 - **A stored daily history** (for a longer trend line): this would need a new table. The week-ago figure is rebuilt from the timestamps we already keep, so no schema change was needed.
-- **Time zone:** all dates are UTC, like the rest of the admin site. SRCA staff in Honiara are UTC+11, so "today" there starts 11 hours earlier.
+- **Time zone:** all dates are UTC, like the rest of the admin site. SR&C staff in Honiara are UTC+11, so "today" there starts 11 hours earlier.

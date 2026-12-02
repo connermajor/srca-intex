@@ -21,13 +21,42 @@
 
   <main>
     <form id="entry-form" novalidate>
+      <p id="signin-notice" class="signin-notice" role="alert" hidden>You are not signed in on this phone, so the project list could not load and entries cannot be sent yet. Your entries are safe on this phone. <a href="/login?next=/field/">Sign In</a>. On an iPhone, the Home Screen app keeps its own sign-in, separate from Safari, so sign in from inside this app.</p>
       <p id="form-error" class="error" role="alert"></p>
 
       <div class="row">
         <label for="target">Project or Business</label>
         <select id="target" required></select>
-        <p id="lookup-help" class="hint"></p>
+        <p id="lookup-help" class="hint" role="status"></p>
       </div>
+
+      <details id="new-project" class="new-project">
+        <summary>Not in the list? Add a project or business</summary>
+        <p class="hint">It is saved on this phone first and added for everyone when you are online. Office staff will finish its details. Names are not repeated: if it already exists, the existing one is used.</p>
+        <div class="row">
+          <label for="np-name">Name</label>
+          <input id="np-name" type="text" maxlength="160" autocomplete="off">
+        </div>
+        <div class="row">
+          <label for="np-pillar">Pillar (Job Creation means a business)</label>
+          <select id="np-pillar">
+            <option value="">Choose One</option>
+            <option value="education">Education</option>
+            <option value="basic_human_needs">Basic Human Needs</option>
+            <option value="job_creation">Job Creation (a business)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="np-town">Town or Village (Optional)</label>
+          <input id="np-town" type="text" maxlength="80" autocomplete="off">
+        </div>
+        <div class="row">
+          <label for="np-province">Province (Needed if You Gave a Town)</label>
+          <input id="np-province" type="text" maxlength="80" autocomplete="off">
+        </div>
+        <p id="np-error" class="error" role="alert"></p>
+        <button type="button" id="np-save" class="secondary">Add It</button>
+      </details>
 
       <div class="row">
         <label for="pillar">Pillar</label>

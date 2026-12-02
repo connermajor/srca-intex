@@ -36,7 +36,7 @@ async function getDashboardMetrics(pool, user) {
 // public results are out of date. It is a number staff can act on today (open the queue, oldest first), and it has a clear goal.
 //
 // The goal: every entry is decided within REVIEW_GOAL_DAYS of reaching the server. Three calendar days, because the office is small and
-// phones sync in bursts after a trip. It is one constant so SRCA can change it in one place.
+// phones sync in bursts after a trip. It is one constant so SR&C can change it in one place.
 //
 // The comparison: how many were waiting at this same moment one week ago. We keep no daily snapshot (no schema change), so it is rebuilt
 // from timestamps: an entry was waiting at time T if it had arrived by T and had not been decided by T (reviewed_at is empty or later than

@@ -1,4 +1,4 @@
-# Team Plan: SRCA INTEX
+# Team Plan: SR&C INTEX
 
 The working plan for the team (Sharon, Carlos, Heber, Conner). It lives in the repo so everyone sees the same version. Update it when something changes; do not keep a private copy.
 

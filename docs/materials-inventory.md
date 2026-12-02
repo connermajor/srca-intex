@@ -1,4 +1,4 @@
-# SRCA Materials Inventory (received 2026-12)
+# SR&C Materials Inventory (received 2026-12)
 
 Review of the folder **"Solomon Rises materials to share with students"** (`Downloads`, one nested folder of the same name, no other subfolders). Written 2026-12-02. Nothing in that folder was changed. The images were viewed as downsized copies; HEIC files were read through Windows and not converted in place.
 
@@ -8,7 +8,7 @@ Review of the folder **"Solomon Rises materials to share with students"** (`Down
 
 48.4 MB, 43 files:
 
-- **1 PDF**: SRCA Company Profile (4 pages). Mission, vision, values, programs, structure, contact details. **No numbers at all.**
+- **1 PDF**: SR&C Company Profile (4 pages). Mission, vision, values, programs, structure, contact details. **No numbers at all.**
 - **1 Word doc**: Founders bio (4 short paragraphs on Corey and Janis Lindley).
 - **41 photos**: 30 JPG/JPEG (170 to 950 KB each) and 11 iPhone HEIC (1.4 to 4.4 MB each). They show water tanks and WASH stations, a home rebuild (frame, finished, "before" shack), school and classroom visits, a small-business class, field officers, the Honiara office team, and village and beach scenes. About 30 show identifiable people and roughly 15 show identifiable children.
 - **No** logo files, color specs, financial statements, annual reports, results tables, partner list, staff list, project location list, or consent records.
@@ -25,7 +25,7 @@ Three things the team should know first:
 
 | File | Type, size | What it is |
 |---|---|---|
-| `Company Profile (1).pdf` | PDF, 286 KB, 4 pages | Header on every page: "CT 134 OF 2026, Charitable Trust Act". Title "Solomon Rise and Care Association", motto "Rising Together, Caring Forever". Sections: Vision, Mission, Core Values, four Program Areas, Beneficiaries, Organizational Structure, Achievements & Ongoing Work (no figures), Financial Oversight, Future Planning, Acknowledgments, Contact. Footer on every page has the PO Box, two phone numbers and an email. Written in the voice of SRCA, with faith language throughout. |
+| `Company Profile (1).pdf` | PDF, 286 KB, 4 pages | Header on every page: "CT 134 OF 2026, Charitable Trust Act". Title "Solomon Rise and Care Association", motto "Rising Together, Caring Forever". Sections: Vision, Mission, Core Values, four Program Areas, Beneficiaries, Organizational Structure, Achievements & Ongoing Work (no figures), Financial Oversight, Future Planning, Acknowledgments, Contact. Footer on every page has the PO Box, two phone numbers and an email. Written in the voice of SR&C, with faith language throughout. |
 | `SRCA Founders Bio.docx` | Word, 137 KB | "Our Founders": Corey and Janis Lindley. No images. File properties: created 2026-11-30 by a named person at the `orchardventures.com` domain (an email address; **do not publish it**). Uses the Play font. |
 
 ### 2.2 Photos
@@ -121,13 +121,13 @@ Quote exactly; **source** is the file.
 
 ### Founders and family (SRCA Founders Bio.docx) - **flag for the About-page session**
 
-- Founders: **Corey and Janis Lindley**. "Together, and with support of local Solomon Islander citizens, they founded and continue to fund" SRCA, "to solve the complex set of humanitarian issues they observed while living in the Solomon Islands on an 18-month mission for the Church of Jesus Christ of Latter-day Saints."
+- Founders: **Corey and Janis Lindley**. "Together, and with support of local Solomon Islander citizens, they founded and continue to fund" SR&C, "to solve the complex set of humanitarian issues they observed while living in the Solomon Islands on an 18-month mission for the Church of Jesus Christ of Latter-day Saints."
 - **Corey:** "built his career scaling multiple billion-dollar businesses in the wellness industry, including Nu Skin Enterprises (NYSE: NUS) where he was CFO and doTERRA International where he served as both CFO and CEO."
 - **Janis:** "previously founded and supports several charities including Bridle Up Hope Mapleton", described as "an equine therapy non-profit focused entity" using "The 7 Habits" principles, for "girls and women".
 - Family: "8 children and 31 grandchildren", who "enjoy running, horse riding, golf, and spending time with their family".
 - Motive: "They love the people in the Solomon Islands and know that God loves them too ... committed to using a portion of those resources to help uplift communities".
 - **Wife's name: Janis** (docx). The PDF credits "The Lindley Family" as the main funder and "the foundation of our work".
-- **Devin Lindley: not mentioned by name in either document.** The only link is the docx file property (author is a `devin@` address at `orchardventures.com`). A tall younger man in a BYU polo appears in `Office Team.HEIC`, `IMG_8931`, `IMG_8999` and the construction photos, but **nothing in the folder says who he is**. Ask SRCA or Devin directly; do not caption anyone by guess.
+- **Devin Lindley: not mentioned by name in either document.** The only link is the docx file property (author is a `devin@` address at `orchardventures.com`). A tall younger man in a BYU polo appears in `Office Team.HEIC`, `IMG_8931`, `IMG_8999` and the construction photos, but **nothing in the folder says who he is**. Ask SR&C or Devin directly; do not caption anyone by guess.
 - **Photos of the Lindleys:** the file names `Corey & Janis - 1/2` say who they are. The same older man and blond woman seem to appear also in `Education - 1/2`, `EC204BE1`, `EAC954C5`, `Water Tank - 2`, `WASH Station`, `Water Tank - 1`. That is my reading of the images, not confirmed. Ask before captioning. The founders consented to the bio but not necessarily to every photo.
 
 ### Contact details (PDF, every page)
@@ -148,23 +148,23 @@ Quote exactly; **source** is the file.
 
 - **Program results: none in these materials.** The PDF lists "Achievements & Ongoing Work" in words only: sponsorships, water tanks and sanitation facilities "in rural communities", housing repairs, emergency relief. **The five numbers on the home page (105, 977, 110, 65, 600+) do not appear in any file here.** They come from the kickoff slides (results.js).
 - **Finances:** no statements or budget. PDF text only: funding "primarily from the charitable generosity of the Lindley Family from the United States of America, supplemented by other donors and potential Church grants"; "Cash-based accounting with monthly reports submitted to donors and authorities"; "All expenditures reviewed and approved".
-- **Partners named:** The Church of Jesus Christ of Latter-day Saints (guidance, P-13 funds, tank donations; the tanks in the photos say "Donated by The Church of Jesus Christ of Latter-day Saints", brand "Tongs"); local Church leaders and Relief Society sisters; the Lindley Family. Orchard Charities and BYU Pathway (on the site) are not mentioned. A Church "Walk With Me" youth poster is visible in `Office Team.HEIC` and is the Church's artwork, not SRCA's.
+- **Partners named:** The Church of Jesus Christ of Latter-day Saints (guidance, P-13 funds, tank donations; the tanks in the photos say "Donated by The Church of Jesus Christ of Latter-day Saints", brand "Tongs"); local Church leaders and Relief Society sisters; the Lindley Family. Orchard Charities and BYU Pathway (on the site) are not mentioned. A Church "Walk With Me" youth poster is visible in `Office Team.HEIC` and is the Church's artwork, not SR&C's.
 - **Staff:** none named. `Field Officers.JPG` and `Office Team.HEIC` show staff, but without names or roles.
 
 ### Brand
 
-- **No logo or color file.** Two partial leads: the field officers' polos and the tote bag in `att.WLOJMS` carry a round crest (blue/green, looks like a seal or badge, too small to read). That may be SRCA's official mark. BRAND.md already lists "is the kickoff-slide logo official?" as open (content-needed #12). The new materials do not settle it, but show a third candidate. Ask SRCA.
+- **No logo or color file.** Two partial leads: the field officers' polos and the tote bag in `att.WLOJMS` carry a round crest (blue/green, looks like a seal or badge, too small to read). That may be SR&C's official mark. BRAND.md already lists "is the kickoff-slide logo official?" as open (content-needed #12). The new materials do not settle it, but show a third candidate. Ask SR&C.
 - The docx uses the **Play** typeface (a font embedded in the file); the PDF uses a plain dark layout. Neither gives hex colors.
 
 ## 4. Where it could go, with cautions
 
 | Material | Could be used for | Caution |
 |---|---|---|
-| Profile: vision, mission, values | `views/about.ejs` (replace the one-line mission), a "Values" block; footer tagline | Quote the vision exactly. Faith language: SRCA's choice, keep as written. |
-| Profile: program areas | `src/lib/content.js` pillars (Education text matches). Housing and Humanitarian Aid are in the profile but are not site pillars; Job Creation is on the site but **not in the profile** | Decide whether the site's three pillars or the profile's four areas rule. Ask SRCA. |
+| Profile: vision, mission, values | `views/about.ejs` (replace the one-line mission), a "Values" block; footer tagline | Quote the vision exactly. Faith language: SR&C's choice, keep as written. |
+| Profile: program areas | `src/lib/content.js` pillars (Education text matches). Housing and Humanitarian Aid are in the profile but are not site pillars; Job Creation is on the site but **not in the profile** | Decide whether the site's three pillars or the profile's four areas rule. Ask SR&C. |
 | Profile: contact details | A new Contact page, footer, privacy policy contact, inquiry-reply text; closes content-needed #1 in part | Gmail address is a shared mailbox, not a named person. Brief asks for named people. |
-| Profile: "CT 134 OF 2026" | About page legal status (content-needed #3), accountability page | Do not publish until SRCA says what it is and the incorporation date. |
-| Profile: funding and reporting text | `views/accountability.ejs` "How We Are Funded" | Site says "Orchard Charities"; profile says "Lindley Family". Align the wording with SRCA. |
+| Profile: "CT 134 OF 2026" | About page legal status (content-needed #3), accountability page | Do not publish until SR&C says what it is and the incorporation date. |
+| Profile: funding and reporting text | `views/accountability.ejs` "How We Are Funded" | Site says "Orchard Charities"; profile says "Lindley Family". Align the wording with SR&C. |
 | Profile: structure | About, "How We Find Families in Need" (already close) | The profile says active Church members are hired for projects; keep the wording careful (employment equity). |
 | Founders Bio | About page "Our Founders" (the About session owns this) | Public bio of named people; confirm they approve the exact text. Includes "NYSE: NUS" and the CEO/CFO claims, which are factual and should be kept verbatim. No children's names. |
 | `Water Tank - 3`, `WASH Station`, `New Bathroom`, `IMG_8950`, `Completed Sink` | Our Work > Clean Water and Shelter header; WASH card; accountability "what a station is" | The tank lettering names the Church; fine to show, but name the Church as partner only with its OK (content-needed #4). `Completed Sink` has a child. Crop or skip. |
@@ -181,15 +181,15 @@ Quote exactly; **source** is the file.
 
 | Site says (file) | Materials say | Action |
 |---|---|---|
-| "Funded mainly by **Orchard Charities** so far" (`about.ejs`, `accountability.ejs`); `sample-data.sql` also lists "Orchard Charities, main funder with the founder's family" | "primarily from the charitable generosity of the **Lindley Family**" (PDF). The docx metadata comes from an `orchardventures.com` address, so Orchard may be the Lindleys' own vehicle, but **no file says so** | Ask SRCA which name to use, and whether the family is named publicly. |
-| "Founded in 2025 by a couple serving a mission there" (`about.ejs`, `index.ejs`) | Bio: the couple lived there "on an 18-month mission" and "founded and continue to fund" SRCA. Profile header: **"CT 134 OF 2026"**, and a 2026 Certificate of Incorporation is on the office wall. They may have started in 2025 and registered in 2026; the files do not say | Do not change "2025". Ask for the founding and registration dates. |
-| Three pillars: Education, Clean Water and Shelter, **Jobs** (`content.js`) | The profile has four areas and **no jobs or microloans pillar**. Its only employment line is that "active members of the Church are engaged in projects" | Ask which framing SRCA wants. |
+| "Funded mainly by **Orchard Charities** so far" (`about.ejs`, `accountability.ejs`); `sample-data.sql` also lists "Orchard Charities, main funder with the founder's family" | "primarily from the charitable generosity of the **Lindley Family**" (PDF). The docx metadata comes from an `orchardventures.com` address, so Orchard may be the Lindleys' own vehicle, but **no file says so** | Ask SR&C which name to use, and whether the family is named publicly. |
+| "Founded in 2025 by a couple serving a mission there" (`about.ejs`, `index.ejs`) | Bio: the couple lived there "on an 18-month mission" and "founded and continue to fund" SR&C. Profile header: **"CT 134 OF 2026"**, and a 2026 Certificate of Incorporation is on the office wall. They may have started in 2025 and registered in 2026; the files do not say | Do not change "2025". Ask for the founding and registration dates. |
+| Three pillars: Education, Clean Water and Shelter, **Jobs** (`content.js`) | The profile has four areas and **no jobs or microloans pillar**. Its only employment line is that "active members of the Church are engaged in projects" | Ask which framing SR&C wants. |
 | "Mission: ... with dignity, faith and self-reliance" (`about.ejs`) | Matches the PDF vision, but the PDF puts it in the *vision* | Move the text under "Vision" and add the real Mission list. |
 | Home page numbers (`results.js`): 105 stations, 977 children, 110 team, 65 widows, 600+ loans | **Not in the materials.** No figure in the PDF to confirm or contradict | Keep as dated baseline; do not cite these files as the source. |
-| Footer: "Placeholder photos from Unsplash"; all photos hot-linked (`photos.js`) | 41 real SRCA photos exist now | See section 4. Needs consent records. |
+| Footer: "Placeholder photos from Unsplash"; all photos hot-linked (`photos.js`) | 41 real SR&C photos exist now | See section 4. Needs consent records. |
 | Education: "provide uniforms, books and supplies for families with no income" (`content.js`) | PDF: "only for families in genuine need, particularly those without any source of income" | Tighten wording to match. |
 | "Serves ... with BYU Pathway" (`content.js`) | PDF never names BYU Pathway | No conflict. Source is the kickoff. |
-| About page says nothing on SRCA's legal form | PDF says it operates under the Charitable Trust Act | Fill content-needed #3 once confirmed. |
+| About page says nothing on SR&C's legal form | PDF says it operates under the Charitable Trust Act | Fill content-needed #3 once confirmed. |
 
 ## 6. Gaps the materials do not fill
 
@@ -207,11 +207,11 @@ Compared against `docs/content-needed.md` (numbered as there):
 - **#12 logo:** not settled.
 - **#14 results check:** no new figures to check against.
 - **#15 real photos:** received, but not usable until consent is documented.
-- **Also missing:** photo captions with place and activity, who the people are, a results table with dates, the website address or social links, staff list, "as of" dates for any claim, and who may speak for SRCA. Not provided: a letter that lets students publish this material.
+- **Also missing:** photo captions with place and activity, who the people are, a results table with dates, the website address or social links, staff list, "as of" dates for any claim, and who may speak for SR&C. Not provided: a letter that lets students publish this material.
 
 ## 7. Suggested next steps
 
-1. Ask the TA / SRCA, in one message: confirm we may publish the photos and who to credit; consent status for each child photo; the Orchard vs Lindley funder wording; what "CT 134 OF 2026" is; names and roles for the field officers and office team; whether Devin Lindley should be on the About page and in what role; a place name for each photo.
+1. Ask the TA / SR&C, in one message: confirm we may publish the photos and who to credit; consent status for each child photo; the Orchard vs Lindley funder wording; what "CT 134 OF 2026" is; names and roles for the field officers and office team; whether Devin Lindley should be on the About page and in what role; a place name for each photo.
 2. Until consent is confirmed, use only the no-people photos (`New Bathroom`, `IMG_8950`, `Home Repair - After`, `att.UiJVnUx` coastal village) as first swaps for the Unsplash placeholders, after converting to web size and stripping EXIF.
 3. Do not put any of these files in the repo yet (BRAND.md rule 8). Host converted images in S3 or a local path that is gitignored for now.
 4. Hand the Lindley facts in section 3 to the About-page session as they stand; they should quote the docx rather than paraphrase.

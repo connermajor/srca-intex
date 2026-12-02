@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 920" width="1320" height="920" role="img" aria-label="SRCA architecture: two Availability Zones, load balancer, web servers, private database">
-<title>SRCA architecture on AWS</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 920" width="1320" height="920" role="img" aria-label="SR&amp;C architecture: two Availability Zones, load balancer, web servers, private database">
+<title>SR&amp;C architecture on AWS</title>
 <defs><marker id="a" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto"><path d="M0,1 L13,7 L0,13 z" fill="#12456F"/></marker></defs>
 <rect width="1320" height="920" fill="#FAF7F0"/>
-<text x="660" y="30" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#0C2F4E">SRCA on AWS: how a visitor's request reaches the database</text>
+<text x="660" y="30" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#0C2F4E">SR&amp;C on AWS: how a visitor's request reaches the database</text>
 <g transform="translate(0,40)">
 <rect x="20" y="400" width="130" height="80" rx="10" fill="#1B6F72" stroke="#0C2F4E" stroke-width="2"/>
 <text x="85" y="428" font-family="Calibri, Arial, sans-serif" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">Visitor</text>

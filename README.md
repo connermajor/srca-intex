@@ -1,6 +1,6 @@
-# SRCA INTEX
+# SR&C INTEX
 
-Website, admin site and offline field app for **Solomon Rise & Care Association (SRCA)**, a non-profit in the Solomon Islands. Built by a BYU Information Systems student team for INTEX, Fall 2026.
+Website, admin site and offline field app for **Solomon Rise & Care Association (SR&C)**, a non-profit in the Solomon Islands. Built by a BYU Information Systems student team for INTEX, Fall 2026.
 
 **Stack:** Node 22, Express 5, EJS, PostgreSQL (`pg`), sessions stored in PostgreSQL. Deployed to AWS Elastic Beanstalk with an RDS or Aurora PostgreSQL database.
 

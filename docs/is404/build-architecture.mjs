@@ -69,11 +69,11 @@ step(165, 424, '1'); step(342, 424, '2'); step(512, 330, '3'); step(645, 276, '4
 rect(20, 560, 300, 232, { stroke: C.line, sw: 1.5, rx: 10, fill: '#fff' }); text(34, 586, 'How to read this', { bold: true, size: 15 });
 lines(34, 610, ['Solid box: runs from day one.', 'Dashed box: added when load grows,', 'or an optional upgrade.', '', '1  Visitor asks DNS for our address', '2  Traffic reaches the internet gateway', '3  Load balancer ends HTTPS, redirects HTTP', '4  Forwarded to a healthy web server', '5  The server queries the private database', '6  Photos, email, secrets, logs use AWS services'], { size: 13, lh: 17 });
 const body = out.join('\n');
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="SRCA architecture: two Availability Zones, load balancer, web servers, private database">
-<title>SRCA architecture on AWS</title>
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="SR&amp;C architecture: two Availability Zones, load balancer, web servers, private database">
+<title>SR&amp;C architecture on AWS</title>
 <defs><marker id="a" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto"><path d="M0,1 L13,7 L0,13 z" fill="${C.ocean}"/></marker></defs>
 <rect width="${W}" height="${H}" fill="${C.cream}"/>
-<text x="${W / 2}" y="30" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="${C.deep}">SRCA on AWS: how a visitor's request reaches the database</text>
+<text x="${W / 2}" y="30" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="${C.deep}">SR&amp;C on AWS: how a visitor's request reaches the database</text>
 <g transform="translate(0,40)">
 ${body}
 </g>

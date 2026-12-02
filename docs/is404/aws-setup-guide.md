@@ -1,10 +1,10 @@
-# AWS Setup Guide: SRCA on Elastic Beanstalk
+# AWS Setup Guide: SR&C on Elastic Beanstalk
 
 A click-by-click build of the IS 404 environment for this project. It repeats the shape you already built in Labs 5, 6 and 7 (VPC, Beanstalk behind a load balancer, PostgreSQL, Secrets Manager, custom DNS, HTTPS) with three differences:
 
 1. **A new VPC with a different address range.** The brief says our VPC must not overlap the labs' `10.10.0.0/16` (nothing from `10.10.0.0` through `10.10.255.255`). We use `10.20.0.0/16`.
 2. **A least-privilege database role.** The app can read and write rows but cannot create or drop tables. An admin applies the schema once. (Why this matters is in the section "Database Access Model".)
-3. **Photos and email.** Photos go to an S3 bucket, and email is sent from SRCA's domain with SPF, DKIM and DMARC.
+3. **Photos and email.** Photos go to an S3 bucket, and email is sent from SR&C's domain with SPF, DKIM and DMARC.
 
 **Who does what:** a human on the team runs every AWS step. Nobody pastes passwords, secret values, access keys or MFA codes into chat, screenshots, a PDF, the repo or an AI tool. Resource names, IDs and ARNs are not secrets.
 
@@ -120,9 +120,9 @@ VPC, then **Security groups**, then **Create security group**. For all three: **
 
 | Name | Description | Inbound rules |
 |---|---|---|
-| `srca-app-sg` | Identity of the SRCA Beanstalk instances when they reach the database | **None** |
+| `srca-app-sg` | Identity of the SR&C Beanstalk instances when they reach the database | **None** |
 | `srca-db-admin-sg` | Identity for administrative database access | **None** |
-| `srca-db-rds-sg` | SRCA database | Rule 1: Type **PostgreSQL**, port 5432, Source **srca-app-sg**. Rule 2: Type **PostgreSQL**, port 5432, Source **srca-db-admin-sg**. **No 0.0.0.0/0.** |
+| `srca-db-rds-sg` | SR&C database | Rule 1: Type **PostgreSQL**, port 5432, Source **srca-app-sg**. Rule 2: Type **PostgreSQL**, port 5432, Source **srca-db-admin-sg**. **No 0.0.0.0/0.** |
 
 Write down the three security group IDs.
 
@@ -338,9 +338,9 @@ curl -i https://YOUR_HOSTNAME/health/live       # HTTP/2 200, no -k flag
 curl -i http://YOUR_HOSTNAME/health/live        # 301 with a Location: https://... header
 ```
 
-## 12. Email From SRCA's Domain (SPF, DKIM, DMARC)
+## 12. Email From SR&C's Domain (SPF, DKIM, DMARC)
 
-**Option we can use: Conner's own `connermajor.com`,** as was done for the VenueNest project. Use a **subdomain** such as `srca.connermajor.com` as the SES identity, so none of the DKIM, SPF and DMARC records touch the main domain's own mail. Honest limitation: the brief says **SRCA owns all accounts and domains**, so this is for the demo and the handoff must say: "email currently sends from a domain owned by the student team; to take over, SRCA verifies its own domain in SES and changes `EMAIL_FROM`." Needs a domain whose DNS records **we** can edit. If the IS 404 domain site only lets us create a CNAME for the web address, we cannot add the DKIM, SPF and DMARC records and need a domain of our own for this section.
+**Option we can use: Conner's own `connermajor.com`,** as was done for the VenueNest project. Use a **subdomain** such as `srca.connermajor.com` as the SES identity, so none of the DKIM, SPF and DMARC records touch the main domain's own mail. Honest limitation: the brief says **SR&C owns all accounts and domains**, so this is for the demo and the handoff must say: "email currently sends from a domain owned by the student team; to take over, SR&C verifies its own domain in SES and changes `EMAIL_FROM`." Needs a domain whose DNS records **we** can edit. If the IS 404 domain site only lets us create a CNAME for the web address, we cannot add the DKIM, SPF and DMARC records and need a domain of our own for this section.
 
 1. **Amazon SES**, **Identities**, **Create identity**, **Domain**. Check **Easy DKIM** (RSA 2048). Create. SES shows three CNAME records; add all three to DNS (Route 53 has a one-click option). Wait for **Verified**.
 2. **Custom MAIL FROM domain** (so SPF lines up with your domain): in the identity, set a MAIL FROM subdomain such as `mail.yourdomain`, and add the MX and TXT records SES shows.
@@ -387,7 +387,7 @@ Biggest levers: Aurora instead of RDS adds about $30; a NAT gateway adds about $
 - [ ] The CloudShell output of the two commands in the brief (`describe-subnets`, `describe-vpcs`), after replacing `VPC_ID` with the new VPC ID
 - [ ] Screenshot of the **Aurora & RDS Databases** page (DB identifier, status, role, engine, Region and AZ)
 - [ ] Link to a **merged pull request** from a feature branch into `main`
-- [ ] Handoff documentation: 2 to 4 sentences on why SRCA can trust the solution; bulleted security, reliability, and scalability features; a labeled architecture diagram (AZs, subnets, EC2, ALB, database); the traffic path from a visitor to the database; how to check health and troubleshoot; every database role and its grants; the monthly cost range and assumptions
+- [ ] Handoff documentation: 2 to 4 sentences on why SR&C can trust the solution; bulleted security, reliability, and scalability features; a labeled architecture diagram (AZs, subnets, EC2, ALB, database); the traffic path from a visitor to the database; how to check health and troubleshoot; every database role and its grants; the monthly cost range and assumptions
 - [ ] Extra credit (1 point): a CloudFormation template that recreates the VPC pieces (subnets, security groups, internet gateway)
 
 **Traffic path for the handoff:** visitor, DNS (CNAME or alias), Application Load Balancer (terminates HTTPS, redirects HTTP), healthy EC2 target in one of two Availability Zones, nginx, the Node app, then the private database (reachable only from `srca-app-sg`).
@@ -403,4 +403,4 @@ You only need it for the two `aws ec2 describe-*` commands in the final PDF. In 
 
 ## Teardown (After Grading)
 
-Terminate the environment, delete the databases and the restore-test copy, empty and delete the photo bucket, delete the secrets (they bill monthly), and the load balancer's leftovers. SRCA owns the accounts and domain in the real handoff, so agree with the team how ownership transfers before deleting anything the client would keep.
+Terminate the environment, delete the databases and the restore-test copy, empty and delete the photo bucket, delete the secrets (they bill monthly), and the load balancer's leftovers. SR&C owns the accounts and domain in the real handoff, so agree with the team how ownership transfers before deleting anything the client would keep.

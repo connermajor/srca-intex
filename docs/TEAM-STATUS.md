@@ -27,11 +27,11 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 | CRM list in admin: statuses, notes, 5-business-day overdue flag, CSV export | IS 402 and IS 403 demo | Inquiry form | **Done**: Heber (#30) |
 | Review queue: staff approve field entries before they count | Public results must come only from approved entries | Field sync routes | **Done**: Conner (#32) |
 | Public results calculated from approved entries, with an "as of" date | Graded requirement; never typed in | Review queue | **Done** (Conner, in review). The map (#27, Heber) and the new "Recorded in the Field" block on the home and Accountability pages are calculated from approved entries. SR&C's own November 2026 program totals stay as dated, attributed baseline figures, because the field app does not record those things |
-| Content from SRCA: names, partners, reports, consent wording | Real content in place of placeholders (`docs/content-needed.md`) | SRCA or the TA | |
+| Content from SR&C: names, partners, reports, consent wording | Real content in place of placeholders (`docs/content-needed.md`) | SR&C or the TA | |
 | Replace the Unsplash stock photos | Third-party hotlinks, two show people | Real photos with consent | |
 | New logo | Current one is a placeholder | Sharon (said she will add it) | **Done**: Sharon (#25, #28) |
 | Real-phone tests: QR code for two-step sign-in, field app on a low-cost Android | Not yet done on any real phone | A phone | **Ready to do.** The live site is on HTTPS and deployed (2026-12-02), so a phone can now install the field app. Needs a person with an Android phone |
-| Email from the SRCA domain (SPF, DKIM, DMARC) | Graded requirement | The domain `solomonrise-care.org` (it is at Squarespace) | **Open.** The domain exists. Needs Amazon SES set up and the DNS records added at Squarespace. Until then emails print to the server log |
+| Email from the SR&C domain (SPF, DKIM, DMARC) | Graded requirement | The domain `solomonrise-care.org` (it is at Squarespace) | **Open.** The domain exists. Needs Amazon SES set up and the DNS records added at Squarespace. Until then emails print to the server log |
 | Custom domain + HTTPS with redirect | IS 404 requirement | A domain | **Done**: Heber and Conner (#36). `https://www.solomonrise-care.org` is live, HTTP redirects to HTTPS, the bare domain redirects to `www`, listener settings kept in `.ebextensions/https.config` |
 | Backup restore test (one, with a screenshot) | IS 404 / brief requirement | Database exists | **Open.** The database exists and takes daily backups; the restore has not been tested yet |
 | Pijin language toggle (optional stretch) | Faculty mentioned it | A fluent reviewer | |
@@ -61,6 +61,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 - [x] AWS spending alarm script (#31) and cost estimate with region choice, from AWS's own price list (#33)
 - [x] Contact page and inquiry form: spam traps, consent, no cookie, no stored address, saved through the CRM (#35)
 - [x] Teammates can deploy: find-resources script and `docs/DEPLOY.md` (#37)
+- [x] Field staff can add a project or business from the phone (also offline); it arrives Planned with no map position for office staff to review
 - [x] Projects screen: staff add the projects and places the field app records against and the public map shows (without it the live field app had nothing to choose)
 - [x] Live deploy 2026-12-02: database updated with the CRM change (migration 003), then all of the above released to `https://www.solomonrise-care.org`
 

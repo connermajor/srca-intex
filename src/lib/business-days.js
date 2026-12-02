@@ -2,8 +2,8 @@
 // src/lib/business-days.js: counting business days, for "flag inquiries with no staff response after 5 business days".
 //
 // Decisions:
-//   * A business day is Monday to Friday. Weekends never count. Holidays can be passed in as "YYYY-MM-DD" text (SRCA staff are in
-//     the Solomon Islands and the board is in the US, so the holiday list is SRCA's to supply; the default is none).
+//   * A business day is Monday to Friday. Weekends never count. Holidays can be passed in as "YYYY-MM-DD" text (SR&C staff are in
+//     the Solomon Islands and the board is in the US, so the holiday list is SR&C's to supply; the default is none).
 //   * A "day" is a UTC calendar day. That is simple and predictable; the worst case is an inquiry sent late on a Friday evening in
 //     Honiara counting as Saturday UTC (and so starting its clock on Monday), which is generous to staff by at most a day.
 //   * Due date: count forward from the day AFTER the inquiry arrived, counting only business days. An inquiry that arrives on

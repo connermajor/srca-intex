@@ -1,6 +1,6 @@
-# SRCA Design System
+# SR&C Design System
 
-How the SRCA website looks and why. The logo, photo rules and brand story live in [`BRAND.md`](BRAND.md); this file covers the pieces the site is built from.
+How the SR&C website looks and why. The logo, photo rules and brand story live in [`BRAND.md`](BRAND.md); this file covers the pieces the site is built from.
 
 **The code is the source of truth.** Every value below is a CSS custom property in the `:root` block at the top of [`public/css/site.css`](../public/css/site.css). To change the look, change the token there, then update the table here. Components use tokens only, never raw hex values, so one edit changes the whole site.
 
@@ -85,7 +85,7 @@ The Where We Work map shows each pillar by its icon (Education: book, Clean Wate
 ## Photos
 
 - Every photo is listed in [`src/lib/photos.js`](../src/lib/photos.js). Templates ask for one by name (`photo('hero')`) and get the URL, sizes and alt text. Pillar photos are keyed by the pillar's slug.
-- **The current photos are Unsplash placeholders**, loaded from Unsplash's servers (allowed in the Content-Security-Policy in `src/createApp.js`). Only the hero and the About photo are known to be from the Solomon Islands. Replace them with SRCA's own photos (with consent records, see `BRAND.md`), then remove `images.unsplash.com` from the policy and the footer note.
+- **The current photos are Unsplash placeholders**, loaded from Unsplash's servers (allowed in the Content-Security-Policy in `src/createApp.js`). Only the hero and the About photo are known to be from the Solomon Islands. Replace them with SR&C's own photos (with consent records, see `BRAND.md`), then remove `images.unsplash.com` from the policy and the footer note.
 - Photos with text on top always get a shade (`.hero-shade`, `.band-shade`) so the text passes contrast whatever the photo.
 - Photo sizes come from `srcset`, so phones download small versions. Every public page must stay under 1 MB (checked by `npm run test:a11y`).
 - Decorative photos (on cards that already have a heading) get `alt=""`; content photos describe what is happening.

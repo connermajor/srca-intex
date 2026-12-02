@@ -23,6 +23,7 @@ try {
   const context = await browser.newContext({ permissions: ['geolocation'], geolocation: { latitude: -9.4333, longitude: 159.95 } });
   const page = await context.newPage();
   page.on('pageerror', (e) => { throw e; });
+  page.on('console', (m) => { if (m.type() === 'error') console.log('browser console error:', m.text()); });   // an error inside an async handler would otherwise be silent
 
   await step('sign in from the field app link, land back on the app, and save the project list on the phone', async () => {
     await page.goto(`${app.base}/field/`);
@@ -85,6 +86,63 @@ try {
     const sizes = [...store.files.values()].map((b) => b.length);
     assert.ok(sizes.every((n) => n > 1000 && n <= 200 * 1024), `photos were shrunk before sending (sizes: ${sizes.join(', ')})`);
     assert.ok([...store.files.values()].every((b) => b[0] === 0xff && b[1] === 0xd8), 'and they are real JPEGs');
+  });
+  // ---- adding a project or business from the phone, with no signal --------------------------------------------------------------
+  await context.setOffline(true);
+  await step('airplane mode: add a NEW business from the app, record an entry for it, and the server knows nothing yet', async () => {
+    await page.reload(); await page.waitForSelector('h1');
+    await page.click('#new-project summary');
+    await page.click('#np-save');
+    assert.match(await page.locator('#np-error').innerText(), /Enter the name/, 'a name is required');
+    await page.fill('#np-name', 'Gizo Shave Ice'); await page.click('#np-save');
+    assert.match(await page.locator('#np-error').innerText(), /Choose the pillar/);
+    await page.selectOption('#np-pillar', 'job_creation'); await page.fill('#np-town', 'Gizo'); await page.click('#np-save');
+    assert.match(await page.locator('#np-error').innerText(), /both the town and the province/);
+    await page.fill('#np-province', 'Western'); await page.click('#np-save');
+    await page.waitForFunction(() => document.getElementById('target').value.startsWith('local:'), null, { timeout: 8000 });   // saving on the phone takes a moment
+    assert.equal(await page.locator('#np-error').innerText(), '');
+    const chosen = await page.locator('#target').inputValue();
+    assert.match(chosen, /^local:[0-9a-f-]{36}$/, 'the new business is chosen for the next entry');
+    assert.match(await page.locator('#target option:checked').innerText(), /Business: Gizo Shave Ice \(new, will be added when you are online\)/);
+    assert.equal(await page.locator('#pillar').inputValue(), 'job_creation', 'its pillar is filled in too');
+    await page.selectOption('#entry-type', 'visit');
+    await page.click('button[type=submit]');
+    await page.waitForFunction(() => document.querySelectorAll('#entry-list li').length === 11);
+    assert.equal(await count(`SELECT count(*)::int AS n FROM projects WHERE project_name = 'Gizo Shave Ice'`), 0, 'nothing reached the server while offline');
+    assert.equal(await count('SELECT count(*)::int AS n FROM field_entries'), 10);
+  });
+
+  await step('reconnect: the business is added FIRST (planned, no map position), then the entry arrives pointing at it, and the list shows the real one', async () => {
+    await context.setOffline(false);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      await page.click('#send-now'); await page.waitForTimeout(500);
+      if (await count('SELECT count(*)::int AS n FROM field_entries') === 11) break;
+    }
+    assert.equal(await count('SELECT count(*)::int AS n FROM field_entries'), 11);
+    const project = (await app.pool.query(`SELECT p.project_id, p.project_status, p.pillar_code, l.location_town, l.location_province, l.location_latitude FROM projects p JOIN locations l USING (location_id) WHERE project_name = 'Gizo Shave Ice'`)).rows;
+    assert.equal(project.length, 1, 'exactly one, however many times the phone tried');
+    assert.deepEqual([project[0].project_status, project[0].pillar_code, project[0].location_town, project[0].location_province, project[0].location_latitude], ['planned', 'job_creation', 'Gizo', 'Western', null]);
+    assert.equal(await count(`SELECT count(*)::int AS n FROM field_entries WHERE project_id = ${project[0].project_id}`), 1, 'the entry belongs to the new business');
+    await page.waitForFunction(() => !document.querySelector('#target option[value^="local:"]'), null, { timeout: 8000 });
+    assert.ok(await page.locator(`#target option[value="business:${project[0].project_id}"]`).count(), 'the dropdown now holds the real business, not the temporary one');
+    // asking again with the same name, from the same phone, must not make a second one
+    await page.click('#new-project summary'); await page.fill('#np-name', 'GIZO SHAVE ICE'); await page.selectOption('#np-pillar', 'job_creation'); await page.click('#np-save');
+    // Online, it reaches the server at once, and the choice must carry over to the real business instead of being forgotten.
+    await page.waitForFunction((id) => document.getElementById('target').value === `business:${id}`, project[0].project_id, { timeout: 8000 });
+    for (let attempt = 0; attempt < 6; attempt += 1) { await page.click('#send-now'); await page.waitForTimeout(400); }
+    assert.equal(await count(`SELECT count(*)::int AS n FROM projects WHERE lower(project_name) = 'gizo shave ice'`), 1, 'the same name, even in capitals, is the same business');
+  });
+
+  // ---- not signed in: the app says so clearly, instead of showing an empty list -------------------------------------------------------
+  await step('not signed in: a clear notice with a Sign In link at the top, and the entries stay safe on the phone', async () => {
+    await context.clearCookies();
+    await page.reload(); await page.waitForSelector('h1');
+    await page.waitForSelector('#signin-notice:not([hidden])', { timeout: 8000 });
+    const notice = await page.locator('#signin-notice').innerText();
+    assert.match(notice, /not signed in/); assert.match(notice, /Home Screen app keeps its own sign-in/);
+    assert.equal(await page.locator('#signin-notice a').getAttribute('href'), '/login?next=/field/');
+    assert.ok(await page.locator('#entry-list li').count() >= 11, 'the saved entries are still listed');
   });
   await context.close();
   console.log('\nAll real-server field checks passed.');

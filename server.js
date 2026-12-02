@@ -56,7 +56,7 @@ const app = createApp({ pool, ensureReady });
 
 if (!onVercel) {
   const PORT = Number(process.env.PORT) || 3000;    // AWS Elastic Beanstalk sets PORT for us
-  app.listen(PORT, () => console.log(`SRCA site listening on port ${PORT}`));
+  app.listen(PORT, () => console.log(`SR&C site listening on port ${PORT}`));
   ensureReady().catch((err) => console.error('Could not prepare the database yet. Check the DATABASE_* settings.', err.message));
 }
 

@@ -22,14 +22,14 @@ const { saveInquiry } = require('../../src/lib/crm');
 
 if (!process.env.TEST_DATABASE_URL) { console.log('Skipping accessibility tests: set TEST_DATABASE_URL.'); process.exit(0); }
 
-const PAGES = ['/', '/about', '/our-work', '/our-work/education', '/our-work/clean-water-and-shelter', '/our-work/jobs', '/accountability', '/where-we-work', '/privacy', '/contact', '/contact#errors', '/contact/thanks', '/login', '/field/'];
+const PAGES = ['/', '/about', '/our-work', '/our-work/education', '/our-work/clean-water-and-shelter', '/our-work/jobs', '/accountability', '/where-we-work', '/privacy', '/get-involved', '/get-involved?type=volunteer', '/get-involved#errors', '/get-involved?type=partner#errors', '/get-involved/thanks', '/login', '/field/'];
 const quiet = { log() {}, warn() {}, error() {} };
 
 const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
 await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
 await initDb(pool, { ADMIN_EMAIL: 'a11y@example.com', ADMIN_PASSWORD: 'long-enough-1' }, quiet);
 // One CRM contact with an inquiry, a follow-up and consent, so the CRM pages are checked with real content in them.
-const { contactId } = await saveInquiry(pool, { inquiry_type: 'donor', name: 'Ada Lovelace', email: 'ada@example.com', phone: '', country_state: 'Fiji',
+const { contactId } = await saveInquiry(pool, { involvement: 'give', giving_frequency: 'monthly', inquiry_type: 'donor', name: 'Ada Lovelace', email: 'ada@example.com', phone: '', country_state: 'Fiji',
   pillars: ['education'], support_types: ['funding'], giving_range: 'under_500', message: 'I would like to help with school fees.', newsletter_opt_in: true,
   consent_to_contact: true, source_page: '/get-involved' });
 await pool.query("INSERT INTO interactions (contact_id, interaction_type, interaction_date, interaction_summary, interaction_follow_up_date) VALUES ($1, 'call', current_date, 'Intro call.', current_date)", [contactId]);
@@ -67,7 +67,7 @@ try {
       await cdp.send('Network.enable');
       cdp.on('Network.loadingFinished', (e) => { bytes += e.encodedDataLength; });
       await page.goto(base + path, { waitUntil: 'networkidle' });
-      // The inquiry form's error state: wait past its 3-second anti-bot minimum, then send the empty form.
+      // The inquiry form's error state: wait past its 3-second anti-bot minimum, then send the empty form (or, with ?type=partner, an empty partner form).
       if (path.endsWith('#errors')) { await page.waitForTimeout(3300); await page.click('#inquiry-form button[type=submit]'); await page.waitForSelector('#error-summary'); }
       await page.evaluate(axeSource);
       const result = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] } }));

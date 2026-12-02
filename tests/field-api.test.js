@@ -212,3 +212,67 @@ test('losing the role stops access at once, even in a session that is still open
   await app.pool.query('DELETE FROM users WHERE user_email = $1', [email]);
   assert.equal((await asJson(b, 'GET', '/api/field/lookups', { token: null })).status, 401);
 });
+
+// ------------------------------------------------------------------------------------------------------------------ adding a project from the phone
+const { validateNewProject } = require('../src/lib/field-entry');
+
+test('validateNewProject: a name and pillar are enough; place is optional but town and province go together; nothing else is accepted', () => {
+  assert.equal(validateNewProject({ name: '  Gizo   Shave Ice ', pillar: 'job_creation' }).ok, true);
+  assert.deepEqual(validateNewProject({ name: 'Gizo Shave Ice', pillar: 'job_creation', town: 'Gizo', province: 'Western' }).value.place, { town: 'Gizo', province: 'Western' });
+  assert.equal(validateNewProject({ name: 'Gizo Shave Ice', pillar: 'job_creation' }).value.place, null);
+  for (const [body, pattern] of [['x', /JSON object/], [{ name: 'A', pillar: 'education' }, /at least 2/], [{ name: 'x'.repeat(161), pillar: 'education' }, /160/], [{ name: 'Wells', pillar: 'fun' }, /pillar/],
+    [{ name: 'Wells', pillar: 'education', town: 'Gizo' }, /both/], [{ name: 'Wells', pillar: 'education', province: 'Western' }, /both/], [{ name: 'Wells', pillar: 'education', town: 'x'.repeat(81), province: 'W' }, /80/]]) {
+    const r = validateNewProject(body); assert.equal(r.ok, false); assert.match(r.error, pattern);
+  }
+  const r = validateNewProject({ name: 'Wells', pillar: 'education', status: 'active', latitude: -9, project_id: 1 });
+  assert.deepEqual(Object.keys(r.value).sort(), ['name', 'pillar', 'place'], 'a status or map position sent by the phone is ignored');
+});
+
+test('a project added from the phone: created as PLANNED with no map position, listed for everyone, audited; asking again gives the same one', { skip }, async () => {
+  const body = { name: 'Gizo Shave Ice', pillar: 'job_creation', town: 'Gizo', province: 'Western', status: 'active', latitude: -8.1, longitude: 156.8 };
+  const first = await asJson(editor, 'POST', '/api/field/projects', { body });
+  assert.equal(first.status, 201); assert.equal(first.json.created, true); assert.equal(first.json.kind, 'business'); assert.equal(first.json.name, 'Gizo Shave Ice');
+  const row = (await app.pool.query(`SELECT p.project_status, p.pillar_code, l.location_town, l.location_province, l.location_latitude FROM projects p JOIN locations l USING (location_id) WHERE p.project_id = $1`, [first.json.id])).rows[0];
+  assert.deepEqual(row, { project_status: 'planned', pillar_code: 'job_creation', location_town: 'Gizo', location_province: 'Western', location_latitude: null }, 'planned, and the position the phone sent was ignored');
+  assert.match((await app.pool.query(`SELECT detail FROM audit_log WHERE action = 'project_added_from_field' ORDER BY audit_id DESC LIMIT 1`)).rows[0].detail, /Gizo Shave Ice \(id \d+, job_creation, planned\)/);
+
+  const again = await asJson(editor, 'POST', '/api/field/projects', { body });
+  assert.equal(again.status, 200); assert.equal(again.json.id, first.json.id); assert.equal(again.json.created, false);
+  const shouting = await asJson(editor, 'POST', '/api/field/projects', { body: { ...body, name: 'GIZO SHAVE ICE' } });
+  assert.equal(shouting.json.id, first.json.id, 'capital letters do not make a second one');
+  assert.equal((await count(`SELECT count(*)::int AS n FROM projects WHERE lower(project_name) = 'gizo shave ice'`)), 1);
+
+  const lookup = (await asJson(editor, 'GET', '/api/field/lookups', { token: null })).json;
+  assert.ok(lookup.businesses.some((b) => b.id === first.json.id && b.name === 'Gizo Shave Ice'), 'it is in the list every phone gets (a Job Creation one is a business)');
+});
+
+test('two phones adding the same project at the same moment make exactly one', { skip }, async () => {
+  const body = { name: 'Race Test School', pillar: 'education', town: 'Auki', province: 'Malaita' };
+  const results = await Promise.all(Array.from({ length: 6 }, () => asJson(editor, 'POST', '/api/field/projects', { body })));
+  assert.ok(results.every((r) => r.status === 200 || r.status === 201), JSON.stringify(results.map((r) => r.status)));
+  assert.equal(new Set(results.map((r) => r.json.id)).size, 1); assert.equal(results.filter((r) => r.status === 201).length, 1);
+  assert.equal(await count(`SELECT count(*)::int AS n FROM projects WHERE project_name = 'Race Test School'`), 1);
+  assert.equal(await count(`SELECT count(*)::int AS n FROM locations WHERE location_town = 'Auki'`), 1, 'and one place');
+});
+
+test('adding a project: mistakes are refused, viewers and signed-out people cannot, and the token is required; a place with a saved position keeps it', { skip }, async () => {
+  const startCount = await count('SELECT count(*)::int AS n FROM projects');
+  assert.equal((await asJson(editor, 'POST', '/api/field/projects', { body: { name: 'x', pillar: 'education' } })).status, 422);
+  assert.equal((await asJson(editor, 'POST', '/api/field/projects', { body: { name: 'Fine Name', pillar: 'nope' } })).status, 422);
+  assert.equal((await asJson(editor, 'POST', '/api/field/projects', { body: { name: 'Fine Name', pillar: 'education' }, token: null })).status, 403);
+  assert.equal((await asJson(viewer, 'POST', '/api/field/projects', { body: { name: 'Viewer Project', pillar: 'education' } })).status, 403);
+  assert.equal((await asJson(browser(app.base), 'POST', '/api/field/projects', { body: { name: 'Stranger Project', pillar: 'education' } })).status, 401);
+  assert.equal(await count('SELECT count(*)::int AS n FROM projects'), startCount, 'nothing was created');
+  await app.pool.query(`INSERT INTO locations (location_town, location_province, location_latitude, location_longitude) VALUES ('Munda', 'Western', -8.3167, 157.2667)`);
+  const r = await asJson(editor, 'POST', '/api/field/projects', { body: { name: 'Munda Wells', pillar: 'basic_human_needs', town: 'Munda', province: 'Western' } });
+  assert.equal(r.status, 201);
+  assert.equal(Number((await app.pool.query(`SELECT location_latitude AS v FROM locations WHERE location_town = 'Munda'`)).rows[0].v), -8.3167, 'a position staff already saved is untouched');
+  assert.equal(await count(`SELECT count(*)::int AS n FROM locations WHERE location_town = 'Munda'`), 1);
+});
+
+test('an entry can be recorded against a project that was just added from the phone', { skip }, async () => {
+  const made = (await asJson(editor, 'POST', '/api/field/projects', { body: { name: 'Fresh Clinic', pillar: 'basic_human_needs' } })).json;
+  const entry = goodEntry({ target: `project:${made.id}`, pillar: 'basic_human_needs' });
+  assert.equal((await asJson(editor, 'POST', '/api/field/entries', { body: entry })).status, 201);
+  assert.equal((await app.pool.query('SELECT project_id FROM field_entries WHERE field_entry_client_id = $1', [entry.client_id])).rows[0].project_id, made.id);
+});

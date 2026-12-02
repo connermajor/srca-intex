@@ -1,7 +1,7 @@
 /* =====================================================================================================
    public/css/site.css: the whole site's look. Plain CSS, no build step.
 
-   This file IS the SRCA design system in code. brand/DESIGN.md explains every token and component and
+   This file IS the SR&C design system in code. brand/DESIGN.md explains every token and component and
    the rules for using them; change a value in the :root block below and the whole site follows.
 
    Palette: deep ocean blue, island forest green, sun gold, charcoal slate, crisp white and coastal mist.
@@ -16,7 +16,7 @@
 
 /* ---------- Design tokens ---------- */
 :root {
-  /* Official SRCA palette. Gold is decorative or paired with dark text. */
+  /* Official SR&C palette. Gold is decorative or paired with dark text. */
   --color-primary: #0051BA;        /* Deep Ocean Blue: links, primary buttons, key headers */
   --color-secondary: #215B33;      /* Island Forest Green: growth and livelihood accents */
   --color-secondary-dark: #184426; /* Dark Island Green: small text on light backgrounds */
@@ -193,7 +193,7 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
 
 /* ---------- Staff area shell (views/partials/admin-header.ejs) ----------
    Signed-in pages are their own small app: a night-blue sidebar with the staff sections, and a light "Coastal Mist"
-   workspace where white cards and tables sit. Same tokens as the public site, so it still reads as SRCA. On narrow screens
+   workspace where white cards and tables sit. Same tokens as the public site, so it still reads as SR&C. On narrow screens
    the sidebar becomes a sticky top bar and the sections fold into a Menu (open without JavaScript). */
 .admin-body { background: var(--sand); }
 .admin-shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
@@ -543,6 +543,22 @@ fieldset.field { border: 0; padding: 0; min-width: 0; }
 fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px; padding: 0; }
 .radio-list { display: grid; gap: 4px; margin-bottom: 12px; }
 .radio-list label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+/* Get Involved page (views/contact.ejs): the "ways to help" cards, and the form whose sections show by type (public/js/get-involved.js). */
+.way-grid { list-style: none; padding: 0; margin: var(--space-5) 0 0; }
+.way-card { display: flex; flex-direction: column; gap: 10px; }
+.way-card h3 { margin-top: 4px; }
+.way-actions { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-top: 6px; }
+.choice-row { display: flex; flex-wrap: wrap; }
+.field.has-error .radio-list, .field.has-error .choice-row { border-left: 3px solid var(--err-ink); padding-left: 10px; }
+.gi-section { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 8px; }
+/* A legend normally sits ON a fieldset's top border; floating it puts it below the line, like a heading. */
+.gi-section > legend { float: left; width: 100%; }
+.gi-section > legend + * { clear: both; }
+fieldset.gi-first > legend { font-family: var(--font-head); font-size: 1.25rem; font-weight: 400; margin-bottom: 8px; }
+.only-for { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--color-secondary-soft); color: var(--color-secondary-dark);
+  font-family: var(--font); font-size: var(--text-small); font-weight: 600; vertical-align: middle; }
+.js .gi-nojs-note { display: none; }
+.is-dynamic [hidden] { display: none; }
 .timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
 .timeline-item { position: relative; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--ocean-line); border-radius: var(--radius-sm); padding: 14px 16px; }
 .timeline-item.is-inquiry { border-left-color: var(--color-accent); }
@@ -610,13 +626,13 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .about-facts span { display: block; margin-top: 6px; font-size: var(--text-small); line-height: 1.35; color: var(--color-muted); }
 
 /* About: mission statement beside the island photo; stacked on narrow screens. */
-.mission-section { padding-bottom: var(--space-6); }   /* the How SRCA Works cards follow on the same white background */
+.mission-section { padding-bottom: var(--space-6); }   /* the How SR&C Works cards follow on the same white background */
 .mission-split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-7); align-items: center; }
 .mission-statement { margin-top: var(--space-5); font-family: var(--font-head); font-size: clamp(1.35rem, 2.2vw, 1.75rem); line-height: 1.4; color: var(--ink); max-width: 30ch; }
 .mission-photo { margin: 0; border-radius: var(--radius-lg); overflow: hidden; aspect-ratio: 4 / 3; background: var(--sand); }
 .mission-photo img { width: 100%; height: 100%; object-fit: cover; }
 
-/* About: "How SRCA Works" cards, three across and one per row on a phone (same rule as the pillar cards). */
+/* About: "How SR&C Works" cards, three across and one per row on a phone (same rule as the pillar cards). */
 .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-5); }
 .about-card h3 { font-family: var(--font-head); font-size: 1.3rem; font-weight: 600; color: var(--ink); margin-top: var(--space-4); }
 .about-card p { margin-top: var(--space-2); }
@@ -1001,4 +1017,26 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
   .chart-line, .chart-goal { stroke: CanvasText; }
   .chart-bar, .chart-dot { fill: CanvasText; }
   .chart-bar.green { fill: Highlight; }
+}
+
+/* Get Involved page: photo hero, photos on the way-to-help cards, "what happens next" steps beside the team photo, and the trust list.
+   Uses the tokens above; the photo strip reuses the About page's .field-gallery. */
+.gi-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: var(--space-7); align-items: center; }
+.gi-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: var(--space-5); }
+.gi-hero-photo, .gi-team-photo { margin: 0; }
+.gi-hero-photo img, .gi-team-photo img { width: 100%; height: auto; border-radius: var(--radius); background: var(--sand); }
+.gi-hero-photo figcaption, .gi-team-photo figcaption { margin-top: var(--space-2); font-size: var(--text-small); color: var(--ink-2); }
+.way-card h3 { display: flex; align-items: center; gap: 10px; }
+.way-icon { width: 34px; height: 34px; border-radius: 10px; display: inline-grid; place-items: center; flex: none; background: var(--color-primary-soft); color: var(--color-primary); }
+.gi-next-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: var(--space-7); align-items: center; }
+.gi-steps { margin: var(--space-5) 0 0; padding-left: 1.4em; display: grid; gap: var(--space-3); color: var(--ink-2); max-width: 60ch; }
+.gi-steps strong, .gi-trust strong { color: var(--ink); }
+.gi-trust { list-style: none; padding: 0; margin: var(--space-5) 0 var(--space-6); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-4); }
+.gi-trust li { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--color-secondary); border-radius: var(--radius-sm); padding: var(--space-4); color: var(--ink-2); }
+.gi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 860px) {
+  .gi-hero-grid, .gi-next-grid { grid-template-columns: 1fr; gap: var(--space-5); }
+}
+@media (max-width: 640px) {
+  .gi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

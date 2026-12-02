@@ -1,4 +1,4 @@
--- db/migrations/002_srca_data_model.sql: the SRCA data model, normalized to third normal form (IS 402).
+-- db/migrations/002_srca_data_model.sql: the SR&C data model, normalized to third normal form (IS 402).
 --
 -- Built from the 3NF tab of the team's design sheet ("SR&C DB Design"). docs/is402/data-model.md maps every sheet table to
 -- the table here and lists where this file deliberately differs from the sheet (and why).
@@ -35,7 +35,7 @@ BEGIN
   END IF;
 END $$;
 
--- ---- pillars: SRCA's three areas of work ------------------------------------------------------------------------------
+-- ---- pillars: SR&C's three areas of work ------------------------------------------------------------------------------
 -- Codes match src/lib/inquiry.js (PILLARS) and the field app; slugs match the public pages in src/lib/content.js.
 CREATE TABLE IF NOT EXISTS pillars (
   pillar_code  VARCHAR(30) PRIMARY KEY,
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS locations (
 -- CRM: organizations, people, inquiries, gifts, newsletter
 -- =====================================================================================================================
 
--- ---- partner_orgs: every organization SRCA works with (partners, funders, donors' trusts, universities, businesses) -------
+-- ---- partner_orgs: every organization SR&C works with (partners, funders, donors' trusts, universities, businesses) -------
 CREATE TABLE IF NOT EXISTS partner_orgs (
   partner_org_id       INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   partner_org_name     VARCHAR(200) NOT NULL UNIQUE,
@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS partner_orgs (
   created_at           TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
--- ---- contacts: every person outside SRCA (people who send inquiries, partner contacts, donors) -------------------------
+-- ---- contacts: every person outside SR&C (people who send inquiries, partner contacts, donors) -------------------------
 -- Email is unique: the inquiry route matches a repeat sender by email and attaches the new inquiry to the same contact.
 -- Last name may be empty because some people give one name only.
 CREATE TABLE IF NOT EXISTS contacts (
@@ -142,11 +142,11 @@ CREATE TABLE IF NOT EXISTS subscribers (
 );
 
 -- =====================================================================================================================
--- Programs: projects (including SRCA-run businesses), schools and students
+-- Programs: projects (including SR&C-run businesses), schools and students
 -- =====================================================================================================================
 
 -- ---- projects --------------------------------------------------------------------------------------------------------
--- A project's pillar and town are foreign keys (3NF). SRCA's own businesses (the café, the farm) are projects in the
+-- A project's pillar and town are foreign keys (3NF). SR&C's own businesses (the café, the farm) are projects in the
 -- job_creation pillar; the field app's "businesses" list is those projects (docs/is402/data-model.md).
 CREATE TABLE IF NOT EXISTS projects (
   project_id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

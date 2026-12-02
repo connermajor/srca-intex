@@ -1,6 +1,6 @@
-# Admin Guide: Running the SRCA Website
+# Admin Guide: Running the SR&C Website
 
-For SRCA staff. You do not need to know how to program. Every step names the exact button you will see.
+For SR&C staff. You do not need to know how to program. Every step names the exact button you will see.
 
 **What this guide covers today:** signing in, setting up two-step sign-in, adding and removing staff, roles, lost phones, and the audit log, and the CRM (including exporting it). Publishing updates and approving field entries are written when those screens are built (see "Coming Soon" at the end).
 
@@ -66,7 +66,7 @@ A change of role takes effect immediately, even if the person is signed in right
 *(Admins only.)*
 
 1. **Maintain Users**, then click **Delete** next to the person and confirm.
-2. If someone leaves SRCA, do this the same day.
+2. If someone leaves SR&C, do this the same day.
 
 You cannot delete your own account or the last admin.
 
@@ -105,7 +105,7 @@ If **every** admin is locked out, a technical person must reset an account direc
 - **Add someone:** press **Add Contact**, fill in the form, and answer **Consent to Contact** (did they agree, and how do you know). Each email can belong to only one contact; if it is already there, the page links you to them.
 - **Log a call, email, meeting or Messenger chat:** open the contact, fill in **Log an Interaction**, and add a **Follow Up By** date if you promised to get back to them. Due follow-ups appear on the Dashboard until you press **Mark Done**.
 - **Someone says stop:** open them and use **Record a Consent Change** (choose "Withdrew or refused"). Their page then says "Do not contact this person." Consent is never edited away; the history keeps every change.
-- **Website inquiries** appear on the contact's timeline. Set the status and who it is assigned to, then **Save**. An inquiry still "New" after five business days is flagged as overdue.
+- **Website inquiries** appear on the contact's timeline. Set the status and who it is assigned to, then **Save**. An inquiry still "New" after five business days is flagged as overdue. Inquiries from the **Get Involved** page list the person's answers for their type (for example the organization and role for a partner, or the group size for a volunteer group) under their message. A new contact's Type is set from what they chose (Give = Donor, Partner = Partner, Volunteer = Volunteer, a question = Other); change it if it is wrong. If they named an organization, add it under **Organizations** yourself once you have spoken with them.
 - **Export to a spreadsheet (admins only):** open **CRM**, choose any filters, then press **Export CSV**. The file downloads as `srca-crm-<date>.csv` with only the contacts shown. Every export is written to the audit log. Keep the file private and delete it when you are done.
 - **Delete someone (admins only):** open them and press **Delete**. This erases their inquiries, timeline and consent records, so use it only for a "please delete my information" request.
 - **Organizations** (in the staff menu) holds the funders, NGOs, universities and businesses that contacts belong to.
@@ -142,6 +142,8 @@ The field app can only record a visit **against a project or business**, so the 
 3. Under **The Place**, type the **town or village** and its **province**. If that place already exists it is reused; otherwise it is created. Leave all four place boxes blank if there is no place yet.
 4. To put the place on the **public map**, also type its **latitude and longitude** (in Google Maps, right-click the spot to copy its numbers; the Solomon Islands are at about -6 to -12 and 155 to 170). A place appears on the map once it has a position **and** has an active or completed project, or an approved field entry.
 5. Press **Add Project**. The change is written to the audit log.
+
+**Field staff can add one too.** In the field app, under the project list, **Not in the list? Add a project or business** lets them add a name, a pillar and optionally a town and province, even with no signal. These arrive as **Planned**, with **no map position**, so they do **not** appear on the public map. Open **Projects** now and then, check the name, set the status to **Active** if it is real, and add the latitude and longitude. If two phones add the same name, only one project is made. The audit log shows who added it.
 
 **To change one,** press **Edit** beside it. **To remove one,** an admin presses **Delete**, but only if it has no field entries; otherwise set its status to **Completed** so it leaves the app's list and its history stays.
 

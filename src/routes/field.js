@@ -3,6 +3,7 @@
 //
 //   GET  /api/field/lookups                                        the project and business lists, and the CSRF token
 //   POST /api/field/entries                                        save one entry (safe to send twice)
+//   POST /api/field/projects                                       add a project or business that is not in the list yet (safe to send twice)
 //   PUT  /api/field/entries/:client_id/photos/:client_photo_id     save one photo for an entry (safe to send twice)
 //
 // The most important rule: NOTHING IS EVER LOST OR DOUBLED. Every entry and photo carries an id made on the phone. If the signal drops after we
@@ -15,7 +16,7 @@
 const crypto = require('node:crypto');
 const express = require('express');
 const { audit } = require('../lib/audit');
-const { validateEntry, checkPhoto, UUID, MAX_PHOTOS_PER_ENTRY } = require('../lib/field-entry');
+const { validateEntry, validateNewProject, checkPhoto, UUID, MAX_PHOTOS_PER_ENTRY } = require('../lib/field-entry');
 
 const WRITERS = ['admin', 'editor'];       // viewers can look at the admin area but cannot record field entries
 const FOREIGN_KEY_VIOLATION = '23503';
@@ -49,12 +50,48 @@ function fieldRoutes(pool, { photoStore }) {
     const { rows } = await pool.query(
       `SELECT project_id AS id, project_name AS name, pillar_code FROM projects WHERE project_status IN ('planned', 'active', 'paused') ORDER BY project_name`);
     req.session.csrf ||= crypto.randomBytes(24).toString('hex');
-    // SRCA's own businesses (the café, the farm) are projects in the job_creation pillar; the phone lists them separately.
+    // SR&C's own businesses (the café, the farm) are projects in the job_creation pillar; the phone lists them separately.
     res.json({
       projects: rows.filter((r) => r.pillar_code !== 'job_creation').map(({ id, name }) => ({ id, name })),
       businesses: rows.filter((r) => r.pillar_code === 'job_creation').map(({ id, name }) => ({ id, name })),
       csrf: req.session.csrf,
     });
+  });
+
+  // A project or business that field staff add from the phone. It is idempotent BY NAME (ignoring capital letters): if one with that name
+  // already exists, even one made a moment ago by another phone or the office, that one is returned and nothing is created. New ones are
+  // always "planned" with no map position, so nothing appears on the public map until office staff open the Projects screen and review it.
+  router.post('/projects', express.json({ limit: '10kb' }), async (req, res) => {
+    const checked = validateNewProject(req.body);
+    if (!checked.ok) return fail(res, 422, checked.error);
+    const p = checked.value;
+    const kindOf = (pillar) => (pillar === 'job_creation' ? 'business' : 'project');
+    const existing = async (db) => (await db.query('SELECT project_id AS id, project_name AS name, pillar_code FROM projects WHERE lower(project_name) = lower($1) ORDER BY project_id LIMIT 1', [p.name])).rows[0];
+    const answer = (row, created) => ({ id: row.id, name: row.name, kind: kindOf(row.pillar_code), created });
+
+    const found = await existing(pool);
+    if (found) return res.status(200).json(answer(found, false));
+    const db = await pool.connect();
+    try {
+      await db.query('BEGIN');
+      let locationId = null;
+      if (p.place) {                                     // reuse the place if it exists; never change a position that is already saved
+        locationId = (await db.query(
+          `INSERT INTO locations (location_town, location_province) VALUES ($1, $2)
+           ON CONFLICT (location_town, location_province) DO UPDATE SET location_town = locations.location_town RETURNING location_id`, [p.place.town, p.place.province])).rows[0].location_id;
+      }
+      const { rows: [created] } = await db.query(
+        `INSERT INTO projects (pillar_code, location_id, project_name, project_status) VALUES ($1, $2, $3, 'planned') RETURNING project_id AS id, project_name AS name, pillar_code`, [p.pillar, locationId, p.name]);
+      await db.query('COMMIT');
+      await audit(pool, req, 'project_added_from_field', `${created.name} (id ${created.id}, ${created.pillar_code}, planned)`);
+      return res.status(201).json(answer(created, true));
+    } catch (err) {
+      await db.query('ROLLBACK').catch(() => {});
+      if (err.code === '23505') { const raced = await existing(pool); if (raced) return res.status(200).json(answer(raced, false)); }   // another phone added it at the same moment
+      throw err;
+    } finally {
+      db.release();
+    }
   });
 
   router.post('/entries', express.json({ limit: '100kb' }), async (req, res) => {

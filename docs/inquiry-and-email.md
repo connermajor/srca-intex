@@ -11,7 +11,7 @@ The pieces for the public inquiry form, the CRM, and the emails are written and 
 | Email wording and look | `src/lib/email-templates.js` | The auto-reply to the visitor and the note to staff |
 | Tests | `tests/building-blocks.test.js` | 16 tests, no database or network needed |
 
-## How the Public Inquiry Route Must Work (`POST /contact`)
+## How the Public Inquiry Route Must Work (`POST /get-involved`, formerly `POST /contact`)
 
 In this order. Each step has a reason; please do not skip or reorder.
 
@@ -31,7 +31,7 @@ The form page itself must include: a hidden honeypot box named `website` (hidden
 
 ## CRM Rules That Use These Pieces
 
-- **Overdue flag:** `isOverdue(inquiry.received_at, new Date(), { holidays })` for every inquiry still in status `New` with no staff reply. The CRM list shows the flag and can filter on it. Ask SRCA for its holiday list.
+- **Overdue flag:** `isOverdue(inquiry.received_at, new Date(), { holidays })` for every inquiry still in status `New` with no staff reply. The CRM list shows the flag and can filter on it. Ask SR&C for its holiday list.
 - **CSV export:** admin only. Build with `toCsv(columns, rows)`; **always** use it rather than hand-joining text. Write an audit entry (`audit(pool, req, 'crm_exported', 'N rows')`) every time.
 - **Labels, not codes:** the database stores codes (`basic_human_needs`); people read labels. Use `labelOf(list, code)` and the exported lists everywhere (form, filters, emails, export) so they never disagree.
 
@@ -70,3 +70,37 @@ The Contact page and form (`src/routes/contact.js`, `views/contact.ejs`, `views/
 **Why this form has no session token (CSRF):** a session token needs a cookie, and the privacy policy promises no cookie for someone just filling in the form. The form's own signed token, its hidden trap field, the per-address limit and consent do the protecting; the only thing a forged submission can do is create one more inquiry. The staff forms keep the session token.
 
 **Named contacts and Messenger:** `CONTACT_PEOPLE` and `MESSENGER_URL` in `src/lib/content.js`. The page says "Name coming soon" until SR&C gives names (we do not invent people); see `docs/content-needed.md`.
+
+## Get Involved Page and the Dynamic Form (2026-12-02)
+
+The Contact page became **Get Involved** at `/get-involved`: five "ways to help" cards (Give, Partner as an Organization, Volunteer or Bring a Group, Spread the Word, Ask a Question; the words are `WAYS_TO_HELP` in `src/lib/content.js`) above the same inquiry form. Each card's button links to `/get-involved?type=give#inquiry-form` (or `partner`, `volunteer`, `question`); the server pre-selects that answer, so the link works without JavaScript.
+
+**Old address:** `GET /contact` answers **301** to `/get-involved` (the query string is kept), `/contact/thanks` to `/get-involved/thanks`, and `POST /contact` answers **308**, which makes the browser re-send the same form to the new address (a 301 would turn it into a GET and lose what was typed). The file names (`src/routes/contact.js`, `views/contact.ejs`) did not change.
+
+**The first question is "How would you like to get involved?"** Only that type's questions are required, and the other sections are **ignored on the server**, whatever arrives (`validateInquiry` in `src/lib/inquiry.js`).
+
+| Type (`involvement`) | CRM contact type | Stored inquiry type | Its questions (* = required) |
+|---|---|---|---|
+| `give` | donor | `donor` | how they would like to give* (one-time, monthly, not sure), giving range*, pillars |
+| `partner` | partner | from the kind of organization: foundation or family trust = `funder`, `university`, `business`, otherwise `other` | organization name*, website, role*, kind of organization*, kind of partnership* (one or more), pillars |
+| `volunteer` | volunteer | `volunteer_mentor` | who is helping* (just me, a group, a student group), group size* (groups), school or university and program* (student groups), how they could help* (one or more), skills, when, pillars |
+| `question` | other | `other` | none extra |
+| everyone | | | name*, email*, phone, country or state*, message (* for a question, optional otherwise), newsletter, **consent*** |
+
+**Where each answer is stored.** No new table or column was needed (no migration):
+
+| Answer | Stored in |
+|---|---|
+| type | `contacts.contact_type` (a new contact; a repeat sender only if their type is still `other`, so a type staff chose is never overwritten) and `inquiries.inquiry_type` |
+| giving range | `inquiries.inquiry_giving_range` |
+| pillars | `inquiry_pillars` |
+| kind of partnership, how a volunteer could help | `inquiry_support_types` (a donor is stored as offering `funding`) |
+| partner's role and organization | `contacts.contact_job_title` ("Role, Organization", only filled if blank) |
+| student group's school and program | `contacts.contact_job_title` (only filled if blank) |
+| giving frequency, organization name, website, kind of organization, who is helping, group size, school, skills, when | `inquiries.inquiry_message`, after the visitor's own words, under the fixed heading "Answers from the Get Involved form:", one "- Label: text" line each (`composeMessage`) |
+
+Why text and not new columns: these answers are for the person replying, not for filtering, and adding columns to the schema owner's tables the day before the deadline was not worth the risk. The CRM contact page splits the block back out (`splitAnswers`) and shows it as a labelled list under the message, and both emails include it. The website is never turned into a link in the CRM. **We do not create a `partner_orgs` row from the public form**: anyone can type any organization's name, so staff add or link the organization themselves after they talk to the person.
+
+**Without JavaScript** every section is shown, each in a `<fieldset>` whose legend says who it is for ("Partners Only"). With JavaScript, `public/js/get-involved.js` hides the sections that do not apply **and disables their inputs** so they are not sent, announces each change in a polite live region, ticks the type in place when a card button is pressed, and moves focus to the error summary when the form comes back with mistakes. Errors are linked from the summary to the field (or the first choice of a group) and tied to it with `aria-describedby` and `aria-invalid`.
+
+Tests: `tests/contact.test.js` (19, real PostgreSQL: per-type rules, ignored sections, the contact type, the redirects, the no-JavaScript page, the CRM view) and `tests/building-blocks.test.js` (the rules without a database). `npm run test:a11y` checks `/get-involved` with a type chosen and in two error states, at desktop and phone width.

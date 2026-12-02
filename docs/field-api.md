@@ -16,6 +16,13 @@ Every entry has a `client_id` (a UUID made on the phone). If the signal drops af
 `200` `{ "projects": [{ "id": 1, "name": "..." }], "businesses": [{ "id": 1, "name": "..." }], "csrf": "<token>" }`
 `401` when not signed in. The phone caches this for offline use.
 
+### `POST /api/field/projects`
+Adds a project or business that is not in the list yet. Body (JSON): `{ "name": "Gizo Shave Ice", "pillar": "job_creation", "town": "Gizo", "province": "Western" }`. Town and province are optional, but together. A Job Creation project is what the app calls a business.
+
+`201` `{ "id": 7, "name": "...", "kind": "business", "created": true }` when it was made; `200` with the same shape and `"created": false` when one with that name (ignoring capital letters) already exists, which also makes a retry, or two phones adding the same one at the same moment, safe. `422` for a bad name, pillar or place; `401`, `403` as for entries. **New ones are always `planned` with no map position** (the phone's status and position are ignored), so nothing appears on the public map until office staff review it in the admin Projects screen; the creation is written to the audit log.
+
+On the phone, a project added while offline is stored with a temporary id, and an entry recorded against it has the target `local:<id>`. Sync adds the project first, then rewrites the entry's target to `project:<id>` or `business:<id>` before sending it.
+
 ### `POST /api/field/entries`
 Body (JSON):
 
@@ -48,5 +55,5 @@ Body: raw JPEG bytes, `Content-Type: image/jpeg`. `404` if the entry has not bee
 - **Editing an existing record and conflict choice.** The brief wants: if two people edit the same record before syncing, staff see both versions and choose. The phone already stores `conflict` status and the server contract reserves `409` plus a `base_version`, but there is no edit screen yet.
 - **Signing in from the field app.** Today the app expects a session cookie from the admin login. Needs a sign-in screen that works from `/field/`, and a plan for sessions that expire while a phone is offline (entries stay queued; the app asks to sign in again).
 - **Background Sync.** Sync runs when the app is open (on load, on reconnect, every 30 seconds, and the Send Now button). The browser Background Sync API could also send while the app is closed, but it only works on some browsers.
-- **PNG icons** for the install prompt, and a real SRCA logo.
+- **PNG icons** for the install prompt, and a real SR&C logo.
 - **Real-phone testing** on a low-cost Android.

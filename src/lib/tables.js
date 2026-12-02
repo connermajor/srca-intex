@@ -88,7 +88,7 @@ const TABLES = {
   // donations still point at it, so giving history is never lost by accident.
   partner_orgs: {
     key: 'partner_orgs', table: 'partner_orgs', labelField: 'partner_org_name', pk: 'partner_org_id', title: 'Organizations', singular: 'organization',
-    blurb: 'Funders, partners, universities and businesses SRCA works with. People at each one are in the CRM.',
+    blurb: 'Funders, partners, universities and businesses SR&C works with. People at each one are in the CRM.',
     fields: [
       { name: 'partner_org_name', label: 'Name', type: 'text', required: true, max: 200 },
       { name: 'partner_org_type', label: 'Type', type: 'select', required: true, options: Object.keys(ORG_TYPES), labels: ORG_TYPES, defaultValue: 'other' },

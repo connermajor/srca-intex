@@ -1,41 +1,146 @@
 <%# ===================================================================================================
-   views/contact.ejs: the public Contact page: who to contact, Messenger, and the inquiry form.
+   views/contact.ejs: the public Get Involved page (it was the Contact page; the file keeps its name so the docs' links stay right).
+   Top: the ways to help, one card each. Below: the inquiry form, with who to contact and Messenger beside it.
+
+   THE FORM IS DYNAMIC, BUT WORKS WITHOUT JAVASCRIPT (progressive enhancement):
+   * The first question is how the visitor wants to get involved. Every type's questions are in the page, each in its own <fieldset>
+     whose legend says who it is for ("Partners Only"), so without JavaScript a person sees them all and answers the one that fits.
+   * public/js/get-involved.js hides the sections that do not apply (data-when="involvement=give") AND disables their inputs, so what is
+     hidden is also not sent. It announces each change in a polite live region.
+   * The server decides what is required from the chosen type (validateInquiry), and ignores the other sections whatever arrives.
    The form follows docs/inquiry-and-email.md. Every field has a real label, hints and errors are tied to the field, and an error
    summary links to each problem. The trap field is hidden from people AND from screen readers (class, aria-hidden, no tab stop).
    Nothing here asks for a cookie: no CSRF token is used (see src/routes/contact.js for why).
    =================================================================================================== %>
-<%- include('partials/header', { description: 'Contact Solomon Rise & Care: named contacts, Messenger, and a form for donors, partners, universities and volunteers.' }) %>
+<%- include('partials/header', { description: 'Get involved with Solomon Rise & Care: give, partner as an organization, volunteer or bring a group, spread the word, or ask a question.' }) %>
 <%
   const L = lists;
   const v = (name) => (values[name] === undefined || values[name] === null ? '' : values[name]);
-  const ticked = (name, code) => { const x = values[name]; return Array.isArray(x) ? x.includes(code) : x === code; };
+  const list = (name) => (Array.isArray(values[name]) ? values[name] : values[name] ? [values[name]] : []);
   const errorKeys = Object.keys(errors);
-  const FIELD_IDS = { inquiry_type: 'f-inquiry_type', name: 'f-name', email: 'f-email', phone: 'f-phone', organization_role: 'f-organization_role', country_state: 'f-country_state',
-    pillars: 'f-pillars', support_types: 'f-support_types', giving_range: 'f-giving_range', university_program: 'f-university_program', message: 'f-message', consent_to_contact: 'f-consent' };
+  // Where each error in the summary links to: the field itself, or the FIRST choice of a group of radios or tick boxes.
+  const first = (id, options) => `${id}-${options[0][0]}`;
+  const FIELD_IDS = {
+    involvement: first('f-involvement', L.INVOLVEMENT_TYPES), giving_frequency: first('f-giving_frequency', L.GIVING_FREQUENCIES),
+    partner_support: first('f-partner_support', L.SUPPORT_TYPES), group_kind: first('f-group_kind', L.GROUP_KINDS),
+    volunteer_help: first('f-volunteer_help', L.VOLUNTEER_HELP), pillars: first('f-pillars', L.PILLARS), consent_to_contact: 'f-consent',
+  };
+  const linkTo = (key) => FIELD_IDS[key] || `f-${key}`;
 %>
 
-<section class="page-head">
-  <div class="container">
-    <p class="eyebrow">Contact</p>
-    <h1>Contact Solomon Rise &amp; Care</h1>
-    <p class="lead">Whether you want to give, partner, mentor, or bring a university team to work on a real problem, start here. A person reads every message and writes back, usually within five business days.</p>
+<%# The top half of the page is there to build confidence before anyone is asked for anything: SR&C's own photos of the work and
+   the team, the ways to help, what happens after you write, the results so far (with their as-of date), and why the numbers can be
+   trusted. Every photo is lazy-loaded except the first, and served at 480 or 800 px (srcset), so the page stays under the 1 MB limit. %>
+<% const hero = photos['crew-finished-station']; const team = photos['office-team']; %>
+<section class="page-head gi-hero">
+  <div class="container gi-hero-grid">
+    <div>
+      <p class="eyebrow">Get Involved</p>
+      <h1>Get Involved</h1>
+      <p class="lead">There are many ways to help families in the Solomon Islands. Choose the one that fits you, and a person on our team will write back, usually within five business days.</p>
+      <p class="gi-hero-actions"><a class="btn btn-primary" href="#ways-h">See the Ways to Help</a> <a class="btn btn-secondary" href="#inquiry-form">Send Us a Message</a></p>
+    </div>
+    <figure class="gi-hero-photo">
+      <img src="/img/work/<%= hero.slug %>-800.jpg" srcset="/img/work/<%= hero.slug %>-480.jpg 480w, /img/work/<%= hero.slug %>-800.jpg 800w"
+        sizes="(max-width: 860px) 100vw, 560px" alt="<%= hero.alt %>" width="800" height="600" decoding="async">
+      <figcaption><%= hero.caption %>. Local crews do the building.</figcaption>
+    </figure>
   </div>
 </section>
 
-<section class="section tight">
+<section class="section tight" aria-labelledby="ways-h">
+  <div class="container">
+    <h2 id="ways-h">Ways to Help</h2>
+    <ul class="card-grid way-grid" role="list">
+      <% ways.forEach((w) => { %>
+        <li class="card pillar-card way-card">
+          <% if (w.photo) { %>
+            <div class="card-media"><img src="/img/work/<%= w.photo.slug %>-480.jpg" srcset="/img/work/<%= w.photo.slug %>-480.jpg 480w, /img/work/<%= w.photo.slug %>-800.jpg 800w"
+              sizes="(max-width: 640px) 100vw, 380px" alt="<%= w.photo.alt %>" width="480" height="360" loading="lazy" decoding="async"></div>
+          <% } %>
+          <div class="card-body">
+            <h3><span class="way-icon"><%- icon(w.icon, 20) %></span> <%= w.title %></h3>
+            <p><%= w.text %></p>
+            <p class="way-actions">
+              <% if (w.type) { %>
+                <%# A real link (works without JavaScript: the server pre-selects the type). get-involved.js instead ticks the choice in place. %>
+                <a class="btn btn-secondary btn-sm" href="/get-involved?type=<%= w.type %>#inquiry-form" data-involve="<%= w.type %>"><%= w.cta %></a>
+              <% } %>
+              <% (w.links || []).forEach(([href, text]) => { %><a class="text-link" href="<%= href %>"><%= text %> <%- icon('arrow', 16) %></a><% }) %>
+            </p>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+
+<%# What happens next. Every promise here is already kept by the code: a person replies (nothing automatic answers for them), the
+   five-business-day overdue flag in the CRM, no payment on this site, consent and the privacy rules on the form. %>
+<section class="section tight section-tint" aria-labelledby="next-h">
+  <div class="container gi-next-grid">
+    <div>
+      <h2 id="next-h">What Happens When You Reach Out</h2>
+      <ol class="gi-steps">
+        <li><strong>A person reads your message.</strong> Nothing is answered automatically on our behalf.</li>
+        <li><strong>We aim to write back within five business days.</strong> Our admin site flags any message still waiting after that.</li>
+        <li><strong>We talk it through together.</strong> Sending the form commits you to nothing, and there is nothing to pay on this website.</li>
+        <li><strong>Your details stay private.</strong> We use them only to answer you, and you can ask us to delete them at any time (<a href="/privacy">privacy policy</a>).</li>
+      </ol>
+    </div>
+    <figure class="gi-team-photo">
+      <img src="/img/work/<%= team.slug %>-480.jpg" srcset="/img/work/<%= team.slug %>-480.jpg 480w, /img/work/<%= team.slug %>-800.jpg 800w"
+        sizes="(max-width: 860px) 100vw, 480px" alt="<%= team.alt %>" width="800" height="450" loading="lazy" decoding="async">
+      <figcaption><%= team.caption %> in Honiara. A local team runs the work.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section tight" aria-labelledby="done-h">
+  <div class="container">
+    <h2 id="done-h">What Support Has Done So Far</h2>
+    <%- include('partials/stats', { stats: results.items, results }) %>
+  </div>
+</section>
+
+<section class="section tight" aria-labelledby="trust-h">
+  <div class="container">
+    <h2 id="trust-h">Why You Can Get Involved With Confidence</h2>
+    <ul class="gi-trust">
+      <li><strong>Local people do the work.</strong> SR&amp;C hires community members: local crews build the water stations and repair homes, so every project also creates jobs.</li>
+      <li><strong>Help goes where it is needed.</strong> Local Church leaders, Relief Society sisters and ministering visits identify the families most in need. <a href="/about">How SR&amp;C works</a></li>
+      <li><strong>Results are counted, not guessed.</strong> Field staff record the work on their phones, a second person reviews each entry, and every figure shows its date. <a href="/accountability">How we count</a></li>
+      <li><strong>People are treated with dignity.</strong> We show a person's photo or story only with their consent.</li>
+    </ul>
+    <ul class="field-gallery gi-strip" role="list">
+      <% ['crew-pouring-concrete', 'crew-laying-blocks', 'crew-carrying-tank'].forEach((slug) => { const ph = photos[slug]; %>
+        <li><figure>
+          <img src="/img/work/<%= ph.slug %>-480.jpg" srcset="/img/work/<%= ph.slug %>-480.jpg 480w, /img/work/<%= ph.slug %>-800.jpg 800w"
+            sizes="(max-width: 640px) 50vw, 380px" alt="<%= ph.alt %>" width="800" height="600" loading="lazy" decoding="async">
+          <figcaption><%= ph.caption %></figcaption>
+        </figure></li>
+      <% }) %>
+    </ul>
+    <p class="small muted">Photos taken by Solomon Rise &amp; Care Association.</p>
+  </div>
+</section>
+
+<section class="section tight section-tint" aria-labelledby="form-h">
   <div class="container">
     <div class="page-split">
+      <%# The form posts to "#error-summary", so a page sent back with mistakes (or a notice) opens AT the summary and the browser focuses it,
+         with or without JavaScript. A notice and a list of mistakes never come together, so the id is used once. %>
       <div>
-        <% if (notice) { %><div class="flash flash-error" role="alert"><%= notice %></div><% } %>
+        <% if (notice) { %><div class="flash flash-error" role="alert" tabindex="-1" id="error-summary"><%= notice %></div><% } %>
         <% if (errorKeys.length) { %>
           <div class="flash flash-error" role="alert" tabindex="-1" id="error-summary">
             <strong>Please fix <%= errorKeys.length === 1 ? 'this' : 'these' %>:</strong>
-            <ul><% errorKeys.forEach((k) => { %><li><a href="#<%= FIELD_IDS[k] || 'inquiry-form' %>"><%= errors[k] %></a></li><% }) %></ul>
+            <ul><% errorKeys.forEach((k) => { %><li><a href="#<%= linkTo(k) %>"><%= errors[k] %></a></li><% }) %></ul>
           </div>
         <% } %>
 
-        <form id="inquiry-form" class="card form-card wide" method="post" action="/contact" novalidate>
-          <h2>Send Us a Message</h2>
+        <form id="inquiry-form" class="card form-card wide" method="post" action="/get-involved#error-summary" novalidate>
+          <h2 id="form-h">Tell Us How You Would Like to Help</h2>
           <p class="hint">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
 
           <%# The trap field. People never see it; bots fill every box they find. %>
@@ -46,38 +151,74 @@
           <input type="hidden" name="<%= tokenField %>" value="<%= formToken %>">
           <input type="hidden" name="source_page" value="<%= sourcePage %>">
 
-          <%- include('admin/crm/field', { id: 'f-inquiry_type', name: 'inquiry_type', label: 'What Are You Contacting Us About?', type: 'select', required: true, value: v('inquiry_type'),
-              options: L.INQUIRY_TYPES, empty: 'Choose one', error: errors.inquiry_type }) %>
-          <%- include('admin/crm/field', { id: 'f-name', name: 'name', label: 'Your Name', type: 'text', required: true, value: v('name'), max: 120, autocomplete: 'name', error: errors.name }) %>
-          <%- include('admin/crm/field', { id: 'f-email', name: 'email', label: 'Email', type: 'email', required: true, value: v('email'), max: 254, autocomplete: 'email', error: errors.email }) %>
-          <%- include('admin/crm/field', { id: 'f-phone', name: 'phone', label: 'Phone (Optional)', type: 'tel', value: v('phone'), max: 30, autocomplete: 'tel', error: errors.phone }) %>
-          <%- include('admin/crm/field', { id: 'f-country_state', name: 'country_state', label: 'Country or State', type: 'select', required: true, value: v('country_state'),
-              options: L.LOCATIONS.map((x) => [x, x]), empty: 'Choose one', error: errors.country_state }) %>
-          <%- include('admin/crm/field', { id: 'f-organization_role', name: 'organization_role', label: 'Organization and Your Role', type: 'text', value: v('organization_role'), max: 200,
-              hint: 'Required for funders, universities and businesses, or if you are writing for an organization. Leave blank if you are writing as an individual.', error: errors.organization_role }) %>
-          <%- include('admin/crm/field', { id: 'f-university_program', name: 'university_program', label: 'University and Program', type: 'text', value: v('university_program'), max: 160,
-              hint: 'Universities only.', error: errors.university_program }) %>
+          <%- include('partials/choice-group', { id: 'f-involvement', name: 'involvement', legend: 'How Would You Like to Get Involved?', type: 'radio', layout: 'list', cls: 'gi-first',
+              options: L.INVOLVEMENT_TYPES, value: v('involvement'), required: true, error: errors.involvement }) %>
+          <p class="hint gi-nojs-note">Answer the section for the option you choose. You can leave the sections for the other options blank; we only read the one you chose.</p>
+          <%# Read out when a choice shows or hides questions (filled in by get-involved.js). Polite, so it never interrupts. %>
+          <p class="sr-only" id="gi-status" role="status" aria-live="polite"></p>
 
-          <fieldset class="field check-group <%= errors.pillars ? 'has-error' : '' %>" id="f-pillars" tabindex="-1">
-            <legend>Which Pillars Interest You? <span class="req" aria-hidden="true">*</span><span class="sr-only">(required, choose at least one)</span></legend>
-            <% L.PILLARS.forEach(([code, text]) => { %>
-              <label><input type="checkbox" name="pillars" value="<%= code %>" <%= ticked('pillars', code) ? 'checked' : '' %> <%- errors.pillars ? 'aria-describedby="f-pillars-error"' : '' %>> <%= text %></label>
-            <% }) %>
-            <% if (errors.pillars) { %><p class="error-text" id="f-pillars-error"><%= errors.pillars %></p><% } %>
+          <fieldset class="form-section">
+            <legend>About You</legend>
+            <%- include('admin/crm/field', { id: 'f-name', name: 'name', label: 'Your Name', type: 'text', required: true, value: v('name'), max: 120, autocomplete: 'name', error: errors.name }) %>
+            <%- include('admin/crm/field', { id: 'f-email', name: 'email', label: 'Email', type: 'email', required: true, value: v('email'), max: 254, autocomplete: 'email', error: errors.email }) %>
+            <%- include('admin/crm/field', { id: 'f-phone', name: 'phone', label: 'Phone (Optional)', type: 'tel', value: v('phone'), max: 30, autocomplete: 'tel', error: errors.phone }) %>
+            <%- include('admin/crm/field', { id: 'f-country_state', name: 'country_state', label: 'Country or State', type: 'select', required: true, value: v('country_state'),
+                options: L.LOCATIONS.map((x) => [x, x]), empty: 'Choose one', error: errors.country_state }) %>
           </fieldset>
 
-          <fieldset class="field check-group <%= errors.support_types ? 'has-error' : '' %>" id="f-support_types" tabindex="-1">
-            <legend>How Would You Like to Help? <span class="req" aria-hidden="true">*</span><span class="sr-only">(required, choose at least one)</span></legend>
-            <% L.SUPPORT_TYPES.forEach(([code, text]) => { %>
-              <label><input type="checkbox" name="support_types" value="<%= code %>" <%= ticked('support_types', code) ? 'checked' : '' %> <%- errors.support_types ? 'aria-describedby="f-support_types-error"' : '' %>> <%= text %></label>
-            <% }) %>
-            <% if (errors.support_types) { %><p class="error-text" id="f-support_types-error"><%= errors.support_types %></p><% } %>
+          <%# ---- Give ---- %>
+          <fieldset class="form-section gi-section" id="sec-give" data-when="involvement=give">
+            <legend>Your Gift <span class="only-for">Donors Only</span></legend>
+            <p class="hint">Only if you chose "Give". There is no donation on this page: this tells us what you have in mind, and a person follows up.</p>
+            <%- include('partials/choice-group', { id: 'f-giving_frequency', name: 'giving_frequency', legend: 'How Would You Like to Give?', type: 'radio',
+                options: L.GIVING_FREQUENCIES, value: v('giving_frequency'), required: true, error: errors.giving_frequency }) %>
+            <%- include('admin/crm/field', { id: 'f-giving_range', name: 'giving_range', label: 'Giving Range', type: 'select', required: true, value: v('giving_range'), options: L.GIVING_RANGES, empty: 'Choose one',
+                hint: 'A rough idea, not a promise. For a monthly gift, the amount per year.', error: errors.giving_range }) %>
           </fieldset>
 
-          <%- include('admin/crm/field', { id: 'f-giving_range', name: 'giving_range', label: 'Giving Range', type: 'select', value: v('giving_range'), options: L.GIVING_RANGES, empty: 'Choose one',
-              hint: 'Donors and funders only. This is a rough idea, not a promise. There is no donation on this page.', error: errors.giving_range }) %>
-          <%- include('admin/crm/field', { id: 'f-message', name: 'message', label: 'Your Message', type: 'textarea', required: true, value: v('message'), max: 4000, rows: 6,
-              hint: 'Tell us a little about what you have in mind (up to 4,000 characters).', error: errors.message }) %>
+          <%# ---- Partner ---- %>
+          <fieldset class="form-section gi-section" id="sec-partner" data-when="involvement=partner">
+            <legend>Your Organization <span class="only-for">Partners Only</span></legend>
+            <p class="hint">Only if you chose "Partner as an Organization".</p>
+            <%- include('admin/crm/field', { id: 'f-org_name', name: 'org_name', label: 'Organization Name', type: 'text', required: true, value: v('org_name'), max: 200, autocomplete: 'organization', error: errors.org_name }) %>
+            <%- include('admin/crm/field', { id: 'f-org_website', name: 'org_website', label: 'Website (Optional)', type: 'url', value: v('org_website'), max: 300, autocomplete: 'url',
+                hint: 'For example, example.org', error: errors.org_website }) %>
+            <%- include('admin/crm/field', { id: 'f-org_role', name: 'org_role', label: 'Your Role', type: 'text', required: true, value: v('org_role'), max: 120, autocomplete: 'organization-title', error: errors.org_role }) %>
+            <%- include('admin/crm/field', { id: 'f-org_type', name: 'org_type', label: 'Kind of Organization', type: 'select', required: true, value: v('org_type'), options: L.ORG_TYPES, empty: 'Choose one', error: errors.org_type }) %>
+            <%- include('partials/choice-group', { id: 'f-partner_support', name: 'partner_support', legend: 'What Kind of Partnership?', type: 'checkbox',
+                options: L.SUPPORT_TYPES, value: list('partner_support'), required: true, hint: 'Choose all that apply.', error: errors.partner_support }) %>
+          </fieldset>
+
+          <%# ---- Volunteer or group ---- %>
+          <fieldset class="form-section gi-section" id="sec-volunteer" data-when="involvement=volunteer">
+            <legend>You or Your Group <span class="only-for">Volunteers and Groups Only</span></legend>
+            <p class="hint">Only if you chose "Volunteer or Bring a Group".</p>
+            <%- include('partials/choice-group', { id: 'f-group_kind', name: 'group_kind', legend: 'Who Would Be Helping?', type: 'radio', layout: 'list',
+                options: L.GROUP_KINDS, value: v('group_kind'), required: true, error: errors.group_kind }) %>
+            <div data-when="group_kind=group student_group">
+              <%- include('admin/crm/field', { id: 'f-group_size', name: 'group_size', label: 'How Many People?', type: 'text', required: true, value: v('group_size'), max: 4,
+                  hint: 'Groups only. A rough number is fine.', error: errors.group_size }) %>
+            </div>
+            <div data-when="group_kind=student_group">
+              <%- include('admin/crm/field', { id: 'f-school_program', name: 'school_program', label: 'School or University and Program', type: 'text', required: true, value: v('school_program'), max: 160,
+                  hint: 'Student groups only. For example: BYU, Information Systems.', error: errors.school_program }) %>
+            </div>
+            <%- include('partials/choice-group', { id: 'f-volunteer_help', name: 'volunteer_help', legend: 'How Could You Help?', type: 'checkbox',
+                options: L.VOLUNTEER_HELP, value: list('volunteer_help'), required: true, hint: 'Choose all that apply.', error: errors.volunteer_help }) %>
+            <%- include('admin/crm/field', { id: 'f-skills', name: 'skills', label: 'Skills to Offer (Optional)', type: 'text', value: v('skills'), max: 300,
+                hint: 'For example: teaching, nursing, building, accounting, web design.', error: errors.skills }) %>
+            <%- include('admin/crm/field', { id: 'f-timeframe', name: 'timeframe', label: 'When Could You Help? (Optional)', type: 'text', value: v('timeframe'), max: 120,
+                hint: 'A month, a season, or "flexible". We will talk with you about what fits.', error: errors.timeframe }) %>
+          </fieldset>
+
+          <%# ---- For everyone except a general question ---- %>
+          <div data-when="involvement=give partner volunteer">
+            <%- include('partials/choice-group', { id: 'f-pillars', name: 'pillars', legend: 'Which Pillars Interest You Most? (Optional)', type: 'checkbox',
+                options: L.PILLARS, value: list('pillars'), hint: 'Not needed for a general question.', error: errors.pillars }) %>
+          </div>
+
+          <%- include('admin/crm/field', { id: 'f-message', name: 'message', label: 'Your Message', type: 'textarea', value: v('message'), max: 4000, rows: 6,
+              hint: 'Required if you are asking a question. Otherwise optional: anything else you would like us to know (up to 4,000 characters).', error: errors.message }) %>
 
           <div class="field check-group">
             <label><input type="checkbox" name="newsletter_opt_in" value="on" <%= v('newsletter_opt_in') === true ? 'checked' : '' %>> Send me occasional updates about SR&amp;C (optional).</label>
@@ -90,11 +231,11 @@
             <% if (errors.consent_to_contact) { %><p class="error-text" id="f-consent-error"><%= errors.consent_to_contact %></p><% } %>
           </div>
 
-          <button class="btn btn-primary" type="submit">Send Message</button>
+          <button class="btn btn-primary" type="submit">Send</button>
         </form>
       </div>
 
-      <aside class="side-panel">
+      <aside class="side-panel" aria-label="Who to contact">
         <h2>Who to Contact</h2>
         <ul class="plain-list">
           <% people.forEach((p) => { %>
@@ -118,4 +259,5 @@
     </div>
   </div>
 </section>
+<script src="/js/get-involved.js" defer></script>
 <%- include('partials/footer') %>
