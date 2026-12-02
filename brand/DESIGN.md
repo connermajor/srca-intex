@@ -34,13 +34,7 @@ Do not rely on color alone: "approved" also says "approved", errors also say wha
 
 ### Pillars (map only)
 
-| Token | Value | Use | Contrast |
-|---|---|---|---|
-| `--pillar-education` | `#8A5D00` | Education dots on the Where We Work map, its legend and tags (a deep gold; Sun Gold is too light on white) | 5.8:1 on white |
-| `--pillar-water` | `#0051BA` | Clean Water and Shelter (Deep Ocean Blue) | 7.3:1 on white |
-| `--pillar-jobs` | `#215B33` | Job Creation (Island Forest Green) | 8.0:1 on white |
-
-Always next to the pillar's name (marker labels, filter buttons, tags), never color alone.
+The Where We Work map shows each pillar by its icon (Education: book, Clean Water and Shelter: droplet, Job Creation: people), the same icons as the Our Work pages, always beside the pillar's name. Pillars have no colors of their own.
 
 ## Type
 

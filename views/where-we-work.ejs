@@ -9,7 +9,8 @@
 <%- include('partials/header') %>
 <%
   const pillarName = (code) => { const p = map.pillars.find((x) => x.code === code); return p ? p.name : code; };
-  const pillarSlug = (code) => { const p = map.pillars.find((x) => x.code === code); return p ? p.slug : ''; };
+  // Each pillar is shown by its icon (the same one as on the Our Work pages) next to its name, never by color.
+  const pillarIcon = (code, size = 16) => { const p = map.pillars.find((x) => x.code === code); return p ? `<span class="pillar-icon" aria-hidden="true">${icon(p.icon, size)}</span>` : ''; };
   const asOf = fmtDate(map.asOf);
   const num = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 %>
@@ -36,12 +37,12 @@
           <div class="map-filters" role="group" aria-label="Show work in" data-filters hidden>
             <button type="button" class="filter-chip" aria-pressed="true" data-filter="all">All</button>
             <% map.pillars.forEach((p) => { %>
-              <button type="button" class="filter-chip" aria-pressed="false" data-filter="<%= p.code %>"><span class="swatch pillar-<%= p.slug %>" aria-hidden="true"></span><%= p.name %></button>
+              <button type="button" class="filter-chip" aria-pressed="false" data-filter="<%= p.code %>"><%- pillarIcon(p.code) %><%= p.name %></button>
             <% }) %>
           </div>
           <ul class="map-legend" aria-label="Map key">
             <% map.pillars.forEach((p) => { %>
-              <li><span class="swatch pillar-<%= p.slug %>" aria-hidden="true"></span><%= p.name %></li>
+              <li><%- pillarIcon(p.code) %><%= p.name %></li>
             <% }) %>
           </ul>
           <ul class="site-list" data-site-list>
@@ -51,7 +52,7 @@
                   <span class="site-link-name"><%= s.name %></span>
                   <span class="site-link-meta"><%= s.province %> · <%= s.entryCount %> reviewed <%= s.entryCount === 1 ? 'entry' : 'entries' %></span>
                   <span class="site-link-pillars">
-                    <% s.pillars.forEach((c) => { %><span class="pillar-tag"><span class="swatch pillar-<%= pillarSlug(c) %>" aria-hidden="true"></span><%= pillarName(c) %></span><% }) %>
+                    <% s.pillars.forEach((c) => { %><span class="pillar-tag"><%- pillarIcon(c, 15) %><%= pillarName(c) %></span><% }) %>
                   </span>
                 </a>
               </li>
@@ -75,7 +76,7 @@
               <h4>What We Do Here</h4>
               <ul class="site-projects">
                 <% s.projects.forEach((p) => { %>
-                  <li><span class="swatch pillar-<%= pillarSlug(p.pillar) %>" aria-hidden="true"></span>
+                  <li><%- pillarIcon(p.pillar, 18) %>
                     <span><strong><%= p.name %></strong><br><span class="muted small"><%= pillarName(p.pillar) %><%= p.status === 'completed' ? ', completed' : '' %></span></span></li>
                 <% }) %>
               </ul>
@@ -133,6 +134,8 @@
 </dialog>
 
 <%# The same data the list above was built from, for the map script. Not executed (type is JSON); "<" is escaped server-side. %>
+<%# The pillar icons for the map markers, ready for map.js to copy (so the icon drawings live only in src/lib/icons.js). %>
+<% map.pillars.forEach((p) => { %><template data-pillar-icon="<%= p.code %>"><%- icon(p.icon, 14) %></template><% }) %>
 <script type="application/json" id="map-data"><%- mapJson %></script>
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
 <script src="/vendor/leaflet/leaflet.js" defer></script>

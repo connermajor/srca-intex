@@ -2,7 +2,7 @@
 // public/js/map.js: the "Where We Work" map. Loaded only on /where-we-work.
 //
 // The page already lists every place with its numbers and photos (views/where-we-work.ejs). This script ADDS:
-//   1. the map (Leaflet, self-hosted in /vendor/leaflet) with one labelled marker per place, colored by pillar
+//   1. the map (Leaflet, self-hosted in /vendor/leaflet) with one labelled marker per place, showing each pillar's icon
 //   2. pillar filter buttons that filter the markers and the list together
 //   3. a details panel: left of the map on a wide screen, a bottom sheet on a phone. Focus moves into it and back.
 //   4. a photo viewer (<dialog>) for the thumbnails
@@ -28,9 +28,12 @@
   var openId = null;
   var filter = 'all';
 
-  // Pillar code -> CSS class for its color (the slug, from the server; never built from free text).
-  var pillarSlug = {};
-  data.pillars.forEach(function (p) { pillarSlug[p.code] = p.slug; });
+  // Pillar code -> its icon's SVG, copied from the <template> elements the server drew (never built from free text).
+  var pillarIcon = {};
+  data.pillars.forEach(function (p) {
+    var t = document.querySelector('template[data-pillar-icon="' + p.code + '"]');
+    pillarIcon[p.code] = t ? t.innerHTML : '';
+  });
 
   root.classList.add('is-enhanced');           // CSS: panels collapse into one-at-a-time mode
   filtersEl.hidden = false;
@@ -71,7 +74,7 @@
 
     var bounds = [];
     data.sites.forEach(function (s) {
-      var dots = s.pillars.map(function (c) { return '<span class="map-pin-dot pillar-' + pillarSlug[c] + '"></span>'; }).join('');
+      var icons = s.pillars.map(function (c) { return '<span class="map-pin-icon">' + (pillarIcon[c] || '') + '</span>'; }).join('');
       var marker = L.marker([s.lat, s.lng], {
         title: s.name + ', ' + s.province,     // the marker's accessible name and hover text
         alt: s.name,
@@ -81,7 +84,7 @@
           className: 'map-pin-wrap',
           iconSize: null,
           iconAnchor: [9, 14],
-          html: '<span class="map-pin"><span class="map-pin-dots">' + dots + '</span><span class="map-pin-label">' + escapeHtml(s.name) + '</span></span>',
+          html: '<span class="map-pin"><span class="map-pin-icons">' + icons + '</span><span class="map-pin-label">' + escapeHtml(s.name) + '</span></span>',
         }),
       }).addTo(map);
       marker.on('click', function () { openSite(s.id, marker.getElement()); });

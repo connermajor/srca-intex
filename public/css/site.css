@@ -67,11 +67,6 @@
   --err-bg: #fbeeec; --err-ink: #a33b2a; --err-line: #d9796a;
   --warn-bg: #fff4d6; --warn-ink: #4a3a05; --warn-line: #ecd48a;
 
-  /* Pillars: one color each, used ONLY for map markers, legend swatches and tags, always next to the pillar's name
-     (never color alone). Each is at least 5:1 on white, the inside of a map pin. */
-  --pillar-education: #8a5d00;   /* deep gold (Sun Gold itself is too light on white): 5.8:1 on white */
-  --pillar-water: var(--color-primary);    /* Deep Ocean Blue: 7.3:1 on white */
-  --pillar-jobs: var(--color-secondary);   /* Island Forest Green, the livelihood color: 8.0:1 on white */
 
   /* Type. */
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -361,10 +356,8 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
 /* ---------- Where We Work: the map page ---------- */
 /* The list beside the map is the real content; the map is an extra (public/js/map.js). Without JavaScript the map box
    stays hidden and every place's details show in order. With it (.is-enhanced) one place opens at a time as a panel. */
-.pillar-education { --pc: var(--pillar-education); }
-.pillar-clean-water-and-shelter { --pc: var(--pillar-water); }
-.pillar-jobs { --pc: var(--pillar-jobs); }
-.swatch { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--pc, var(--ink-3)); box-shadow: 0 0 0 2px var(--surface); vertical-align: -1px; }
+/* Pillars are shown by their icon (book, droplet, people: the same as the Our Work pages) beside their name, not by color. */
+.pillar-icon { display: inline-flex; flex: none; color: var(--ocean); }
 
 .map-layout { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 .map-main { position: sticky; top: calc(var(--header-h) + 16px); }
@@ -383,10 +376,10 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
   color: var(--ink-2); background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); cursor: pointer; }
 .filter-chip:hover { border-color: var(--ocean); color: var(--ocean); }
 .filter-chip[aria-pressed="true"] { background: var(--ocean); border-color: var(--ocean); color: var(--on-dark); }
-.filter-chip[aria-pressed="true"] .swatch { box-shadow: 0 0 0 2px var(--on-dark); }
+.filter-chip[aria-pressed="true"] .pillar-icon { color: inherit; }
 .map-legend { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--text-small); color: var(--ink-2); }
 .map-legend li { display: inline-flex; align-items: center; gap: 8px; }
-.is-enhanced .map-legend { display: none; }      /* the filter buttons carry the same swatches and names */
+.is-enhanced .map-legend { display: none; }      /* the filter buttons carry the same icons and names */
 
 .site-list { list-style: none; padding: 0; margin: var(--space-4) 0 0; border-top: 1px solid var(--line); }
 .site-list li { border-bottom: 1px solid var(--line); }
@@ -405,7 +398,8 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
 .site-panel-title:focus-visible { outline: 3px solid var(--ocean); outline-offset: 2px; }
 .site-panel h4 { margin: var(--space-5) 0 var(--space-2); font-size: var(--text-eyebrow); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ocean); }
 .site-projects, .site-entries { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.site-projects li { display: flex; gap: 10px; align-items: baseline; }
+.site-projects li { display: flex; gap: 10px; align-items: flex-start; }
+.site-projects .pillar-icon { margin-top: 2px; }
 .site-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
 .site-stats div { background: var(--sand); border-radius: var(--radius-sm); padding: 10px 12px; }
 .site-stats dt { font-size: var(--text-small); color: var(--ink-2); }
@@ -427,9 +421,9 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
 .map-pin-wrap { background: none; border: 0; }
 .map-pin { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; background: var(--surface); border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill); box-shadow: var(--shadow-1); white-space: nowrap; font: 600 0.8125rem/1.2 var(--font); color: var(--ink); cursor: pointer; }
-.map-pin-dots { display: inline-flex; }
-.map-pin-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--pc); border: 2px solid var(--surface); }
-.map-pin-dot + .map-pin-dot { margin-left: -5px; }
+.map-pin-icons { display: inline-flex; gap: 2px; padding-left: 4px; color: var(--ocean); }
+.map-pin-icon { display: inline-flex; }
+.map-pin-wrap:focus-visible .map-pin-icons, .map-pin-wrap.is-selected .map-pin-icons { color: var(--on-dark); }
 .map-pin-wrap:focus { outline: none; }
 .map-pin-wrap:focus-visible .map-pin, .map-pin-wrap.is-selected .map-pin { background: var(--ocean); border-color: var(--ocean); color: var(--on-dark); }
 .map-pin-wrap:focus-visible .map-pin { outline: 3px solid var(--sun-deep); outline-offset: 2px; }

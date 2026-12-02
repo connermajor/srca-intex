@@ -20,7 +20,7 @@ const { PILLARS } = require('./content');
 const PILLAR_SLUG = { education: 'education', basic_human_needs: 'clean-water-and-shelter', job_creation: 'jobs' };
 const PILLAR_INFO = Object.fromEntries(Object.entries(PILLAR_SLUG).map(([code, slug]) => {
   const p = PILLARS.find((x) => x.slug === slug);
-  return [code, { code, slug, name: p.title, summary: p.summary }];
+  return [code, { code, slug, name: p.title, summary: p.summary, icon: p.icon }];   // icon: a name in src/lib/icons.js
 }));
 
 const ENTRY_TYPE_LABEL = { visit: 'Site visit', people_served: 'People served', business_metrics: 'Business figures', story: 'Story' };
