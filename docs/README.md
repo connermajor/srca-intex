@@ -3,6 +3,7 @@
 | Document | What it is |
 |---|---|
 | [LOCAL-DEV.md](LOCAL-DEV.md) | **Start here:** how to run the site on your own computer in about 10 minutes |
+| [DEPLOY.md](DEPLOY.md) | **How to put a change on the live site:** one-time setup, the five-minute update, database changes, and how to go back. Written for teammates |
 | [TEAM-STATUS.md](TEAM-STATUS.md) | **Who is working on what:** a checklist per person plus an "up for grabs" list. Claim before you start so we do not build the same thing |
 | [PLAN.md](PLAN.md) | The team plan: dates, roles, status, next tasks, day-by-day |
 | [build-vs-buy.md](build-vs-buy.md) | Build, configure, or buy for the CRM, site management, and email, with a recommendation |

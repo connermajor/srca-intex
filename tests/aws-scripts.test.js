@@ -138,7 +138,7 @@ test('aws-30: -Delete needs the name typed, and keeps a final snapshot unless to
 });
 
 test('every infra script: stops with a plain message when not signed in, and never touches anything', { skip }, () => {
-  for (const script of ['aws-05-budget.ps1', 'aws-10-iam.ps1', 'aws-20-bucket-and-secrets.ps1', 'aws-30-database.ps1', 'aws-40-beanstalk.ps1']) {
+  for (const script of ['aws-00-find-resources.ps1', 'aws-05-budget.ps1', 'aws-10-iam.ps1', 'aws-20-bucket-and-secrets.ps1', 'aws-30-database.ps1', 'aws-40-beanstalk.ps1']) {
     const s = sandbox(); s.write('nologin');
     const r = s.run(script, ['-Yes']); assert.equal(r.code, 1, script); assert.match(r.out, /did not accept your sign-in/);
     assert.doesNotMatch(s.calls(), /create-|put-|attach-/, script);
@@ -192,6 +192,7 @@ test('aws-40: two servers in two zones, the database login from Secrets Manager 
   for (const k of ['SESSION_SECRET', 'MFA_ENCRYPTION_KEY', 'ADMIN_EMAIL', 'ADMIN_PASSWORD']) assert.match(opt(options, secretNs, k), new RegExp(`secret:srca/app/settings-AbCdEf:${k}$`));
   const plainNs = 'aws:elasticbeanstalk:application:environment';
   assert.equal(opt(options, plainNs, 'PHOTO_BUCKET'), `srca-photos-${ACCOUNT}-us-west-2`, 'photos go to the private bucket');
+  assert.equal(opt(options, plainNs, 'SITE_URL'), 'https://www.solomonrise-care.org', 'the site knows its own address (for links in emails)');
   assert.equal(opt(options, plainNs, 'DATABASE_INIT'), 'off'); assert.equal(opt(options, plainNs, 'DATABASE_TLS_MODE'), 'verify-full'); assert.equal(opt(options, plainNs, 'MFA_REQUIRED'), 'true');
   assert.equal(opt(options, plainNs, 'DATABASE_HOST'), 'srca-db.abc.us-west-2.rds.amazonaws.com');
   for (const secretName of ['DATABASE_PASSWORD', 'SESSION_SECRET', 'MFA_ENCRYPTION_KEY', 'ADMIN_PASSWORD']) assert.equal(opt(options, plainNs, secretName), undefined, `${secretName} must not be a plain-text property`);
@@ -254,4 +255,39 @@ test('aws-05: -Delete needs the budget name typed', { skip }, () => {
   const s = sandbox(); s.run('aws-05-budget.ps1', ['-Yes', '-Email', 'me@example.com']);
   assert.match(s.run('aws-05-budget.ps1', ['-Delete'], 'nope\n').out, /Cancelled/); assert.ok(s.has('budget.json'));
   assert.equal(s.run('aws-05-budget.ps1', ['-Delete'], 'srca-project-cap\n').code, 0); assert.ok(!s.has('budget.json'));
+});
+
+// ------------------------------------------------------------------------------------------------------------------ any teammate can deploy (aws-00)
+/** A sandbox where the AWS environment exists (as the earlier scripts left it) but this computer has NO aws-resources.json: a teammate's laptop. */
+function teammateLaptop() {
+  const s = sandbox();
+  s.write(`bucket-srca-photos-${ACCOUNT}-us-west-2`); s.write('profile-srca-eb-ec2-profile'); s.write('role-aws-elasticbeanstalk-service-role');
+  s.write('secret-srca_database_app-role.json', '{}'); s.write('secret-srca_app_settings.json', '{}'); s.write('db', 'available\n'); s.write('status', 'CREATE_COMPLETE\n');
+  return s;
+}
+
+test('aws-00: rebuilds aws-resources.json from AWS alone, with names and addresses only', { skip }, () => {
+  const s = teammateLaptop(); const r = s.run('aws-00-find-resources.ps1');
+  assert.equal(r.code, 0, r.out);
+  const found = s.resources();
+  assert.equal(found.photoBucket, `srca-photos-${ACCOUNT}-us-west-2`); assert.equal(found.ec2InstanceProfile, 'srca-eb-ec2-profile'); assert.equal(found.ebServiceRole, 'aws-elasticbeanstalk-service-role');
+  assert.match(found.dbAppSecretArn, /^arn:aws:secretsmanager:.*:secret:srca\/database\/app-role/); assert.match(found.appSettingsSecretArn, /^arn:aws:secretsmanager:.*:secret:srca\/app\/settings/);
+  assert.equal(found.dbEndpoint, 'srca-db.abc.us-west-2.rds.amazonaws.com'); assert.equal(found.siteUrl, 'https://www.solomonrise-care.org');
+  assert.doesNotMatch(s.calls(), /get-secret-value/, 'it never reads a secret VALUE');
+  assert.doesNotMatch(s.calls(), /\b(create|put|delete|update|attach|terminate)-/, 'it only looks');
+  assert.match(r.out, /aws-40-beanstalk\.ps1 -CheckOnly/);
+});
+
+test('aws-00 then aws-40: a teammate who ran nothing before can deploy', { skip }, () => {
+  const s = teammateLaptop();
+  fs.writeFileSync(path.join(s.dir, 'package.json'), JSON.stringify({ name: 'srca-intex', version: '1.2.3' })); fs.mkdirSync(path.join(s.dir, 'dist')); fs.writeFileSync(path.join(s.dir, 'dist', 'srca-intex-1.2.3.zip'), 'zip');
+  const before = s.run('aws-40-beanstalk.ps1', ['-Yes']); assert.equal(before.code, 1); assert.match(before.out, /aws-resources\.json has no/, 'without the file the deploy stops and says why');
+  assert.equal(s.run('aws-00-find-resources.ps1').code, 0);
+  const deploy = s.run('aws-40-beanstalk.ps1', ['-Yes']); assert.equal(deploy.code, 0, deploy.out); assert.match(deploy.out, /Health: Green/);
+});
+
+test('aws-00: names what is missing and saves nothing when this is the wrong account or the environment is not built', { skip }, () => {
+  const s = sandbox(); const r = s.run('aws-00-find-resources.ps1');
+  assert.equal(r.code, 1); assert.match(r.out, /Could not find:/); assert.match(r.out, /photo bucket/); assert.match(r.out, /different account/);
+  assert.ok(!fs.existsSync(path.join(s.dir, 'infra', 'aws-resources.json')), 'nothing was saved');
 });
