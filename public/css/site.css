@@ -420,6 +420,12 @@ a.tag:hover { background: var(--color-accent); color: var(--ink); }
 .crm-dl dt { font-weight: 600; color: var(--ink-2); }
 .crm-dl dd { margin: 0; overflow-wrap: anywhere; }
 .review-stack > .card + .card { margin-top: 20px; }
+/* The inquiry form's trap field: out of sight and out of the tab order for people. Bots read the page's code, not its looks, and fill it. */
+.hp-field { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.plain-list { list-style: none; padding: 0; margin: 0 0 14px; }
+.plain-list li { margin-bottom: 14px; }
+.side-panel h2 { font-size: 1.15rem; margin: 22px 0 10px; }
+.side-panel h2:first-child { margin-top: 0; }
 .photo-review { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 0; }
 .photo-review img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
 .crm-gifts { margin-top: 16px; font-size: 0.93rem; }

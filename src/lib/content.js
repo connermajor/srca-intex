@@ -69,4 +69,17 @@ We are starting two six-month pilots of businesses that SRCA owns. They hire loc
 
 const bySlug = (slug) => PILLARS.find((p) => p.slug === slug) || null;
 
-module.exports = { PILLARS, bySlug };
+// ---- the Contact page ---------------------------------------------------------------------------------------------------
+// WHO to contact. The brief wants named contact people on the Contact page. We do not have SR&C's names yet (docs/content-needed.md),
+// and we will not invent people, so each entry has a role and a clearly marked "name coming soon" until `name` is filled in. When SR&C
+// gives us the names, set `name` (and optionally `title`) here and the page updates by itself; nothing else needs to change.
+const CONTACT_PEOPLE = [
+  { area: 'Donors, Funders and Partners', blurb: 'Giving, grants, and working with SR&C.', name: null, title: null },
+  { area: 'University Projects', blurb: 'Student teams and faculty who want to work on a real SR&C problem.', name: null, title: null },
+  { area: 'Field Programs', blurb: 'Questions about the work in the Solomon Islands.', name: null, title: null },
+];
+// SR&C's Messenger page is the main way people in the Solomon Islands reach them (the faculty briefing). Set the link (for example
+// https://m.me/<page-name>) once SR&C confirms it; until then the page says Messenger is coming and does not show a broken link.
+const MESSENGER_URL = null;
+
+module.exports = { PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL };

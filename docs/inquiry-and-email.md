@@ -56,6 +56,17 @@ On AWS the server's own IAM role needs permission to send (`ses:SendEmail` on th
 | A person replies to every inquiry | The email says so; nothing automatic replies on a person's behalf |
 | Newsletter is a separate, optional choice | `newsletter_opt_in` is its own checkbox, defaults off |
 
-## Still To Build (Needs the Schema)
+## Built (2026-12-02)
 
-The public form page and its route (which calls `saveInquiry`), and the email to the assigned owner. Saving, matching repeat submitters, the CRM list, statuses, the overdue filter and the export are built (Admin, Supporters).
+The Contact page and form (`src/routes/contact.js`, `views/contact.ejs`, `views/contact-thanks.ejs`) follow the seven steps above, in that order. 13 tests (`tests/contact.test.js`) cover bots, mistakes, consent, repeat senders (even two at once), email failure, the rate limit, hostile text, and the privacy promises. The form is also checked for accessibility in its normal and error states at desktop and phone widths.
+
+| Setting | Meaning | Today on AWS |
+|---|---|---|
+| `EMAIL_TRANSPORT` | `console` prints emails to the server log; `ses` sends them | **`console`**: nothing is really sent yet. Switch to `ses` once the domain and SES are set up |
+| `EMAIL_FROM`, `EMAIL_REPLY_TO` | who the email comes from, and where replies go | not set |
+| `INQUIRY_NOTIFY_EMAIL` | who is told of a new inquiry (comma-separated). If unset, **every admin** is told | not set (admins are told) |
+| `SITE_URL` | the site's own address, used for the logo and the "Open in the Admin Site" link in emails. Never taken from the visitor's request | not set (emails have no link yet) |
+
+**Why this form has no session token (CSRF):** a session token needs a cookie, and the privacy policy promises no cookie for someone just filling in the form. The form's own signed token, its hidden trap field, the per-address limit and consent do the protecting; the only thing a forged submission can do is create one more inquiry. The staff forms keep the session token.
+
+**Named contacts and Messenger:** `CONTACT_PEOPLE` and `MESSENGER_URL` in `src/lib/content.js`. The page says "Name coming soon" until SR&C gives names (we do not invent people); see `docs/content-needed.md`.
