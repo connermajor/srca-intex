@@ -320,6 +320,12 @@ curl -i http://YOUR_ENV_DOMAIN/health/ready    # 200 {"status":"ready"} once the
 
 ## 11. Custom DNS and HTTPS
 
+> **Done 2026-12-02.** The site is **https://www.solomonrise-care.org** (domain registered at Squarespace, DNS kept at Squarespace).
+> - ACM certificate in us-west-2 for `solomonrise-care.org` and `www.solomonrise-care.org`, DNS-validated. Its two `_…acm-validations.aws` CNAME records in Squarespace must stay, or the certificate cannot renew.
+> - Squarespace DNS: the "Squarespace Defaults" preset was deleted; `www` is a CNAME to `srca-intex-prod.eba-mfzudhj4.us-west-2.elasticbeanstalk.com`. Squarespace cannot point the bare domain at a load balancer, so a Squarespace **domain forwarding** rule sends `solomonrise-care.org` to `https://www.solomonrise-care.org` (301, keeps the path).
+> - Beanstalk: 443 HTTPS listener with that certificate. Load balancer: port 80 redirects to HTTPS (301).
+> - Both load balancer settings are also in `.ebextensions/https.config` (bundled by `npm run bundle`), so later Beanstalk changes keep them.
+
 1. **Get the hostname.** Either the course gives you one (ask the TA how the CNAME is created, as in Lab 6) or you own a domain. For a domain bought in Route 53, a hosted zone is created automatically.
 2. **Request a certificate:** **Certificate Manager (ACM)** in **us-west-2** (the same Region as the load balancer), **Request**, **Request a public certificate**, your hostname, **DNS validation**. Open the request, and either click **Create records in Route 53** or add the shown CNAME record where your DNS lives. Wait for **Issued**.
 3. **Add the HTTPS listener in Beanstalk:** your environment, **Configuration**, **Instance traffic and scaling**/**Load balancer**, **Add listener**: port **443**, protocol **HTTPS**, SSL certificate = your ACM cert, SSL policy a recent TLS 1.2+ policy, default process `default`. Apply.
