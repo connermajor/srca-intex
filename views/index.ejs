@@ -2,29 +2,35 @@
 <%- include('partials/header') %>
 
 <% const hero = photo('hero'); %>
-<section class="hero" aria-labelledby="hero-h">
-  <% if (hero) { %><img class="hero-img" src="<%= hero.src %>" srcset="<%= hero.srcset %>" sizes="100vw" alt="" width="1800" height="1012" fetchpriority="high"><% } %>
-  <div class="hero-shade" aria-hidden="true"></div>
-  <div class="container hero-inner">
-    <div class="hero-copy">
-      <p class="eyebrow">Solomon Islands</p>
-      <h1 id="hero-h">Helping families learn, have clean water and safe homes, and <em>find a first job.</em></h1>
-      <p class="lead">Solomon Rise &amp; Care Association supports families in the Solomon Islands with dignity, faith and self-reliance. Local teams do the work, so the work also creates jobs.</p>
+<section class="hero hero-home" aria-labelledby="hero-h">
+  <div class="container hero-container">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">Established 2025 <span aria-hidden="true">·</span> Solomon Islands</p>
+        <h1 id="hero-h">Education, essential needs, and <em>local opportunity.</em></h1>
+        <p class="lead">Established in 2025, SRCA is a charitable association working across education, basic needs—clean water and shelter—and job creation. Its small businesses give community members experience and skills before they run businesses of their own.</p>
       <% if (signedOut) { %><p class="notice" role="status">You have been signed out.</p><% } %>
       <div class="hero-actions">
-        <a class="btn btn-sun btn-lg" href="/our-work">See Our Work</a>
-        <a class="btn btn-ghost btn-lg" href="/accountability">How We Are Accountable</a>
+          <a class="btn btn-primary btn-lg" href="/our-work">Explore Our Work</a>
+          <a class="btn btn-secondary btn-lg" href="/accountability">How We Are Accountable</a>
+        </div>
       </div>
+      <% if (hero) { %>
+        <figure class="hero-visual">
+          <img class="hero-img" src="<%= hero.src %>" srcset="<%= hero.srcset %>" sizes="(max-width: 860px) 100vw, 48vw" alt="" width="1800" height="1012" fetchpriority="high">
+          <figcaption class="hero-photo-label"><span class="hero-photo-dot" aria-hidden="true"></span>Community-led work in the Solomon Islands</figcaption>
+          <% if (hero.credit) { %><p class="hero-photo-credit">Photo: <a href="<%= hero.creditUrl %>"><%= hero.credit %></a> / Unsplash</p><% } %>
+        </figure>
+      <% } %>
     </div>
     <%# Three headline numbers, read from results.js like every other number on the site. %>
     <% const facts = ['children_in_school', 'wash_stations', 'local_team'].map((k) => results.items.find((i) => i.key === k)).filter(Boolean); %>
     <% if (facts.length) { %>
-      <ul class="hero-facts" aria-label="Results as of <%= results.asOfLabel %>">
+      <ul class="hero-facts" aria-label="Program results as of <%= results.asOfLabel %>">
         <% facts.forEach((f) => { %><li><strong><%= f.value.toLocaleString('en-US') %><%= f.plus ? '+' : '' %></strong><span><%= f.label %></span></li><% }) %>
       </ul>
     <% } %>
   </div>
-  <% if (hero && hero.credit) { %><p class="photo-credit">Photo: <a href="<%= hero.creditUrl %>"><%= hero.credit %></a> / Unsplash</p><% } %>
 </section>
 
 <section class="section section-tint" aria-labelledby="results-h">

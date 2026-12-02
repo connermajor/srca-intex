@@ -1,6 +1,6 @@
 # SRCA Brand Guide
 
-> **Status: the logo is a placeholder (version 1).** The team has agreed it stands in for now and a new logo will be made later. When it is replaced, regenerate or swap the files listed under "Logo Files" (the site reads `public/img/srca-logo.svg`, `public/img/favicon.svg`, and the app icons in `public/field/`), and revisit the palette and "The Idea" below.
+> **Status: placeholder logo.** The current logo is temporary. A new direction is being explored; do not treat any draft as final until SRCA reviews it.
 
 The identity for Solomon Rise & Care Association (SRCA): logo, colors, type, and photo guidance. It covers the website, the field app, and printed materials.
 
@@ -8,9 +8,9 @@ The identity for Solomon Rise & Care Association (SRCA): logo, colors, type, and
 
 ## The Idea
 
-**A sun rising over the water.** "Rise" is the sun and "Care" is the water (clean water is one of SRCA's three pillars). It is intentionally simple: a half circle and two wave lines. That keeps it readable at the size of a browser tab and prints cleanly in one color on a low-cost printer.
+**The logo direction is open.** Keep the Solomon Islands flag-inspired blue, yellow, and green palette. Explore symbols that feel meaningful to Solomon Islands communities, then review the concepts with SRCA before selecting a direction.
 
-**Cultural fit.** The mark uses only plain geometry. It deliberately does **not** borrow traditional patterns, carvings, canoe prows, or other designs that belong to particular communities and may carry meaning we do not understand. The palette echoes the blue, yellow, and green of the Solomon Islands flag without copying it. **Before launch, ask SRCA's local team to look at the logo and the site and tell us if anything reads wrong.**
+**Cultural fit.** Any new mark should use original geometry and avoid borrowing traditional patterns, carvings, canoe prows, shell money designs, or other community-owned motifs. The blue, green, and yellow palette is inspired by the Solomon Islands flag without reproducing it. **Ask SRCA's local team to review new concepts for local meaning, accuracy, and fit.**
 
 > **Open question for the client:** the kickoff presentation's title slide shows an existing logo (a flower with flag-colored stripes), while the project brief says SRCA has no visual identity. We designed an original mark as the brief asks and did not copy that one. Please ask the TA whether the slide's logo is official; if SRCA already uses it, the team should discuss before presenting ours as "the" brand.
 
@@ -30,13 +30,25 @@ Exports: `png/` (1200 px wide logos, 512 px icons, and the 192, 512, 180, and 32
 
 **Minimum size:** full logo, 120 px (30 mm) wide. Below that the word "Association" is too small to read, so use the compact icon. Compact icon, 16 px.
 
-**Clear space:** keep a margin around the logo equal to the height of the sun (about a quarter of the icon). Do not crowd it with text or edges.
+**Clear space:** keep an uncluttered margin around the logo, at least one quarter of the compact icon's height. Do not crowd it with text or edges.
 
 **Do not:** stretch or rotate the logo, recolor it outside the palette, put the color logo on a busy photo (use the white version over a dark area instead), or add shadows and outlines.
 
 ## Colors
 
-The site's full color, type, spacing and component rules are in **[`DESIGN.md`](DESIGN.md)** (the design system), with every contrast ratio computed. In short: the logo's **Ocean** blue (`#12456F`) and **Sun** yellow (`#F2B632`), on tan **Paper** (`#F7F1E8`), with near-black **Ink** (`#1C1B1A`) and **Night** bands (`#121417`). Green is kept for "success / approved" only. Sun is never used as text on a light background.
+The site's full color, type, spacing and component rules are in **[`DESIGN.md`](DESIGN.md)** (the design system). The identity palette takes cues from ocean, tropical greenery, sunlight, and the national flag, without recreating the flag.
+
+| Color | Hex | Use |
+|---|---|---|
+| Deep Ocean Blue | `#0051BA` | Primary actions, links, and headings |
+| Island Forest Green | `#215B33` | Growth and livelihood accents |
+| Dark Island Green | `#184426` | Small green text on light backgrounds |
+| Sun Gold | `#FCD116` | Warm highlights, tags, and decorative accents |
+| Charcoal Slate | `#1A2228` | Body copy and text on gold |
+| Crisp White | `#FFFFFF` | Main page and cards |
+| Coastal Mist | `#F4F6F8` | Secondary sections and surfaces |
+
+Interface status colors remain semantic: success green is for approved/success states. Sun Gold is never used as text on a light background; use Charcoal Slate on gold.
 
 Do not rely on color alone to carry meaning (for example, "approved" also has the word "approved").
 
@@ -54,7 +66,9 @@ Photos matter most for trust, and they carry the most risk to the people in them
 2. **Dignity over drama.** Show people as capable participants: building a water station, running a business, sitting in a classroom. Avoid pity imagery, "before and after" framing, and close-ups of distress.
 3. **Show local people leading.** SRCA's crews build the stations and its local team runs the work. Photos should show who actually does it.
 4. **Name and place, with permission.** Where the person agrees, caption with their first name and the place. Otherwise caption the activity.
-5. **Natural light and honest scenes.** No staged poses and no stock photos of the Solomon Islands.
+5. **Natural light and honest scenes.** Prefer locally made photographs of real work and places: staff maintaining a water station, students learning, families choosing improvements, or local businesses at work. Let coast, reef, rainforest, and village settings appear when they are genuinely part of the story. Avoid staged poses, disaster tourism, pity framing, and generic stock imagery labeled as Solomon Islands.
 6. **Weight.** Photos are shrunk on the phone to about 150 KB and served at the size shown. Any page used in the Solomon Islands stays under 1 MB.
 7. **Alt text on every photo:** describe what is happening, not "image of". Photos that are decoration get empty alt text.
 8. **No photos in this repository** unless SRCA has given permission and we have the consent records. The kickoff slides' photos are SRCA's and are not ours to republish.
+
+For new photography, work with local staff on names, places, language, and captions. Do not infer a person's story or community from appearance, clothing, or location alone. Keep the landscape as context and the people doing the work as the focus.
