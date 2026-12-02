@@ -160,7 +160,7 @@ const FIELD_PHOTOS = [
 // One card each. `type` is the first answer on the inquiry form (INVOLVEMENT_TYPES in inquiry.js): the card's button opens the form with it
 // chosen. Only facts SR&C gave us are used (the pillars above, the kickoff briefing). No prices, dates, trips or numbers are promised here;
 // what is still missing is listed in docs/content-needed.md. `links` are extra plain links shown under the text.
-// `photo` is the slug of one of SRCA's own photos in public/img/work/ (GET_INVOLVED_PHOTOS below, or FIELD_PHOTOS above).
+// `photo` is the slug of one of SR&C's own photos in public/img/work/ (GET_INVOLVED_PHOTOS below, or FIELD_PHOTOS above).
 const WAYS_TO_HELP = [
   { type: 'give', icon: 'heart', title: 'Give',
     text: 'Gifts pay school fees, build water and sanitation stations, repair homes for widows and the elderly, and create local jobs. There is no online donation page. Tell us how you would like to give, and a person on our team will talk it through with you.',
@@ -180,12 +180,12 @@ const WAYS_TO_HELP = [
 ];
 
 // ---------------------------------------------------------------------------------------------------
-// Get Involved page photos: more of SRCA's own photos from the materials it sent the student teams (Dec 2026), chosen so a
+// Get Involved page photos: more of SR&C's own photos from the materials it sent the student teams (Dec 2026), chosen so a
 // first-time supporter can SEE the work and the people behind it. Same rules as FIELD_PHOTOS: work, places and adults only;
 // nothing centred on children (no guardian consent recorded, brand/BRAND.md "Photo Guidance"); captions say only what the
 // picture shows. The .HEIC originals were decoded with Windows' own image decoder, then cropped to 4:3 (the office team 16:9)
 // and re-saved as JPEG without camera, date or GPS data. Files: public/img/work/<slug>-480.jpg and -800.jpg.
-// TODO before launch: SRCA confirms these photos may be used (the same open question as FIELD_PHOTOS).
+// TODO before launch: SR&C confirms these photos may be used (the same open question as FIELD_PHOTOS).
 // ---------------------------------------------------------------------------------------------------
 const GET_INVOLVED_PHOTOS = [
   { slug: 'crew-finished-station', from: 'IMG_8953.HEIC', caption: 'A local crew at a water tank and washroom they built',
@@ -203,7 +203,7 @@ const GET_INVOLVED_PHOTOS = [
   { slug: 'office-team', from: 'Office Team.HEIC', caption: 'The SR&C team in its office',
     alt: 'Fourteen members of the SR&C team, seated and standing together in their office' },
 ];
-// One lookup over both lists, so a card can name any of SRCA's photos by slug.
+// One lookup over both lists, so a card can name any of SR&C's photos by slug.
 const photoBySlug = (slug) => [...GET_INVOLVED_PHOTOS, ...FIELD_PHOTOS].find((ph) => ph.slug === slug) || null;
 
 module.exports = { PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };
