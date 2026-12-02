@@ -20,7 +20,7 @@ const totp = require('../lib/totp');
 const secretbox = require('../lib/secretbox');
 const { audit } = require('../lib/audit');
 
-const ISSUER = 'SRCA';
+const ISSUER = 'SR&C';
 
 // "Where to go after signing in" (for example the field app asks people to sign in, then returns them to /field/).
 // Only a plain path on OUR OWN site is allowed. A full address, a "//" start (which browsers read as another website), or ".." would
@@ -175,7 +175,7 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
     const step = totp.verifyTotp(pending.newSecret, code);
     if (step === null) {
       limiter.fail(key);
-      req.flash('error', 'That code did not match. Make sure the app shows the SRCA account, then type the new code.');
+      req.flash('error', 'That code did not match. Make sure the app shows the SR&C account, then type the new code.');
       return res.redirect('/account/mfa/setup');
     }
     const codes = totp.generateRecoveryCodes(10);

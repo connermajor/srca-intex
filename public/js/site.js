@@ -15,6 +15,128 @@
     });
   }
 
+  // Hide the sticky header while moving down the page; bring it back on upward scroll.
+  var siteHeader = document.querySelector('.site-header');
+  if (siteHeader) {
+    var previousScrollY = window.scrollY;
+    var headerTicking = false;
+    var updateHeaderVisibility = function () {
+      var currentScrollY = window.scrollY;
+      var movingDown = currentScrollY > previousScrollY + 5;
+      var movingUp = currentScrollY < previousScrollY - 5;
+      var menuOpen = nav && nav.classList.contains('is-open');
+      if (currentScrollY < 100 || movingUp || menuOpen) {
+        siteHeader.classList.remove('header-hidden');
+      } else if (movingDown) {
+        siteHeader.classList.add('header-hidden');
+      }
+      previousScrollY = currentScrollY;
+      headerTicking = false;
+    };
+    window.addEventListener('scroll', function () {
+      if (!headerTicking) {
+        window.requestAnimationFrame(updateHeaderVisibility);
+        headerTicking = true;
+      }
+    }, { passive: true });
+  }
+
+  // Keep the homepage header over the banner, then restore its solid surface below it.
+  var homeHero = document.querySelector('.hero-banner-section');
+  if (homeHero && document.body.classList.contains('home-page')) {
+    var pillarGrid = document.querySelector('.home-pillar-grid');
+    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var updateHomeHeader = function () {
+      document.body.classList.toggle('home-header-scrolled', homeHero.getBoundingClientRect().bottom <= 1);
+    };
+    var updatePillarDrop = function () {
+      if (!pillarGrid) return;
+      var styles = window.getComputedStyle(pillarGrid);
+      var scrollDistance = parseFloat(styles.getPropertyValue('--pillar-drop-scroll')) || 100;
+      var dropDistance = parseFloat(styles.getPropertyValue('--pillar-drop-distance')) || 160;
+      if (reducedMotion) {
+        pillarGrid.style.setProperty('--pillar-drop', dropDistance + 'px');
+        document.querySelector('.home-pillars').style.setProperty('--pillar-heading-opacity', '1');
+        return;
+      }
+      var progress = Math.min(Math.max(window.scrollY / scrollDistance, 0), 1);
+      pillarGrid.style.setProperty('--pillar-drop', (progress * dropDistance) + 'px');
+      document.querySelector('.home-pillars').style.setProperty('--pillar-heading-opacity', Math.min(Math.max((progress - .9) / .1, 0), 1));
+    };
+    var updateHomeView = function () { updateHomeHeader(); updatePillarDrop(); };
+    updateHomeView();
+    window.addEventListener('scroll', updateHomeView, { passive: true });
+    window.addEventListener('resize', updateHomeView);
+  }
+
+  // Count homepage results up when their section first enters view.
+  var countTargets = Array.prototype.slice.call(document.querySelectorAll('[data-countup]'));
+  if (countTargets.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var numberFormat = new Intl.NumberFormat('en-US');
+    var animateCount = function (element) {
+      var target = Number(element.getAttribute('data-countup'));
+      var suffix = element.getAttribute('data-count-plus') === 'true' ? '+' : '';
+      var duration = 1500;
+      var startTime = null;
+      element.textContent = '0' + suffix;
+      var tick = function (now) {
+        if (startTime === null) startTime = now;
+        var progress = Math.min((now - startTime) / duration, 1);
+        var eased = 1 - Math.pow(1 - progress, 3);
+        var value = progress === 1 ? target : Math.floor(target * eased);
+        element.textContent = numberFormat.format(value) + suffix;
+        if (progress < 1) window.requestAnimationFrame(tick);
+      };
+      window.requestAnimationFrame(tick);
+    };
+    if ('IntersectionObserver' in window) {
+      var countObserver = new IntersectionObserver(function (entries, observer) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            observer.unobserve(entry.target);
+            animateCount(entry.target);
+          }
+        });
+      }, { threshold: 0.45 });
+      countTargets.forEach(function (element) { countObserver.observe(element); });
+    } else {
+      countTargets.forEach(animateCount);
+    }
+  }
+
+  // Homepage work photos open in a keyboard-accessible, full-size viewer.
+  var lightbox = document.getElementById('results-lightbox');
+  var galleryPhotos = Array.prototype.slice.call(document.querySelectorAll('[data-gallery-photo]'));
+  if (lightbox && galleryPhotos.length && typeof lightbox.showModal === 'function') {
+    var lightboxImage = lightbox.querySelector('.photo-lightbox-image');
+    var lightboxCaption = lightbox.querySelector('.photo-lightbox-caption');
+    var photoIndex = 0;
+    var showPhoto = function (index) {
+      photoIndex = (index + galleryPhotos.length) % galleryPhotos.length;
+      var photo = galleryPhotos[photoIndex];
+      lightboxImage.src = photo.getAttribute('data-full');
+      lightboxImage.alt = photo.getAttribute('data-alt') || '';
+      lightboxCaption.textContent = (photoIndex + 1) + ' of ' + galleryPhotos.length + ' · ' + (photo.getAttribute('data-caption') || 'Community work');
+    };
+    galleryPhotos.forEach(function (photo, index) {
+      photo.addEventListener('click', function () {
+        showPhoto(index);
+        lightbox.showModal();
+        lightbox.querySelector('[data-lightbox-close]').focus();
+      });
+    });
+    lightbox.querySelector('[data-lightbox-close]').addEventListener('click', function () { lightbox.close(); });
+    lightbox.querySelector('[data-lightbox-prev]').addEventListener('click', function () { showPhoto(photoIndex - 1); });
+    lightbox.querySelector('[data-lightbox-next]').addEventListener('click', function () { showPhoto(photoIndex + 1); });
+    lightbox.addEventListener('click', function (event) {
+      if (event.target === lightbox) lightbox.close();
+    });
+    lightbox.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowLeft') { event.preventDefault(); showPhoto(photoIndex - 1); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); showPhoto(photoIndex + 1); }
+    });
+  }
+
   // 3. The "Admin sign in" button opens the sign-in pop-up (a <dialog>). Without JavaScript it is a plain link to /login.
   var dialog = document.getElementById('signin-dialog');
   if (dialog && typeof dialog.showModal === 'function') {

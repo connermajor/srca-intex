@@ -2,63 +2,106 @@
 <%- include('partials/header') %>
 
 <% const hero = photo('hero'); %>
-<section class="hero hero-home" aria-labelledby="hero-h">
-  <div class="container hero-container">
-    <div class="hero-grid">
-      <div class="hero-copy">
-        <p class="eyebrow">Established 2025 <span aria-hidden="true">·</span> Solomon Islands</p>
-        <h1 id="hero-h">Education, essential needs, and <em>local opportunity.</em></h1>
-        <p class="lead">Established in 2025, SRCA is a charitable association working across education, basic needs—clean water and shelter—and job creation. Its small businesses give community members experience and skills before they run businesses of their own.</p>
+<section class="hero hero-home hero-banner-section" aria-labelledby="hero-h">
+  <% if (hero) { %>
+    <figure class="hero-banner">
+      <img class="hero-banner-img" src="<%= hero.src %>" <% if (hero.srcset) { %>srcset="<%= hero.srcset %>" sizes="100vw"<% } %> alt="<%= hero.alt %>" width="2048" height="1536" fetchpriority="high">
+      <div class="hero-banner-shade" aria-hidden="true"></div>
+      <% if (hero.credit) { %><p class="hero-photo-credit">Photo: <a href="<%= hero.creditUrl %>"><%= hero.credit %></a> / Unsplash</p><% } %>
+    </figure>
+  <% } %>
+  <div class="container hero-banner-container">
+    <div class="hero-copy hero-banner-copy">
+        <h1 id="hero-h">A stronger future starts <em>with community.</em></h1>
+        <p class="lead">Solomon Rise &amp; Care Association works alongside families through education, clean water and safe homes, and meaningful local work.</p>
       <% if (signedOut) { %><p class="notice" role="status">You have been signed out.</p><% } %>
       <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" href="/our-work">Explore Our Work</a>
-          <a class="btn btn-secondary btn-lg" href="/accountability">How We Are Accountable</a>
-        </div>
+          <a class="btn btn-sun btn-lg" href="/accountability">Donate</a>
+          <a class="btn btn-ghost btn-lg" href="/about">Get to know SR&amp;C <%- icon('arrow', 16) %></a>
       </div>
-      <% if (hero) { %>
-        <figure class="hero-visual">
-          <img class="hero-img" src="<%= hero.src %>" srcset="<%= hero.srcset %>" sizes="(max-width: 860px) 100vw, 48vw" alt="" width="1800" height="1012" fetchpriority="high">
-          <figcaption class="hero-photo-label"><span class="hero-photo-dot" aria-hidden="true"></span>Community-led work in the Solomon Islands</figcaption>
-          <% if (hero.credit) { %><p class="hero-photo-credit">Photo: <a href="<%= hero.creditUrl %>"><%= hero.credit %></a> / Unsplash</p><% } %>
-        </figure>
-      <% } %>
     </div>
-    <%# Three headline numbers, read from results.js like every other number on the site. %>
-    <% const facts = ['children_in_school', 'wash_stations', 'local_team'].map((k) => results.items.find((i) => i.key === k)).filter(Boolean); %>
-    <% if (facts.length) { %>
-      <ul class="hero-facts" aria-label="Program results as of <%= results.asOfLabel %>">
-        <% facts.forEach((f) => { %><li><strong><%= f.value.toLocaleString('en-US') %><%= f.plus ? '+' : '' %></strong><span><%= f.label %></span></li><% }) %>
-      </ul>
-    <% } %>
+  </div>
+</section>
+
+<section class="home-pillars" aria-labelledby="home-pillars-h">
+  <div class="container">
+    <div class="home-pillars-head section-head">
+      <p class="eyebrow">Our focus</p>
+      <h2 id="home-pillars-h">Three pillars, one stronger future</h2>
+      <p class="section-lead">Education, essential support, and local jobs help families build a stronger future across the Solomon Islands.</p>
+    </div>
+    <div class="home-pillar-grid">
+    <% const pillarPhotos = {
+      education: { src: '/img/pillar-basic-needs.jpg', alt: 'A young woman holding an infant in a garden' },
+      'clean-water-and-shelter': { src: '/img/pillar-education.jpg', alt: 'Children in the Solomon Islands' },
+      jobs: { src: '/img/pillar-jobs.jpg', alt: 'Two SR&C field officers standing together' },
+    }; %>
+    <% pillars.forEach((p, index) => { const pillarPhoto = pillarPhotos[p.slug]; const pillarTitle = p.slug === 'clean-water-and-shelter' ? 'Basic Needs' : p.title; %>
+      <article class="home-pillar-card" aria-labelledby="home-pillar-<%= p.slug %>">
+        <div class="home-pillar-content">
+          <div class="home-pillar-topline">
+            <span class="home-pillar-icon" aria-hidden="true"><%- icon(p.icon, 23) %></span>
+            <h3 id="home-pillar-<%= p.slug %>"><a href="/our-work/<%= p.slug %>"><%= pillarTitle %></a></h3>
+          </div>
+          <p class="eyebrow">Pillar 0<%= index + 1 %></p>
+          <p><%= p.slug === 'clean-water-and-shelter' ? 'Clean water, safe homes, sanitation, and essential support for families.' : p.summary %></p>
+          <a class="text-link" href="/our-work/<%= p.slug %>">Explore <%= pillarTitle %> <%- icon('arrow', 16) %></a>
+        </div>
+        <div class="home-pillar-photo">
+          <img src="<%= pillarPhoto.src %>" alt="<%= pillarPhoto.alt %>" width="1200" height="1600" loading="lazy">
+        </div>
+      </article>
+    <% }) %>
+    </div>
   </div>
 </section>
 
 <section class="section section-tint" aria-labelledby="results-h">
   <div class="container">
     <div class="section-head">
-      <p class="eyebrow">Results</p>
-      <h2 id="results-h">What Has Been Done So Far</h2>
+      <p class="eyebrow">Progress so far</p>
+      <h2 id="results-h">The work, in numbers</h2>
+      <p class="section-lead">A snapshot of what SR&C and its community have accomplished together.</p>
     </div>
     <%- include('partials/stats', { stats: results.items, results }) %>
+    <div class="results-gallery" aria-label="Photos of SR&C community work">
+      <figure class="results-photo results-photo-featured">
+        <button class="results-photo-button" type="button" data-gallery-photo data-full="/img/work-homes-construction.jpg" data-alt="A timber home taking shape among tropical trees in the Solomon Islands" data-caption="Building safe homes, together" aria-label="Open photo: building safe homes, together">
+          <img src="/img/work-homes-construction.jpg" alt="" width="1125" height="1500" loading="lazy">
+          <span class="results-photo-caption">Building safe homes, together</span>
+        </button>
+      </figure>
+      <figure class="results-photo">
+        <button class="results-photo-button" type="button" data-gallery-photo data-full="/img/work-community-1.jpg" data-alt="SR&C community work in the Solomon Islands" data-caption="Community work in the Solomon Islands" aria-label="Open photo: community work in the Solomon Islands">
+          <img src="/img/work-community-1.jpg" alt="" width="1500" height="1125" loading="lazy">
+        </button>
+      </figure>
+      <figure class="results-photo">
+        <button class="results-photo-button" type="button" data-gallery-photo data-full="/img/work-community-2.jpg" data-alt="A community project in the Solomon Islands" data-caption="A community project in the Solomon Islands" aria-label="Open photo: a community project in the Solomon Islands">
+          <img src="/img/work-community-2.jpg" alt="" width="1125" height="1500" loading="lazy">
+        </button>
+      </figure>
+      <figure class="results-photo results-photo-wide">
+        <button class="results-photo-button" type="button" data-gallery-photo data-full="/img/work-community-3.jpg" data-alt="Local people taking part in community work" data-caption="Local people taking part in community work" aria-label="Open photo: local people taking part in community work">
+          <img src="/img/work-community-3.jpg" alt="" width="1125" height="1500" loading="lazy">
+        </button>
+      </figure>
+    </div>
   </div>
 </section>
 
-<section class="section" aria-labelledby="pillars-h">
-  <div class="container">
-    <div class="section-head">
-      <p class="eyebrow">Our Work</p>
-      <h2 id="pillars-h">Three Ways We Help</h2>
-    </div>
-    <div class="card-grid">
-      <% pillars.forEach((p) => { %>
-        <%- include('partials/pillar-card', { p, headingTag: 'h3' }) %>
-      <% }) %>
-    </div>
-  </div>
-</section>
+<dialog class="photo-lightbox" id="results-lightbox" aria-label="Work photos">
+  <button class="photo-lightbox-close" type="button" data-lightbox-close aria-label="Close photo viewer">&times;</button>
+  <button class="photo-lightbox-arrow photo-lightbox-prev" type="button" data-lightbox-prev aria-label="Previous photo"><%- icon('arrow', 22) %></button>
+  <figure class="photo-lightbox-figure">
+    <img class="photo-lightbox-image" alt="">
+    <figcaption class="photo-lightbox-caption" aria-live="polite"></figcaption>
+  </figure>
+  <button class="photo-lightbox-arrow photo-lightbox-next" type="button" data-lightbox-next aria-label="Next photo"><%- icon('arrow', 22) %></button>
+</dialog>
 
-<%# Where We Work: the same map tool as /where-we-work (views/partials/map-tool.ejs), right after the pillars, so a visitor
-    sees the work as real places with reviewed numbers and photos. Its headings sit under this section's h2. %>
+<%# Keep the homepage focused until there are reviewed places to feature. The complete map is always available in navigation. %>
+<% if (map.sites.length) { %>
 <section class="section section-tint map-section" aria-labelledby="map-h">
   <div class="container">
     <div class="section-head">
@@ -70,19 +113,6 @@
     <p class="map-more"><a class="text-link" href="/where-we-work">Open the full map page <%- icon('arrow', 16) %></a></p>
   </div>
 </section>
-
-<% const bandPhoto = photo('jobs'); %>
-<section class="band" aria-labelledby="model-h">
-  <% if (bandPhoto) { %><img class="band-img" src="<%= bandPhoto.src %>" srcset="<%= bandPhoto.srcset %>" sizes="(max-width: 980px) 100vw, 58vw" alt="" width="1200" height="1546" loading="lazy"><% } %>
-  <div class="band-shade" aria-hidden="true"></div>
-  <div class="container">
-    <p class="eyebrow">How We Work</p>
-    <h2 id="model-h">Local Teams Do the Work. Every Result Is Checked.</h2>
-    <%# The team size comes from results.js like every other number on the site. %>
-    <% const team = results.items.find((i) => i.key === 'local_team'); %>
-    <p><%= team ? `A local team of ${team.value.toLocaleString('en-US')} people` : 'A local team' %>, based in Honiara, builds the water stations, repairs homes and works with families. They record each visit where it happens, a second person reviews it, and only reviewed work is counted on this site.</p>
-    <p><a class="btn btn-sun" href="/accountability">See How We Count Results</a></p>
-  </div>
-</section>
+<% } %>
 
 <%- include('partials/footer') %>

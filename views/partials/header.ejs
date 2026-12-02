@@ -9,7 +9,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><%= title.includes('Solomon Rise') ? title : `${title} | SRCA` %></title>
+  <title><%= title.includes('Solomon Rise') ? title : `${title} | SR&C` %></title>
   <% if (typeof description !== 'undefined' && description) { %><meta name="description" content="<%= description %>"><% } %>
   <% if (typeof noindex !== 'undefined' && noindex) { %><meta name="robots" content="noindex"><% } %>
   <meta name="theme-color" content="#0051BA">
@@ -22,14 +22,18 @@
   <link rel="stylesheet" href="/css/site.css">
   <script src="/js/boot.js"></script>
 </head>
-<body>
+<body class="<%= path === '/' ? 'home-page' : '' %><%= user ? ' has-admin-bar' : '' %>">
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="site-header">
     <div class="container header-row">
       <a class="brand" href="/">
         <img class="brand-logo-mark" src="/img/srca-mark.jpg" alt="" width="56" height="56">
-        <img class="brand-logo-word" src="/img/srca-wordmark.jpg" alt="Solomon Rise &amp; Care, home" width="414" height="50">
+        <% if (path === '/') { %>
+          <span class="home-brand-word">Solomon Rise &amp; Care</span>
+        <% } else { %>
+          <img class="brand-logo-word" src="/img/srca-wordmark.jpg" alt="Solomon Rise &amp; Care, home" width="414" height="50">
+        <% } %>
       </a>
 
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">

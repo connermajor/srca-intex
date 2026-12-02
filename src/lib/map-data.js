@@ -9,7 +9,7 @@
 //   3. No personal information leaves this file: no consent names, no student, no staff names, no device, no GPS reading
 //      of the phone. Entry NOTES are left out too: they are free text written in the field and can contain a name
 //      ("Guardian paid half"), and approving an entry checks that it is accurate, not that its notes are fit to publish.
-//      If SRCA wants a public sentence per entry later, it should be a separate, reviewed "public caption" field.
+//      If SR&C wants a public sentence per entry later, it should be a separate, reviewed "public caption" field.
 //
 // A "site" is a row in `locations` (a town or village) that has latitude and longitude. An entry's place is its own
 // location_id when the phone sent one, otherwise its project's location. Sites with no coordinates are left off.
@@ -70,7 +70,7 @@ async function getMapData(pool) {
             OR EXISTS (SELECT 1 FROM projects p WHERE p.location_id = l.location_id AND p.project_status IN ('active', 'completed')))
      ORDER BY l.location_province, l.location_town`);
 
-  // What SRCA does at each site: its projects (active and completed, plus any project with approved entries there).
+  // What SR&C does at each site: its projects (active and completed, plus any project with approved entries there).
   const projectsQ = pool.query(`
     SELECT p.project_name, p.pillar_code, p.project_status, p.location_id
       FROM projects p WHERE p.project_status IN ('active', 'completed')
@@ -139,7 +139,7 @@ async function getMapData(pool) {
   return {
     // "As of" is when these counts were calculated. They change the moment a reviewer approves another entry.
     asOf: new Date().toISOString(),
-    source: 'Approved SRCA field entries',
+    source: 'Approved SR&C field entries',
     pillars: Object.values(PILLAR_INFO),
     sites: out,
   };

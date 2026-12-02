@@ -2,7 +2,7 @@
 <div class="stat-grid">
   <% stats.forEach((s) => { %>
     <div class="stat">
-      <p class="stat-value"><%= s.value.toLocaleString('en-US') %><%= s.plus ? '+' : '' %></p>
+      <p class="stat-value" data-countup="<%= s.value %>" data-count-plus="<%= s.plus ? 'true' : 'false' %>" aria-label="<%= s.value.toLocaleString('en-US') %><%= s.plus ? '+' : '' %>"><%= s.value.toLocaleString('en-US') %><%= s.plus ? '+' : '' %></p>
       <p class="stat-label"><%= s.label %></p>
       <p class="stat-detail"><%= s.detail %></p>
     </div>

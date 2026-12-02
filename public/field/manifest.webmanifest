@@ -1,6 +1,6 @@
 {
-  "name": "SRCA Field Entry",
-  "short_name": "SRCA Field",
+  "name": "SR&C Field Entry",
+  "short_name": "SR&C Field",
   "description": "Record project visits, people served and business results, even with no signal.",
   "start_url": "/field/",
   "scope": "/field/",
