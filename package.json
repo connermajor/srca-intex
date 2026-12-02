@@ -10,7 +10,8 @@
     "dev": "node --env-file=.env server.js",
     "test:field": "node tests/field/offline.e2e.mjs",
     "test:a11y": "node tests/a11y/public-pages.e2e.mjs",
-    "db:bundle": "node scripts/build-db-bundle.js"
+    "db:bundle": "node scripts/build-db-bundle.js",
+    "test:field:real": "node tests/field/real-server.e2e.mjs"
   },
   "engines": {
     "node": "22.x"
@@ -18,6 +19,7 @@
   "license": "UNLICENSED",
   "private": true,
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1184.0",
     "@aws-sdk/client-sesv2": "^3.1182.0",
     "bcryptjs": "^3.0.3",
     "connect-pg-simple": "^10.0.0",

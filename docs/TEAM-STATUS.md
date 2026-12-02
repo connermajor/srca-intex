@@ -40,7 +40,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 
 ## Conner
 
-**Working on now:** the five core build items (field sync routes, inquiry form, CRM list, review queue, public results), each as its own small PR, in that order.
+**Working on now:** the five core build items, each as its own small PR, in this order: (1) field sync routes: built, in review; (2) inquiry form + Contact; (3) CRM list; (4) review queue; (5) public results.
 
 **Done and merged**
 - [x] Repo, protected `main`, CI, local setup guide (#1, #7)
