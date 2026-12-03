@@ -181,7 +181,6 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
 .home-page.has-admin-bar .admin-bar { position: relative; z-index: 49; background: rgba(11, 45, 84, .86); }
 .home-page.has-admin-bar .hero-banner { top: calc(-1 * (var(--header-h) + var(--home-admin-offset, 56px))); }
 .home-page .hero-banner-copy { position: relative; isolation: isolate; }
-.home-page .hero-banner-copy::before { position: absolute; z-index: -1; inset: -24px -48px; border-radius: 30px; background: linear-gradient(90deg, rgba(7,27,43,.42), rgba(7,27,43,.24) 68%, rgba(7,27,43,0)); content: ""; pointer-events: none; }
 .header-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: var(--header-h); flex-wrap: wrap; }
 .brand { display: inline-flex; align-items: center; text-decoration: none; color: var(--ink); }
 .brand { gap: 8px; }
@@ -198,6 +197,10 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
 .home-page.home-header-scrolled .nav-dropdown-toggle { color: var(--ink-2); border-color: var(--line); background: var(--surface); }
 .nav-dropdown { position: absolute; z-index: 60; top: 100%; left: 0; display: grid; min-width: 230px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--color-bg); box-shadow: 0 14px 36px rgba(11,45,84,.18);
   visibility: hidden; opacity: 0; pointer-events: none; transform: translateY(4px); transition: opacity .14s ease .06s, transform .14s ease .06s, visibility 0s linear .2s; }
+/* The nav sits at the right edge of the header, so the last two menus open leftward from their item's right edge instead of running off the
+   screen; max-width is a backstop for narrow desktop windows (below 1101px the menus are in the stacked mobile nav instead). */
+.nav-item:nth-last-child(-n+2) > .nav-dropdown { left: auto; right: 0; }
+.nav-dropdown { max-width: calc(100vw - 32px); }
 .nav-item:hover > .nav-dropdown, .nav-item.is-open > .nav-dropdown { visibility: visible; opacity: 1; pointer-events: auto; transform: translateY(0); transition-delay: 0s; }
 .site-nav .nav-dropdown a:not(.btn) { display: flex; align-items: center; min-height: 42px; padding: 9px 12px; border: 0; border-radius: 9px; color: var(--ink-2); text-shadow: none; white-space: nowrap; }
 .site-nav .nav-dropdown a:not(.btn):hover, .site-nav .nav-dropdown a:focus-visible { color: var(--ocean); background: var(--ocean-soft); }
