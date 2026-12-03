@@ -33,7 +33,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 | Real-phone tests: QR code for two-step sign-in, field app on a low-cost Android | Not yet done on any real phone | A phone | **Ready to do.** The live site is on HTTPS and deployed (2026-12-02), so a phone can now install the field app. Needs a person with an Android phone |
 | Email from the SR&C domain (SPF, DKIM, DMARC) | Graded requirement | The domain `solomonrise-care.org` (DNS is at Squarespace, Heber's account) | **In progress.** SES script, DNS checker and guide are merged (#60, #61). The SES domain exists; AWS production access is requested and AWS asked for more detail (answered). **Blocked on the six DNS records at Squarespace** (see `docs/is404/email-setup-guide.md`, step 3). Until then emails print to the server log |
 | Custom domain + HTTPS with redirect | IS 404 requirement | A domain | **Done**: Heber and Conner (#36). `https://www.solomonrise-care.org` is live, HTTP redirects to HTTPS, the bare domain redirects to `www`, listener settings kept in `.ebextensions/https.config` |
-| Site management: staff edit page text with drafts, publishing and history | Graded requirement | Heber's OK on the new table | **Built as Page Text, PR #53.** Needs Heber to approve `db/migrations/004_page_versions.sql`, then a deploy with the database step |
+| Site management: staff edit page text with drafts, publishing and history | Graded requirement | Heber's OK on the new table | **Done and live** (Page Text, #53). Covers the three pillar pages only, not business profiles or stories |
 | AI inquiry triage: type, pillar, owner, priority, draft reply | Graded requirement | A Bedrock model switched on | **Built and merged** (#52 service, #55 CRM panel, Heber). **AWS refused model access for our account on 2026-12-03**, so it runs on keyword rules and the screen says so. Documented in `docs/ai/ai-services.md`, with what SR&C does later |
 | Backup restore test (one, with a screenshot) | IS 404 / brief requirement | Database exists | **Done 2026-12-03** (Conner): restored to a new copy, five tables matched the original, copy deleted. Screenshots in `docs/is404/evidence/` |
 | Pijin language toggle (optional stretch) | Faculty mentioned it | A fluent reviewer | |
@@ -74,15 +74,15 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 - [x] Page Text (site management) built: **PR #53 open, waiting on Heber** for migration 004
 
 **Still to do**
-- [ ] Run the spending alarm (`pwsh ./infra/aws-05-budget.ps1 -Email ...`) and confirm AWS's email
+- [x] Spending alarm: budget `srca-project-cap` ($100 a month, alerts at $25, $50, $75 and $90) exists
 - [x] Headline numbers on the home page calculated from approved entries
 - [x] Two-step sign-in tested on the live site with a real phone's authenticator app (set up, signed out, signed in again with a code)
 - [ ] Real-phone test: install the field app, record entries in airplane mode, reconnect, check the review queue
 - [ ] Email: get the six DNS records added (Heber), run `node scripts/check-email-dns.js` until OK, then `aws-50-ses.ps1`, send a test, screenshot the headers, deploy with `-EmailFrom`
 - [x] AI model: **not available** (AWS refused every model for our account, 2026-12-03). Decided not to add another AI service; documented in `docs/ai/ai-services.md` and the disclosure statement
-- [ ] One redeploy for all of it: `npm run bundle`, `aws-10`, `aws-40` (and the database step if Page Text, #53, is merged)
+- [x] Redeploy done 2026-12-03 (Health Green, rolling): the new field app, Page Text, the CRM AI panel, project cards, Our Businesses and About additions are live. Email and an AI model stay off
 - [x] Backup restore test with a screenshot (2026-12-03)
-- [ ] Commit the AWS evidence screenshots (`docs/is404/evidence/`) and fill in the red `[FILL]` blanks in the IS 404 handoff
+- [x] IS 404 handoff blanks all filled and the final PDF built. The evidence screenshots stay on Conner's computer on purpose (they show the AWS account number); they are not committed
 - [ ] Delete the temporary AWS access key and the teammates' users after the project
 
 ---

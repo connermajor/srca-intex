@@ -37,13 +37,13 @@ About **72%** of the official checklist was done on Wednesday night; more has la
 - [x] **AI triage screen in the CRM:** done (#55). It names the engine that made each suggestion and logs accepts and overrides.
 - [ ] **Maintain screens** for tables that don't have one yet.
 - [ ] **Dry run of the admin guide:** follow `docs/admin-guide.md` as if you were SR&C staff with no developer: publish an update, approve a field entry, export the CRM. Write down anything confusing.
-- [ ] **Approve the site-management table:** `db/migrations/004_page_versions.sql` in PR #53 (one new table, `page_versions`). Then add it to the ERD and the 3NF workbook.
+- [x] **Site-management table** (`page_versions`, migration 004): merged and applied to the live database. Heber: please add it to the ERD and the 3NF workbook.
 
 ## Conner: AWS, Backend and Submission (about 14 to 16 hours, with his AI assistant)
 
 - [ ] **Email setup** (SES, SPF, DKIM, DMARC) and the **backup restore test.** _Restore test DONE 2026-12-03 (counts matched, screenshots saved). Email: script, checker and guide are merged (#60, #61); waiting on the six DNS records at Squarespace (Heber), then verify, test, deploy._
-- [ ] **IS 404 PDF items:** the saved Beanstalk configuration, the CloudShell outputs, the remaining blanks in the handoff. _Handoff text corrected and `infra/cloudshell-evidence.sh` written (#56). Still to do: run it in CloudShell, take the RDS Databases list screenshot, the restore result, then build with `--final`._
-- [~] **Site management:** built as **Page Text** (PR #53). Waiting on Heber's OK for the migration, then a deploy with the database step.
+- [x] **IS 404 PDF items:** done 2026-12-03. The saved configuration, the CloudShell output, the screenshots and every blank are filled from the real evidence, and the final 14-page PDF is built (`docs/is404/handoff.pdf`).
+- [x] **Site management:** built as **Page Text** (#53), merged and live. Staff edit the three pillar pages with drafts, publishing and version history.
 - [x] **The AI service,** its documentation (service, data, cost, behavior when down), and the **30-inquiry accuracy test.** _Built and documented (#52, `docs/ai/ai-services.md`). AWS refused model access for our account on 2026-12-03, so it runs on keyword rules (tested on our 30 inquiries); the documents explain this plainly and what SR&C does later._
 - [ ] **Real-phone test** of the field app, the spending alarm, and **asking SR&C** for contact names, the Messenger link and reports.
 - [ ] **Assembling** the AI disclosure, the pitch content, the final PDF, the code zip, and the submission.
