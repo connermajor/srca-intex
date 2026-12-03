@@ -1,13 +1,16 @@
 <%# =====================================================================================================
-   views/partials/map-tool.ejs: the Where We Work map tool (places list, place details, map, full screen, photo viewer).
+   views/partials/map-tool.ejs: the Where We Work map tool (project cards, the map, full screen, photo viewer).
    Used by the /where-we-work page and the home page.
    Variables: map (src/lib/map-data.js getMapData), mapJson (the same as safe JSON for public/js/map.js),
-              level (optional): the heading level of "Places", default 2. Place names and their sections sit one and two
-              levels below it, so the outline stays right on any page.
+              level (optional): the heading level of "Projects", default 2. Each card's title sits one
+              level below it, so the outline stays right on any page.
 
-   Built so the LIST is the real content and the map is an extra: every place, its numbers and its photos are in the HTML,
-   so it works without JavaScript, with a keyboard or screen reader, and when the map tiles fail to load.
-   public/js/map.js adds the map, the filter buttons, the place panel (bottom sheet on a phone), full screen and the photo viewer.
+   THE CARDS: one per project with approved field work: a cover photo from one of its approved entries (only with consent), its public
+   description (written on the Projects form), and its numbers, added up from its approved entries, with the latest month. Single entries
+   are never shown on their own; they change a project's numbers.
+   Built so the HTML is the real content and the map is an extra: every card is in the page, so it works without JavaScript, with a
+   keyboard or screen reader, and when the map tiles fail to load. public/js/map.js adds the map (a pin per place), the filters,
+   "Show more", choosing a card or a pin (the map moves and opens a popup), full screen and the photo viewer.
    Only one map tool per page (it uses fixed ids such as #map).
    =================================================================================================== %>
 <%
@@ -16,6 +19,8 @@
   const pillarIcon = (code, size = 16) => { const p = map.pillars.find((x) => x.code === code); return p ? `<span class="pillar-icon" aria-hidden="true">${icon(p.icon, size)}</span>` : ''; };
   const asOf = fmtDate(map.asOf);
   const num = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const fmtMonth = (ym) => { const [y, m] = String(ym).split('-'); return `${MONTHS[Number(m) - 1] || ''} ${y}`.trim(); };   // "2026-11" -> "November 2026"
 %>
 <%
   const lvl = typeof level === 'number' ? level : 2;
@@ -25,91 +30,60 @@
         that places appear once work is recorded and reviewed. Hiding it made the page look unfinished. %>
     <div class="map-layout" data-map-root>
       <div class="map-side" data-map-side>
-        <div class="site-list-wrap" data-site-list-wrap>
-          <<%= hPlaces %> id="places-heading" class="map-side-title">Places</<%= hPlaces %>>
-          <div class="map-filters" role="group" aria-label="Show work in" data-filters hidden>
-            <button type="button" class="filter-chip" aria-pressed="true" data-filter="all">All</button>
-            <% map.pillars.forEach((p) => { %>
-              <button type="button" class="filter-chip" aria-pressed="false" data-filter="<%= p.code %>"><%- pillarIcon(p.code) %><%= p.name %></button>
-            <% }) %>
-          </div>
-          <ul class="map-legend" aria-label="Map key">
-            <% map.pillars.forEach((p) => { %>
-              <li><%- pillarIcon(p.code) %><%= p.name %></li>
-            <% }) %>
-          </ul>
-          <% if (!map.sites.length) { %>
-            <div class="aside-card" data-no-places>
-              <p class="muted"><strong>No places yet.</strong> A place appears on this map once field staff record work there and a reviewer approves it. As of <%= asOf %>.</p>
-            </div>
-          <% } %>
-          <ul class="site-list" data-site-list>
-            <% map.sites.forEach((s) => { %>
-              <li data-site-item="<%= s.id %>" data-pillars="<%= s.pillars.join(' ') %>">
-                <a class="site-link" href="#<%= s.slug %>" data-site-link="<%= s.id %>">
-                  <span class="site-link-name"><%= s.name %></span>
-                  <span class="site-link-meta"><%= s.province %> · <%= s.entryCount %> reviewed <%= s.entryCount === 1 ? 'entry' : 'entries' %></span>
-                  <span class="site-link-pillars">
-                    <% s.pillars.forEach((c) => { %><span class="pillar-tag"><%- pillarIcon(c, 15) %><%= pillarName(c) %></span><% }) %>
-                  </span>
-                </a>
-              </li>
-            <% }) %>
-          </ul>
-          <p class="asof">Counted from <%= map.source.toLowerCase() %>, as of <%= asOf %>.</p>
+        <div class="feed-head">
+          <<%= hPlaces %> id="places-heading" class="map-side-title">Projects</<%= hPlaces %>>
+          <p class="feed-count" data-feed-count data-projects="<%= map.projects.length %>" data-places="<%= map.sites.length %>"><%= map.projects.length %> <%= map.projects.length === 1 ? 'project' : 'projects' %> in <%= map.sites.length %> <%= map.sites.length === 1 ? 'place' : 'places' %></p>
         </div>
-
-        <%# One article per place. Without JavaScript they all show, one after another. With it, the chosen one opens as a panel. %>
-        <div class="site-details" data-site-details>
-          <% map.sites.forEach((s) => { %>
-            <article class="site-panel" id="<%= s.slug %>" data-site-panel="<%= s.id %>" aria-labelledby="<%= s.slug %>-title">
-              <div class="site-panel-head">
-                <div>
-                  <<%= hSite %> class="site-panel-title" id="<%= s.slug %>-title" tabindex="-1"><%= s.name %></<%= hSite %>>
-                  <p class="muted small"><%= s.province %>, Solomon Islands</p>
-                </div>
-                <button type="button" class="btn btn-secondary btn-sm site-panel-close" data-close-panel hidden>Back to All Places</button>
-              </div>
-
-              <<%= hSub %> class="site-panel-sub">What We Do Here</<%= hSub %>>
-              <ul class="site-projects">
-                <% s.projects.forEach((p) => { %>
-                  <li><%- pillarIcon(p.pillar, 18) %>
-                    <span><strong><%= p.name %></strong><br><span class="muted small"><%= pillarName(p.pillar) %><%= p.status === 'completed' ? ', completed' : '' %></span></span></li>
-                <% }) %>
-              </ul>
-
-              <<%= hSub %> class="site-panel-sub">Results Here</<%= hSub %>>
-              <dl class="site-stats">
-                <div><dt>Reviewed field entries</dt><dd><%= num(s.entryCount) %></dd></div>
-                <% s.metrics.forEach((m) => { %>
-                  <div><dt><%= m.label %></dt><dd><%= num(m.value) %></dd></div>
-                <% }) %>
-              </dl>
-              <p class="asof">Counted from approved field entries<%= s.latestEntry ? `, the latest dated ${fmtDate(s.latestEntry + 'T12:00:00')}` : '' %>. As of <%= asOf %>.</p>
-
-              <% if (s.recent.length) { %>
-                <<%= hSub %> class="site-panel-sub">Recent Field Entries</<%= hSub %>>
-                <ul class="site-entries">
-                  <% s.recent.forEach((e) => { %>
-                    <li>
-                      <p class="site-entry-line"><strong><%= e.typeLabel %></strong> <span class="muted">· <%= fmtDate(e.date + 'T12:00:00') %> · <%= pillarName(e.pillar) %></span></p>
-                      <% if (e.photos.length) { %>
-                        <div class="site-photos">
-                          <% e.photos.forEach((ph, i) => { const alt = `Field photo ${i + 1}: ${e.typeLabel.toLowerCase()} for ${e.project} in ${s.name}, ${fmtDate(e.date + 'T12:00:00')}`; %>
-                            <a class="site-photo" href="<%= ph.url %>" data-photo data-alt="<%= alt %>"><img src="<%= ph.url %>" alt="<%= alt %>" width="96" height="96" loading="lazy" decoding="async"></a>
-                          <% }) %>
-                        </div>
-                      <% } else { %>
-                        <p class="muted small">No photo shared for this entry.</p>
-                      <% } %>
-                    </li>
-                  <% }) %>
-                </ul>
-              <% } %>
-            </article>
+        <div class="map-filters" role="group" aria-label="Show work in" data-filters hidden>
+          <button type="button" class="filter-chip" aria-pressed="true" data-filter="all">All</button>
+          <% map.pillars.forEach((p) => { %>
+            <button type="button" class="filter-chip" aria-pressed="false" data-filter="<%= p.code %>"><%- pillarIcon(p.code) %><%= p.name %></button>
           <% }) %>
         </div>
+        <ul class="map-legend" aria-label="Map key">
+          <% map.pillars.forEach((p) => { %><li><%- pillarIcon(p.code) %><%= p.name %></li><% }) %>
+        </ul>
+        <p class="feed-place" data-place-filter hidden><%- icon('pin', 16) %><span>Showing <strong data-place-name></strong></span>
+          <button type="button" class="btn btn-secondary btn-sm" data-clear-place>All Places</button></p>
+
+        <% if (!map.projects.length) { %>
+          <div class="aside-card" data-no-places>
+            <p class="muted"><strong>No projects on the map yet.</strong> A project appears here once field staff record work for it and a reviewer approves that work. As of <%= asOf %>.</p>
+          </div>
+        <% } %>
+
+        <%# One card per project with approved work, most recent work first. Its numbers are added up from its approved field entries. %>
+        <ul class="entry-feed" data-entry-feed>
+          <% map.projects.forEach((p) => {
+               const alt = `Field photo from ${p.name} in ${p.place}`;
+               const stats = p.metrics.slice(0, 2); %>
+            <li class="entry-item" data-project-item="<%= p.id %>" data-site="<%= p.siteId %>" data-pillar="<%= p.pillar %>">
+              <article class="entry-card" id="<%= p.slug %>" aria-labelledby="<%= p.slug %>-title">
+                <% if (p.photo) { %>
+                  <a class="entry-photo" href="<%= p.photo.url %>" data-photo="<%= p.id %>" data-alt="<%= alt %>">
+                    <img src="<%= p.photo.url %>" alt="<%= alt %>" width="112" height="112" loading="lazy" decoding="async">
+                    <% if (p.photoCount > 1) { %><span class="entry-photo-count"><%= p.photoCount %> photos</span><% } %>
+                  </a>
+                <% } else { %>
+                  <div class="entry-photo entry-photo-none" aria-hidden="true"><%- pillarIcon(p.pillar, 36) %></div>
+                <% } %>
+                <div class="entry-body">
+                  <p class="entry-pillar"><%- pillarIcon(p.pillar, 14) %><%= pillarName(p.pillar) %><%= p.status === 'completed' ? ' · Completed' : '' %></p>
+                  <<%= hSite %> class="entry-title" id="<%= p.slug %>-title"><%= p.name %></<%= hSite %>>
+                  <% if (p.description) { %><p class="entry-desc"><%= p.description %></p><% } %>
+                  <ul class="entry-stats" aria-label="Results">
+                    <% stats.forEach((m) => { %><li data-metric="<%= m.type %>" data-value="<%= m.value %>"><strong><%= num(m.value) %></strong> <%= m.label.charAt(0).toLowerCase() + m.label.slice(1) %><%= m.latest ? ' (latest)' : '' %></li><% }) %>
+                    <li data-metric="entries" data-value="<%= p.entryCount %>"><strong><%= num(p.entryCount) %></strong> reviewed field <%= p.entryCount === 1 ? 'entry' : 'entries' %></li>
+                  </ul>
+                  <p class="entry-meta"><%- icon('pin', 14) %><span><a href="#site-<%= p.siteId %>" data-site-link="<%= p.siteId %>"><%= p.place %></a>, <%= p.province %> · latest <time datetime="<%= p.latestMonth %>"><%= fmtMonth(p.latestMonth) %></time></span></p>
+                </div>
+                <button type="button" class="entry-map-btn" data-project-map="<%= p.id %>" hidden><%- icon('pin', 18) %><span class="sr-only">Show <%= p.name %> on the map</span></button>
+              </article>
+            </li>
+          <% }) %>
+        </ul>
+        <button type="button" class="btn btn-secondary feed-more" data-feed-more hidden>Show More Projects</button>
+        <p class="asof">Every number is counted from <%= map.source.toLowerCase() %>, as of <%= asOf %>.</p>
       </div>
 
       <div class="map-main">
@@ -122,9 +96,17 @@
     </div>
 
     <p class="small muted map-note">We show a photo only when the people in it agreed, and a child's photo only with a parent's or guardian's consent. Names and personal details are never shown. Map locations and results come from approved field entries.</p>
+<%# The photo viewer. With more than one photo, the arrows, the arrow keys or a swipe move through the project's shared photos (public/js/map.js). %>
 <dialog class="photo-dialog" data-photo-dialog aria-label="Field photo">
-  <form method="dialog"><button class="btn btn-light btn-sm photo-dialog-close" type="submit">Close</button></form>
-  <img src="data:," alt="" data-photo-full>
+  <form method="dialog" class="photo-dialog-bar">
+    <p class="photo-dialog-count" data-photo-count aria-live="polite"></p>
+    <button class="btn btn-light btn-sm photo-dialog-close" type="submit">Close</button>
+  </form>
+  <div class="photo-dialog-stage" data-photo-stage>
+    <img src="data:," alt="" data-photo-full>
+    <button type="button" class="photo-nav photo-prev" data-photo-prev hidden><%- icon('chevronLeft', 28) %><span class="sr-only">Previous photo</span></button>
+    <button type="button" class="photo-nav photo-next" data-photo-next hidden><%- icon('chevronRight', 28) %><span class="sr-only">Next photo</span></button>
+  </div>
 </dialog>
 
 <%# The same data the list above was built from, for the map script. Not executed (type is JSON); "<" is escaped server-side. %>

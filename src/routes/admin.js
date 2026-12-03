@@ -28,6 +28,7 @@ const { BCRYPT_ROUNDS } = require('../initDb');
 const { crmRoutes } = require('./crm');
 const { reviewRoutes } = require('./review');
 const { projectRoutes } = require('./projects');
+const { pageTextRoutes } = require('./page-text');
 const { crmSummary, followUpsDue } = require('../lib/crm');
 
 const notFound = () => Object.assign(new Error('That page could not be found.'), { status: 404 });
@@ -146,7 +147,9 @@ function adminRoutes(pool, deps = {}) {
   // ---- the field review queue: approve or reject what the field app sent (also before ":table") ------------------------------
   router.use('/review', reviewRoutes(pool, { photoStore: deps.photoStore }));
   // ---- the projects the field app records against, and their places (also before ":table") ---------------------------------------
-  router.use('/projects', projectRoutes(pool));
+  router.use('/projects', projectRoutes(pool, { geocode: deps.geocode }));
+  // ---- the editable page text: drafts, publishing and history (also before ":table") ---------------------------------------------
+  router.use('/page-text', pageTextRoutes(pool));
 
   // ---- READ: the list -------------------------------------------------------------------------------
   router.get('/:table', async (req, res) => {
