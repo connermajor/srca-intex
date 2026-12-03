@@ -43,8 +43,10 @@
       <nav id="site-nav" class="site-nav" aria-label="Main">
         <a href="/" <%- path === '/' ? 'aria-current="page"' : '' %>>Home</a>
         <a href="/about" <%- path.startsWith('/about') ? 'aria-current="page"' : '' %>>About</a>
-        <a href="/where-we-work" <%- path.startsWith('/where-we-work') ? 'aria-current="page"' : '' %>>Where We Work</a>
+        <a href="/our-work" <%- path.startsWith('/our-work') || path.startsWith('/where-we-work') ? 'aria-current="page"' : '' %>>Our Work</a>
         <a href="/get-involved" <%- path.startsWith('/get-involved') ? 'aria-current="page"' : '' %>>Get Involved</a>
+        <%# Trailing slash avoids a stale local-browser cache of the old permanent /contact redirect. %>
+        <a href="/contact/" <%- path.startsWith('/contact') ? 'aria-current="page"' : '' %>>Contact</a>
       </nav>
     </div>
   </header>

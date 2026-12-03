@@ -618,6 +618,10 @@ fieldset.gi-first > legend { font-family: var(--font-head); font-size: 1.25rem; 
 
 /* ---------- Page layout pieces ---------- */
 .page-split { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-7); align-items: start; }
+.story-placeholder { max-width: 850px; margin-top: clamp(38px, 6vw, 68px); padding: clamp(24px, 4vw, 38px); border: 1px dashed var(--color-secondary-dark); border-radius: var(--radius-lg); background: var(--sand); }
+.story-placeholder .education-story-label { margin: 0 0 10px; color: var(--color-secondary-dark); font-size: .78rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.story-placeholder h2 { margin: 0; }
+.story-placeholder > p:last-child { max-width: 70ch; margin-top: 14px; color: var(--ink-2); line-height: 1.65; }
 .pillar-split { margin-top: var(--space-7); }
 
 /* About, "Meet the Family": one card per founder. auto-fit puts them side by side on a desktop and one per row on a phone
@@ -640,13 +644,49 @@ fieldset.gi-first > legend { font-family: var(--font-head); font-size: 1.25rem; 
 .founders-note p { color: var(--ink-2); }
 .founders-note p + p { margin-top: var(--space-3); }
 
-/* About: the four facts under the page heading (they replace the old side box). Four across, two by two on a phone. */
-.about-facts { list-style: none; margin: var(--space-6) 0 0; padding: 22px 26px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px;
-  border: 1px solid var(--line); border-radius: var(--radius); background: var(--color-surface); }
+/* About page opening: reuse the homepage's deep blue, bright accent, editorial heading, and large photograph. */
+.about-hero { position: relative; isolation: isolate; overflow: hidden; padding: clamp(58px, 8vw, 100px) 0 clamp(32px, 5vw, 56px); background: var(--night); color: var(--on-dark); }
+.about-hero::before { position: absolute; z-index: -1; inset: 0; background: radial-gradient(ellipse at 80% 15%, rgba(0,81,186,.28), transparent 45%); content: ""; }
+.about-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .9fr); gap: clamp(36px, 6vw, 76px); align-items: center; }
+.about-hero .eyebrow { color: var(--sun); }
+.about-hero .eyebrow::before { background: var(--sun); }
+.about-hero h1 { max-width: 13ch; color: var(--on-dark); font-size: clamp(2.7rem, 5vw, 4.7rem); line-height: 1.03; }
+.about-hero-copy h2 { margin-top: clamp(26px, 4vw, 42px); color: var(--sun); font-family: var(--font-head); font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 500; }
+.about-hero .mission-statement { max-width: 37ch; margin-top: 12px; color: var(--on-dark); font-family: var(--font-head); font-size: clamp(1.4rem, 2.3vw, 1.9rem); line-height: 1.42; }
+.about-hero-photo { position: relative; aspect-ratio: 4 / 3; margin: 0; overflow: hidden; border: 1px solid rgba(255,255,255,.18); border-radius: 24px; background: var(--color-primary-dark); box-shadow: 0 24px 70px rgba(0,0,0,.26); }
+.about-carousel-stage, .about-carousel-slide { position: absolute; inset: 0; }
+.about-carousel-slide { margin: 0; opacity: 0; transition: opacity .55s ease; }
+.about-carousel-slide.is-active { opacity: 1; }
+.about-carousel-slide[hidden] { display: none; }
+.about-carousel-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.about-carousel-slide figcaption { position: absolute; inset: auto 0 0; padding: 44px 22px 64px; color: #fff; font-size: var(--text-small); line-height: 1.4; background: linear-gradient(transparent, rgba(0,0,0,.76)); }
+.about-carousel-arrow { position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border: 1px solid rgba(255,255,255,.7); border-radius: 50%; color: #fff; background: rgba(0,0,0,.45); font-size: 1.7rem; line-height: 1; cursor: pointer; }
+.about-carousel-prev { left: 14px; }
+.about-carousel-next { right: 14px; }
+.about-carousel-controls { position: absolute; z-index: 2; right: 18px; bottom: 15px; left: 18px; display: flex; align-items: center; justify-content: space-between; }
+.about-carousel-toggle { border: 1px solid rgba(255,255,255,.65); border-radius: 999px; padding: 5px 12px; color: #fff; background: rgba(0,0,0,.42); font: inherit; font-size: .8rem; cursor: pointer; }
+.about-carousel-dots { display: flex; gap: 8px; }
+.about-carousel-dots button { width: 9px; height: 9px; padding: 0; border: 1px solid #fff; border-radius: 50%; background: transparent; cursor: pointer; }
+.about-carousel-dots button[aria-current="true"] { background: var(--sun); border-color: var(--sun); }
+.about-carousel button:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+/* The quick facts sit within the mission feature so they don't interrupt the requested page sequence. */
+.about-facts { list-style: none; margin: clamp(34px, 5vw, 54px) 0 0; padding: 22px 26px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px;
+  border: 1px solid rgba(255,255,255,.28); border-radius: 18px; background: rgba(255,255,255,.97); box-shadow: 0 12px 34px rgba(0,0,0,.15); }
 .about-facts li { min-width: 0; }
 .about-facts li + li { border-left: 1px solid var(--line); padding-left: 20px; }
 .about-facts strong { display: block; font-family: var(--font-head); font-weight: 600; font-size: clamp(1.6rem, 2.6vw, 2.1rem); line-height: 1.1; color: var(--color-primary); }
 .about-facts span { display: block; margin-top: 6px; font-size: var(--text-small); line-height: 1.35; color: var(--color-muted); }
+
+.about-work-section, .about-leadership-section { background: var(--color-bg); }
+.about-work-section .section-head, .about-leadership-section .section-head { max-width: 760px; }
+.about-work-section .about-card, .about-leadership-section .about-card, .about-transparency-section .about-card { min-height: 100%; border-color: rgba(14,43,68,.1); border-radius: 18px; background: var(--color-bg); box-shadow: 0 12px 34px rgba(11,45,84,.08); }
+.about-work-section .about-card { padding: clamp(22px, 3vw, 30px); }
+.about-card .pillar-mark { width: 50px; height: 50px; border-radius: 16px; }
+.about-work-section .about-card:nth-child(2) .pillar-mark { background: rgba(33,91,51,.1); color: var(--color-secondary); }
+.about-work-section .about-card:nth-child(3) .pillar-mark { background: rgba(252,209,22,.23); color: var(--color-secondary-dark); }
+.legal-reference { max-width: 78ch; margin: var(--space-5) 0 0; padding: 14px 18px; border-left: 4px solid var(--sun); border-radius: 0 12px 12px 0; background: var(--color-surface); color: var(--color-muted); font-size: var(--text-small); }
+.about-transparency-section .about-card { padding: clamp(22px, 3vw, 30px); }
+.about-transparency-section .section-head h2 { max-width: none; }
 
 /* About: mission statement beside the island photo; stacked on narrow screens. */
 .mission-section { padding-bottom: var(--space-6); }   /* the How SR&C Works cards follow on the same white background */
@@ -669,9 +709,26 @@ fieldset.gi-first > legend { font-family: var(--font-head); font-size: 1.25rem; 
   .field-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); }
   .field-gallery figcaption { font-size: 0.8125rem; line-height: 1.35; }
 }
+/* Keep the full public navigation from crowding the wordmark in a resized desktop window. */
+@media (max-width: 1100px) {
+  .js .nav-toggle { display: inline-flex; }
+  .js .site-nav { display: none; width: 100%; flex-direction: column; align-items: stretch; padding: 8px 0 16px; border-top: 1px solid var(--line); }
+  .js .site-nav.is-open { display: flex; }
+  .site-nav a:not(.btn) { padding: 12px 16px; }
+  .header-row { gap: 10px; }
+  .brand { gap: 5px; }
+  .brand-logo-mark { width: 44px; height: 44px; }
+  .brand-logo-word { height: 28px; }
+}
+@media (max-width: 1000px) {
+  .page-split { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+}
 @media (max-width: 860px) {
   .mission-split { grid-template-columns: 1fr; gap: var(--space-6); }
+  .about-hero-grid { grid-template-columns: 1fr; gap: var(--space-6); }
+  .about-hero-photo { max-height: 460px; }
 }
+@media (prefers-reduced-motion: reduce) { .about-carousel-slide { transition: none; } }
 @media (max-width: 640px) {
   .about-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 18px; gap: 16px; }
   .about-facts li + li { border-left: 0; padding-left: 0; }
@@ -716,6 +773,26 @@ fieldset.gi-first > legend { font-family: var(--font-head); font-size: 1.25rem; 
 .map-note { margin-top: var(--space-6); max-width: 70ch; }
 .map-more { margin-top: var(--space-4); }
 .map-section .section-head { margin-bottom: var(--space-6); }
+
+.field-directory-group + .field-directory-group { margin-top: var(--space-8); }
+.field-directory-group > h3 { margin-bottom: var(--space-4); font-family: var(--font-head); font-size: 1.65rem; font-weight: 500; color: var(--ocean); }
+.field-project-grid, .field-business-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-5); list-style: none; margin: 0; padding: 0; }
+.field-project-card .eyebrow { margin-bottom: var(--space-2); }
+.field-project-card h4, .field-business-card h4 { font-family: var(--font-head); font-size: 1.35rem; line-height: 1.2; font-weight: 600; color: var(--ocean); }
+.field-project-card p + p { margin-top: var(--space-2); }
+.field-project-card .asof { margin-top: var(--space-3); }
+.field-business-card { padding: 0; overflow: hidden; }
+.field-business-photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--ocean-soft); }
+.field-business-copy { padding: var(--space-5); }
+.field-business-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.business-status { flex: none; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--ocean-soft); color: var(--ocean-deep); font-size: var(--text-small); font-weight: 650; }
+.field-business-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+.field-business-metrics dt { font-size: var(--text-small); color: var(--ink-2); }
+.field-business-metrics dd { margin: 4px 0 0; font-weight: 650; color: var(--ink); }
+.field-business-metrics .asof { display: block; margin-top: 3px; font-size: .78rem; font-weight: 400; }
+.field-business-copy > p { margin-top: var(--space-3); }
+.business-sustainability-note { max-width: 76ch; margin-top: var(--space-4); color: var(--ink-2); font-size: var(--text-small); }
+.directory-empty { padding: var(--space-5); border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--ink-2); background: var(--surface); }
 
 .map-side { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-5); }
 .map-side-title { font-family: var(--font-head); font-weight: 400; font-size: 1.6rem; }

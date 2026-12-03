@@ -184,7 +184,7 @@
     else { var h = listWrap.querySelector('h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }
   }
 
-  // A link straight to a place (/where-we-work#site-3) opens it.
+  // A link straight to a place (/our-work#site-3) opens it.
   var hash = /^#site-(\d+)$/.exec(location.hash);
   if (hash) openSite(Number(hash[1]), null);
 

@@ -1,5 +1,5 @@
 // =====================================================================================================
-// public/js/get-involved.js: makes the Get Involved form show only the questions that fit (views/contact.ejs).
+// public/js/get-involved.js: makes the Contact form show only the questions that fit (views/contact.ejs).
 //
 // The page already works without this file: every section is shown with a legend saying who it is for, and the server
 // (validateInquiry in src/lib/inquiry.js) only reads the chosen type's answers. This file is a convenience on top:
@@ -67,7 +67,7 @@
     if (name === 'involvement' || name === 'group_kind') { apply(); announce(name); }
   });
 
-  // The "way to help" cards. Without this script they are ordinary links to /get-involved?type=...#inquiry-form.
+  // The "way to help" cards. Without this script they are ordinary links to /contact?type=...#inquiry-form.
   document.addEventListener('click', function (event) {
     var link = event.target.closest && event.target.closest('[data-involve]');
     if (!link) return;

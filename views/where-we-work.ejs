@@ -1,19 +1,99 @@
 <%# =====================================================================================================
    views/where-we-work.ejs: the map of SR&C's field sites. The tool itself is views/partials/map-tool.ejs (also on the home page).
-   Variables: map (from src/lib/map-data.js getMapData), mapJson (the same, as safe JSON for public/js/map.js)
+   Variables: map (from src/lib/map-data.js getMapData), mapJson (the same, as safe JSON for public/js/map.js),
+              businesses (active, paused or completed businesses with approved field entries), fieldPhotos (SR&C's field photo gallery)
    =================================================================================================== %>
 <%- include('partials/header') %>
 <section class="page-head">
   <div class="container">
-    <p class="eyebrow">Where We Work</p>
-    <h1>Where We Work</h1>
-    <p class="lead">The towns and villages where SR&C teams work, and what they have recorded there. Every number and photo below comes from a field entry that a second staff member has reviewed.</p>
+    <p class="eyebrow">Our Work</p>
+    <h1>Our Work</h1>
+    <p class="lead">Explore the impact map, projects, and SR&amp;C businesses. Public project and business updates come from field entries that a second staff member has reviewed.</p>
   </div>
 </section>
 
 <section class="section tight map-section" aria-labelledby="places-heading">
   <div class="container">
     <%- include('partials/map-tool', { map, mapJson, level: 2 }) %>
+  </div>
+</section>
+<section class="section section-tint field-directory" aria-labelledby="field-directory-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">From the Field</p>
+      <h2 id="field-directory-h">Projects &amp; Businesses</h2>
+      <p class="section-lead">These listings appear after field staff report work and a second team member approves the entry. Pending and rejected entries are not included.</p>
+    </div>
+
+    <% const pillarName = (code) => { const p = map.pillars.find((item) => item.code === code); return p ? p.name : code; }; %>
+    <section class="field-directory-group" aria-labelledby="field-projects-h">
+      <h3 id="field-projects-h">Projects</h3>
+      <% if (map.fieldProjects.length) { %>
+        <ul class="field-project-grid" role="list">
+          <% map.fieldProjects.forEach((project) => { %>
+            <li class="card field-project-card">
+              <p class="eyebrow"><%= pillarName(project.pillar) %></p>
+              <h4><%= project.name %></h4>
+              <% if (project.locations.length) { %><p class="muted"><%= project.locations.join(' · ') %></p><% } %>
+              <p><%= project.entryCount %> approved <%= project.entryCount === 1 ? 'field entry' : 'field entries' %></p>
+              <% if (project.latestEntry) { %><p class="asof">Latest report: <%= fmtDate(project.latestEntry + 'T12:00:00') %></p><% } %>
+            </li>
+          <% }) %>
+        </ul>
+      <% } else { %>
+        <p class="directory-empty">No projects have approved field entries to show yet.</p>
+      <% } %>
+    </section>
+
+    <section class="field-directory-group" aria-labelledby="field-businesses-h">
+      <div class="field-directory-heading"><h3 id="field-businesses-h">SR&amp;C Businesses</h3><a class="text-link" href="/our-businesses">View business profiles <%- icon('arrow', 16) %></a></div>
+      <% if (businesses.length) { %>
+        <ul class="field-business-grid" role="list">
+          <% businesses.forEach((business) => { %>
+            <li class="card field-business-card">
+              <% if (business.photo) { %>
+                <img class="field-business-photo" src="<%= business.photo.url %>" alt="<%= business.photo.alt %>" width="800" height="600" loading="lazy" decoding="async">
+              <% } %>
+              <div class="field-business-copy">
+                <div class="field-business-heading">
+                  <h4><%= business.name %></h4>
+                  <span class="business-status"><%= business.statusLabel %></span>
+                </div>
+                <% if (business.place) { %><p class="muted"><%= business.place.town %><%= business.place.province ? `, ${business.place.province}` : '' %></p><% } %>
+                <% if (business.startLabel) { %><p>Started <%= business.startLabel %></p><% } %>
+                <dl class="field-business-metrics">
+                  <% if (business.employees) { %><div><dt>People employed</dt><dd><%= Number(business.employees.value).toLocaleString('en-US') %><span class="asof">Reported <%= business.employees.asOfLabel %></span></dd></div><% } %>
+                  <% if (business.monthlyRevenueSbd) { %><div><dt>Monthly revenue</dt><dd>SBD <%= Number(business.monthlyRevenueSbd.value).toLocaleString('en-US', { maximumFractionDigits: 2 }) %><span class="asof">Reported <%= business.monthlyRevenueSbd.asOfLabel %></span></dd></div><% } %>
+                </dl>
+                <% if (!business.employees && !business.monthlyRevenueSbd) { %><p class="muted">No approved business figures have been reported yet.</p><% } %>
+                <p class="asof"><%= business.approvedEntries %> approved <%= business.approvedEntries === 1 ? 'field entry' : 'field entries' %><% if (business.lastEntryLabel) { %> · Latest: <%= business.lastEntryLabel %><% } %></p>
+              </div>
+            </li>
+          <% }) %>
+        </ul>
+        <p class="business-sustainability-note">We show the latest approved figures reported by the field team. Progress toward self-sustaining is not calculated because operating costs are not reported here.</p>
+      <% } else { %>
+        <p class="directory-empty">No SR&amp;C businesses have approved field entries to show yet.</p>
+      <% } %>
+    </section>
+  </div>
+</section>
+<section class="section tight" aria-labelledby="field-gallery-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">In the Solomon Islands</p>
+      <h2 id="field-gallery-h">Photos from the Field</h2>
+      <p class="section-lead">Photos taken by Solomon Rise &amp; Care. They show the places, projects, and local team behind the work.</p>
+    </div>
+    <ul class="field-gallery" role="list">
+      <% fieldPhotos.forEach((ph) => { %>
+        <li><figure>
+          <img src="/img/work/<%= ph.slug %>-480.jpg" srcset="/img/work/<%= ph.slug %>-480.jpg 480w, /img/work/<%= ph.slug %>-800.jpg 800w"
+            sizes="(max-width: 1100px) 50vw, 290px" alt="<%= ph.alt %>" width="800" height="600" loading="lazy" decoding="async">
+          <figcaption><%= ph.caption %></figcaption>
+        </figure></li>
+      <% }) %>
+    </ul>
   </div>
 </section>
 <%- include('partials/footer') %>

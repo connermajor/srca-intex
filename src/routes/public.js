@@ -7,8 +7,8 @@
 //   /where-we-work    the map of field sites, built from APPROVED field entries (src/lib/map-data.js)
 //   /api/map          the same map data as JSON
 //   /where-we-work/photos/:id   one consented field photo (checked on every request)
-// Still to come (they need the database design): Get Involved and the inquiry form, Contact, Our Businesses and
-// the University Project Board. Each page is its own template in views/, with its words in src/lib/content.js.
+// Get Involved and Contact have their own routes and templates. The business profiles use approved field reports;
+// the University Project Board remains future work, with a university inquiry path available in the meantime.
 // =====================================================================================================
 const express = require('express');
 const fs = require('node:fs');
@@ -17,6 +17,7 @@ const { PILLARS, bySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_P
 const { getHeadlineResults } = require('../lib/results');
 const { renderBody } = require('../lib/format');
 const { getMapData, getPublicPhotoKey } = require('../lib/map-data');
+const { getBusinesses } = require('../lib/businesses');
 const { createPhotoStore, isJpeg } = require('../lib/photo-store');
 
 /** The map data plus the same data as JSON for public/js/map.js. "<" is escaped so no text in the data can ever close
@@ -52,16 +53,23 @@ function publicRoutes(pool, deps = {}) {
   router.get('/about', (req, res) => {
     res.render('about', {
       title: 'About',
-      description: 'Who Solomon Rise & Care Association is, the family who founded it, who it serves, how it finds families in need, and how it is run.',
+      description: 'Learn about SR&C’s mission, how it works with families, its founders and partners, and its governance and reports.',
       pillars: PILLARS,
       founders: FOUNDERS,
       foundersIntro: FOUNDERS_INTRO,
       foundersFamilyNote: FOUNDERS_FAMILY_NOTE,
-      fieldPhotos: FIELD_PHOTOS,
+      aboutPhotos: [
+        { src: '/img/about/tank-crew.jpg', alt: 'Local workers beside a newly installed water tank.', caption: 'Local teams bringing clean water infrastructure to communities.' },
+        { src: '/img/about/home-before.jpg', alt: 'A damaged home with a sagging roof and broken wall panels.', caption: 'A home in need of repair.' },
+        { src: '/img/about/home-after.jpg', alt: 'A repaired blue home raised above the ground with a new roof.', caption: 'A repaired home with new walls and roofing.' },
+        { src: '/img/about/tank-women.jpg', alt: 'Two community members standing beside a new water tank.', caption: 'Community members beside a new water tank.' },
+        { src: '/img/about/community-elder.jpg', alt: 'An older woman smiling on the porch of her home.', caption: 'Meeting with community members in their homes.' },
+        { src: '/img/about/community-member.jpg', alt: 'A woman standing beside flowering shrubs in a garden.', caption: 'Community connections are at the heart of the work.' },
+      ],
     });
   });
 
-  router.get('/our-work', (req, res) => res.redirect(302, '/#home-pillars-h'));
+  // The public work and map directory is now called Our Work. Keep the former path serving the same page.
 
   router.get('/our-work/:slug', async (req, res, next) => {
     const pillar = bySlug(req.params.slug);
@@ -75,20 +83,48 @@ function publicRoutes(pool, deps = {}) {
       results,
       stats: results.items.filter((i) => pillar.statKeys.includes(i.key)),
       others: PILLARS.filter((p) => p.slug !== pillar.slug),
+      educationStory: pillar.slug === 'education' ? {
+        label: 'Fictional sample — replace with a verified story before publication',
+        title: 'A student’s path through school',
+        text: 'Imagine a student who is eager to keep learning, while school fees and the cost of uniforms, books and supplies are difficult for the family to manage. Education support can help address those costs, while mentoring encourages the student along the way. This example is fictional and does not describe an actual SR&C student or outcome.',
+      } : null,
+      pillarStory: pillar.slug === 'clean-water-and-shelter' ? {
+        label: 'Fictional sample — replace with a verified story before publication',
+        title: 'A family’s path to safer water and shelter',
+        text: 'Imagine a household that has had to travel for water and is living in a home that needs repairs. A household WASH station can bring a water tank, toilet, shower and sink closer to daily life, while home repairs can help make the house safer. This fictional example is based on the types of support described on this page; it does not describe a real family or a verified outcome.',
+      } : null,
+      jobsStory: pillar.slug === 'jobs' ? {
+        label: 'Fictional sample — replace with a verified story before publication',
+        title: 'A path from local work to steady income',
+        text: 'Imagine a local worker joining a crew that builds water and sanitation stations and repairs homes. Through that work, they could build practical skills and earn income while contributing to projects in their community. This fictional example reflects the kinds of work SR&C describes; it is not an account of a real employee or a verified outcome.',
+      } : null,
     });
   });
 
-  router.get('/accountability', (req, res) => res.redirect(302, '/#results-h'));
+  // Keep the former nav destination useful while governance and reports live on About.
+  router.get('/accountability', (req, res) => res.redirect(302, '/about#governance-h'));
+
+  router.get('/our-businesses', async (req, res) => {
+    const businesses = (await getBusinesses(pool)).filter((business) => business.approvedEntries > 0);
+    res.render('our-businesses', {
+      title: 'Our Businesses',
+      description: 'Profiles of SR&C businesses, with the latest approved field updates and reported figures.',
+      businesses,
+    });
+  });
 
   // ---- Where We Work: the map ------------------------------------------------------------------------
   // The page is rendered on the server with the full list of sites and their numbers, so it works with no JavaScript,
   // with a screen reader, and when the map tiles (an outside service, OpenStreetMap) fail to load. public/js/map.js then
   // draws the map from the same data, which it reads from a JSON block in the page (no second request).
-  router.get('/where-we-work', async (req, res) => {
+  router.get(['/our-work', '/where-we-work'], async (req, res) => {
+    const [mapData, businesses] = await Promise.all([mapLocals(pool), getBusinesses(pool)]);
     res.render('where-we-work', {
-      title: 'Where We Work',
-      description: 'A map of the villages and towns in the Solomon Islands where SR&C works, with results counted from reviewed field entries.',
-      ...(await mapLocals(pool)),
+      title: 'Our Work',
+      description: 'Explore the impact map, projects and SR&C businesses reported through approved field entries.',
+      ...mapData,
+      fieldPhotos: FIELD_PHOTOS,
+      businesses: businesses.filter((business) => business.approvedEntries > 0),
     });
   });
 

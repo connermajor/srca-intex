@@ -28,19 +28,16 @@ const PHOTOS = {
   },
   // Pillar photos are keyed by the pillar's slug in src/lib/content.js.
   education: {
-    unsplash: '1654626570355-52fd0e82d3c9',
-    alt: 'Secondary school students in blue uniforms gathered outside their school building',
-    credit: 'Spencer Wungin', creditUrl: 'https://unsplash.com/@raun_marn',
+    src: '/img/education-banner.jpg',
+    alt: 'Students and a teacher gathered in a classroom with books and school desks.',
   },
   'clean-water-and-shelter': {
-    unsplash: '1736444789357-2ecf587fcda9',
-    alt: 'Homes with tin and thatched roofs beside still water and palm trees',
-    credit: 'Esrael Nate', creditUrl: 'https://unsplash.com/@esraell',
+    src: '/img/clean-water-banner.jpg',
+    alt: 'A large community water tank beside homes, with two women standing in front of it.',
   },
   jobs: {
-    unsplash: '1760208181371-c0fa9e570c20',
-    alt: 'A fisherman casting a net from a small boat near the shore',
-    credit: 'Hugh Whyte', creditUrl: 'https://unsplash.com/@opixels',
+    src: '/img/jobs-banner.jpg',
+    alt: 'SR&C team members gathered for a group photo in an office.',
   },
 };
 

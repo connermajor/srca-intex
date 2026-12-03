@@ -79,6 +79,21 @@ async function getMapData(pool) {
       FROM projects p JOIN field_entries fe ON fe.project_id = p.project_id WHERE ${APPROVED}
     ORDER BY 1`);
 
+  // Public directory of projects with approved field reports. Keep this separate from the map list above,
+  // which also includes active/completed projects so established work can appear before the first report arrives.
+  const fieldProjectsQ = pool.query(`
+    SELECT p.project_id, p.project_name, p.pillar_code,
+           count(DISTINCT fe.field_entry_id)::int AS entry_count,
+           max(fe.field_entry_date) AS latest_entry,
+           array_agg(DISTINCT nullif(concat_ws(', ', l.location_town, l.location_province), ''))
+             FILTER (WHERE l.location_id IS NOT NULL) AS locations
+      FROM field_entries fe
+      JOIN projects p ON p.project_id = fe.project_id
+      LEFT JOIN locations l ON l.location_id = coalesce(fe.location_id, p.location_id)
+     WHERE ${APPROVED}
+     GROUP BY p.project_id, p.project_name, p.pillar_code
+     ORDER BY p.project_name`);
+
   // Totals per site and metric, over approved entries only.
   const metricsQ = pool.query(`
     SELECT coalesce(fe.location_id, p.location_id) AS location_id, p.pillar_code, m.metric_type, sum(m.metric_value)::float8 AS total
@@ -105,7 +120,7 @@ async function getMapData(pool) {
      WHERE r.n <= ${RECENT_PER_SITE}
      ORDER BY r.location_id, r.n`);
 
-  const [sites, projects, metrics, recent] = await Promise.all([sitesQ, projectsQ, metricsQ, recentQ]);
+  const [sites, projects, fieldProjects, metrics, recent] = await Promise.all([sitesQ, projectsQ, fieldProjectsQ, metricsQ, recentQ]);
 
   const out = sites.rows.map((s) => {
     const siteProjects = projects.rows.filter((p) => p.location_id === s.location_id);
@@ -142,6 +157,13 @@ async function getMapData(pool) {
     source: 'Approved SR&C field entries',
     pillars: Object.values(PILLAR_INFO),
     sites: out,
+    fieldProjects: fieldProjects.rows.map((p) => ({
+      name: p.project_name,
+      pillar: p.pillar_code,
+      entryCount: p.entry_count,
+      latestEntry: p.latest_entry ? isoDate(p.latest_entry) : null,
+      locations: (p.locations || []).filter(Boolean),
+    })),
   };
 }
 

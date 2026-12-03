@@ -60,7 +60,7 @@ function locals(links) {
 // changes data (all of /admin and /logout) is protected.
 // The public inquiry form (/get-involved) is exempt for the same reason, and the privacy policy promises no cookie for visitors who only use the form.
 // It is protected by its own signed, time-limited form token, a hidden trap field and a per-address limit (src/routes/contact.js).
-// /contact is its old address: a POST there is only redirected (308) to /get-involved, where the form's own checks run.
+// Legacy inquiry submissions at /get-involved are redirected (308) to /contact, where the form's own checks run.
 const CSRF_EXEMPT = new Set(['/login', '/get-involved', '/contact']);
 
 /** Every other POST must carry the secret token that only our own pages know. Otherwise: 403. */

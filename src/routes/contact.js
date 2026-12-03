@@ -1,14 +1,13 @@
 // =====================================================================================================
-// src/routes/contact.js: the public Get Involved page (the ways to help) and its inquiry form.
+// src/routes/contact.js: the public Get Involved page and dedicated Contact page with its inquiry form.
 //
-//   GET  /get-involved          the page: ways to help, named contacts, Messenger, and the inquiry form.
-//                               ?type=give|partner|volunteer|question pre-selects the first question (the "way to help" cards link here)
-//   POST /get-involved          receive the form (the order of the steps below matters; docs/inquiry-and-email.md explains each)
-//   GET  /get-involved/thanks   what a visitor sees afterwards (the form answers with a redirect, so a refresh never sends it twice)
-//   /contact, /contact/thanks   the page's old address: 301 (GET) or 308 (POST, which keeps the form body) to the new one,
-//                               so old links, bookmarks and a form left open across the rename keep working
+//   GET  /get-involved          ways to help and program information
+//   GET  /contact               named contacts, Messenger and inquiry form; ?type= pre-selects the inquiry type
+//   POST /contact               receive the form (the order of the steps below matters; docs/inquiry-and-email.md explains each)
+//   GET  /contact/thanks        confirmation after form submission
+//   Old /get-involved form submissions are redirected with 308 to /contact to preserve their form body.
 //
-// The file keeps its old name (contact.js) so the many links to it from docs/ stay right; the page itself is "Get Involved".
+// The file keeps its name because it owns contact form processing.
 // There is deliberately NO donation here: SR&C told us visitors who want to give or partner go through this inquiry form and the CRM.
 //
 // PRIVACY PROMISES THIS FILE KEEPS (docs/privacy-policy.md):
@@ -33,8 +32,8 @@ const { getHeadlineResults } = require('../lib/results');
 // An audit entry with NO address and no signed-in person: the visitor is anonymous, and the privacy policy says we do not keep their address.
 const ANONYMOUS = { session: {}, ip: '' };
 const LISTS = { INVOLVEMENT_TYPES, PILLARS, SUPPORT_TYPES, GIVING_RANGES, GIVING_FREQUENCIES, ORG_TYPES, GROUP_KINDS, VOLUNTEER_HELP, LOCATIONS };
-const PAGE = '/get-involved';
-const THANKS = '/get-involved/thanks';
+const PAGE = '/contact';
+const THANKS = '/contact/thanks';
 
 function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
   const router = express.Router();
@@ -50,8 +49,10 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
     const values = state.values || {};
     // A "way to help" card links here with ?type=..., which only pre-selects the first answer. Unknown values are ignored.
     if (!values.involvement && typeof req.query.type === 'string' && codes(INVOLVEMENT_TYPES).includes(req.query.type)) values.involvement = req.query.type;
+    // Partner paths may also prefill the organization type, so a university or business lands on its relevant form fields.
+    if (!values.org_type && values.involvement === 'partner' && typeof req.query.org_type === 'string' && codes(ORG_TYPES).includes(req.query.org_type)) values.org_type = req.query.org_type;
     return res.status(status).render('contact', {
-      title: 'Get Involved',
+      title: 'Contact',
       people: CONTACT_PEOPLE, messengerUrl: MESSENGER_URL, lists: LISTS, results: await getHeadlineResults(pool),
       ways: WAYS_TO_HELP.map((w) => ({ ...w, photo: photoBySlug(w.photo) })),
       photos: Object.fromEntries(GET_INVOLVED_PHOTOS.map((ph) => [ph.slug, ph])),
@@ -60,14 +61,22 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
     });
   };
 
-  // ---- the old address ----
-  // 301 for GET: a permanent move, so search engines and bookmarks update. The query string (?from=, ?type=) is carried over.
-  const query = (req) => { const i = req.originalUrl.indexOf('?'); return i === -1 ? '' : req.originalUrl.slice(i); };
-  router.get('/contact', (req, res) => res.redirect(301, PAGE + query(req)));
-  router.get('/contact/thanks', (req, res) => res.redirect(301, THANKS));
-  // 308, not 301, for the form: browsers turn a 301 POST into a GET and drop what was typed; a 308 re-sends the same POST.
-  router.post('/contact', (req, res) => res.redirect(308, PAGE));
+  const getInvolved = async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    return res.render('get-involved', {
+      title: 'Get Involved',
+      people: CONTACT_PEOPLE, messengerUrl: MESSENGER_URL,
+      results: await getHeadlineResults(pool),
+      ways: WAYS_TO_HELP.map((w) => ({ ...w, photo: photoBySlug(w.photo) })),
+      photos: Object.fromEntries(GET_INVOLVED_PHOTOS.map((ph) => [ph.slug, ph])),
+    });
+  };
 
+  // ---- Current and legacy routes ----
+  // The old inquiry form lived under /get-involved. Keep old bookmarks and open forms working.
+  router.get('/get-involved', (req, res) => getInvolved(req, res));
+  router.get('/get-involved/thanks', (req, res) => res.redirect(301, THANKS));
+  router.post('/get-involved', (req, res) => res.redirect(308, PAGE));
   router.get(PAGE, (req, res) => page(req, res));
 
   router.get(THANKS, (req, res) => {
