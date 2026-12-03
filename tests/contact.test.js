@@ -1,4 +1,4 @@
-// tests/contact.test.js: the public Get Involved and Contact pages, including their inquiry forms, against a real PostgreSQL.
+// tests/contact.test.js: the public Get Involved page and its inquiry form (GET and POST /get-involved; /contact is its old address), against a real PostgreSQL.
 // What matters: nothing is saved without consent, bots get a friendly answer and a saved-nothing result, a person's earlier answers survive a mistake,
 // each kind of supporter is asked (and required to answer) only their own questions, the contact gets the right CRM type, repeat senders become ONE
 // contact, an email problem never loses an inquiry, the form works without JavaScript, and the privacy promises hold: no cookie, no internet address stored.
@@ -57,10 +57,10 @@ test('the Get Involved page: ways to help, a hidden trap field, a signed token, 
   const html = await res.text();
   assert.equal(res.status, 200); assert.equal(res.headers.getSetCookie().length, 0, 'a visitor who only reads or fills in the form gets no cookie');
   assert.match(res.headers.get('cache-control'), /no-store/);
-  assert.match(html, /<title>Get Involved/); assert.match(html, /<h1>Get Involved<\/h1>/);
+  assert.match(html, /<title>Get Involved/); assert.match(html, /<h1[^>]*>Get Involved<\/h1>/);
   assert.match(html, /<a href="\/get-involved" aria-current="page">Get Involved<\/a>/, 'the nav names the page and marks it current');
   assert.match(html, /<li><a href="\/get-involved">Get Involved<\/a><\/li>/, 'and so does the footer');
-  assert.match(html, /href="\/contact\/"/, 'Contact stays available as its own page');
+  assert.doesNotMatch(html, /href="\/contact/, 'no link to the old address is left');
   for (const way of ['Give', 'Partner as an Organization', 'Volunteer or Bring a Group', 'Spread the Word', 'Ask a Question']) assert.match(html, new RegExp(`<h3><span class="way-icon">[\\s\\S]*?</span> ${way}</h3>`), `way to help: ${way}`);
   const wayCards = html.split('<li class="card pillar-card way-card">').slice(1).map((s) => s.slice(0, s.indexOf('</li>')));
   assert.equal(wayCards.length, 5); for (const c of wayCards) assert.match(c, /<div class="card-media"><img src="\/img\/[^"]+-480\.jpg"/, 'every way to help has a photo');
@@ -157,20 +157,18 @@ test('the path decides what is saved: each path maps to the same stored data as 
   assert.equal((await saved('donor-path@example.com')).contact_type, 'donor');
 });
 
-test('the contact page stays at /contact, includes its own form and thank-you page, and saves a question', { skip }, async () => {
-  const get = await fetch(`${app.base}/contact?from=/our-work/education`, { redirect: 'manual' });
-  assert.equal(get.status, 200);
-  const page = await get.text();
-  assert.match(page, /<h1[^>]*>Contact/);
-  assert.match(page, /action="\/contact/);
-  assert.match(page, /name="source_page" value="\/our-work\/education"/);
-
+test('the old /contact address: GET is moved for good (301, query kept), the thanks page too, and a POST is re-sent (308) and still saved', { skip }, async () => {
+  const get = await fetch(`${app.base}/contact?from=/our-work/education&type=give`, { redirect: 'manual' });
+  assert.equal(get.status, 301); assert.equal(get.headers.get('location'), '/get-involved?from=/our-work/education&type=give');
   const thanks = await fetch(`${app.base}/contact/thanks`, { redirect: 'manual' });
-  assert.equal(thanks.status, 200); assert.match(await thanks.text(), /Thank You/);
-
-  const r = await post(question({ email: 'contact-form@example.com', source_page: '/our-work/education' }), app.base, '/contact');
-  assert.equal(r.status, 303); assert.equal(r.location, '/contact/thanks'); assert.equal(r.cookies.length, 0);
-  assert.ok(await saved('contact-form@example.com'), 'the inquiry sent from the Contact page was saved');
+  assert.equal(thanks.status, 301); assert.equal(thanks.headers.get('location'), '/get-involved/thanks');
+  const r = await post(good({ email: 'old-form@example.com' }), app.base, '/contact');
+  assert.equal(r.status, 308); assert.equal(r.location, '/get-involved'); assert.equal(r.cookies.length, 0);
+  // A browser (and fetch) follows a 308 with the same method and body.
+  const body = new URLSearchParams(); for (const [k, v] of Object.entries(good({ email: 'old-form@example.com' }))) for (const x of [].concat(v)) body.append(k, x);
+  const followed = await fetch(`${app.base}/contact`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body });
+  assert.equal(new URL(followed.url).pathname, '/get-involved/thanks'); assert.equal(followed.status, 200);
+  assert.ok(await saved('old-form@example.com'), 'the inquiry sent to the old address was saved');
 });
 
 test('a good donor inquiry: saved once with its choices, the contact becomes a donor, the visitor is thanked by redirect, two emails go out, and no cookie or address is kept', { skip }, async () => {

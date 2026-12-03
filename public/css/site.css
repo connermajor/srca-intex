@@ -181,7 +181,6 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
 .home-page.has-admin-bar .admin-bar { position: relative; z-index: 49; background: rgba(11, 45, 84, .86); }
 .home-page.has-admin-bar .hero-banner { top: calc(-1 * (var(--header-h) + var(--home-admin-offset, 56px))); }
 .home-page .hero-banner-copy { position: relative; isolation: isolate; }
-.home-page .hero-banner-copy::before { position: absolute; z-index: -1; inset: -24px -48px; border-radius: 30px; background: linear-gradient(90deg, rgba(7,27,43,.42), rgba(7,27,43,.24) 68%, rgba(7,27,43,0)); content: ""; pointer-events: none; }
 .header-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: var(--header-h); flex-wrap: wrap; }
 .brand { display: inline-flex; align-items: center; text-decoration: none; color: var(--ink); }
 .brand { gap: 8px; }
@@ -198,6 +197,10 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
 .home-page.home-header-scrolled .nav-dropdown-toggle { color: var(--ink-2); border-color: var(--line); background: var(--surface); }
 .nav-dropdown { position: absolute; z-index: 60; top: 100%; left: 0; display: grid; min-width: 230px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--color-bg); box-shadow: 0 14px 36px rgba(11,45,84,.18);
   visibility: hidden; opacity: 0; pointer-events: none; transform: translateY(4px); transition: opacity .14s ease .06s, transform .14s ease .06s, visibility 0s linear .2s; }
+/* The nav sits at the right edge of the header, so the last two menus open leftward from their item's right edge instead of running off the
+   screen; max-width is a backstop for narrow desktop windows (below 1101px the menus are in the stacked mobile nav instead). */
+.nav-item:nth-last-child(-n+2) > .nav-dropdown { left: auto; right: 0; }
+.nav-dropdown { max-width: calc(100vw - 32px); }
 .nav-item:hover > .nav-dropdown, .nav-item.is-open > .nav-dropdown { visibility: visible; opacity: 1; pointer-events: auto; transform: translateY(0); transition-delay: 0s; }
 .site-nav .nav-dropdown a:not(.btn) { display: flex; align-items: center; min-height: 42px; padding: 9px 12px; border: 0; border-radius: 9px; color: var(--ink-2); text-shadow: none; white-space: nowrap; }
 .site-nav .nav-dropdown a:not(.btn):hover, .site-nav .nav-dropdown a:focus-visible { color: var(--ocean); background: var(--ocean-soft); }
@@ -580,6 +583,17 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .radio-list label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 /* Get Involved page (views/contact.ejs): the "ways to help" cards, and the form whose sections show by type (public/js/get-involved.js). */
 .way-grid { list-style: none; padding: 0; margin: var(--space-5) 0 0; }
+/* Five ways to help: with auto-fill the second row had an empty slot. On wide screens a six-track grid puts three cards in the
+   first row and two wider ones in the second, so both rows fill; on two columns the odd last card spans the row. */
+@media (min-width: 1000px) {
+  .way-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .way-grid > .way-card { grid-column: span 2; }
+  .way-grid > .way-card:nth-child(n+4):nth-last-child(-n+2) { grid-column: span 3; }
+}
+@media (min-width: 641px) and (max-width: 999px) {
+  .way-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .way-grid > .way-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 .way-card { display: flex; flex-direction: column; gap: 10px; }
 .way-card h3 { margin-top: 4px; }
 .way-actions { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-top: 6px; }
@@ -732,7 +746,7 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .about-carousel-slide[hidden] { display: none; }
 .about-carousel-slide figure { height: 100%; margin: 0; }
 .about-carousel-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.about-carousel-slide figcaption { position: absolute; inset: auto 0 0; padding: 44px 20px 64px; color: #fff; font-size: var(--text-small); line-height: 1.4; background: linear-gradient(transparent, rgba(11,45,84,.88)); text-shadow: 0 1px 5px rgba(0,0,0,.35); }
+.about-carousel-slide figcaption { position: absolute; inset: auto 0 0; padding: 56px 20px 62px; color: #fff; font-size: var(--text-small); line-height: 1.4; background: linear-gradient(transparent, rgba(11,45,84,.72) 45%, rgba(11,45,84,.94)); /* darker where the text sits, so it reads over any photo */ text-shadow: 0 1px 5px rgba(0,0,0,.35); }
 .about-carousel-arrow { position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border: 1px solid rgba(255,255,255,.7); border-radius: 50%; color: #fff; background: rgba(0,0,0,.45); font-size: 1.7rem; line-height: 1; cursor: pointer; }
 .about-carousel-prev { left: 14px; }
 .about-carousel-next { right: 14px; }
@@ -813,6 +827,7 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 40px; }
 .footer-brand-logo { display: block; height: 112px; width: auto; padding: 6px; border-radius: 14px; background: var(--color-bg); }
 .footer-text { color: var(--on-dark-2); margin-top: 12px; max-width: 38ch; font-size: 0.95rem; }
+.footer-contact a { display: inline-flex; align-items: center; gap: 6px; color: var(--sun); font-weight: 600; text-underline-offset: 3px; }
 .footer-h { font-weight: 700; font-size: var(--text-eyebrow); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sun); margin-bottom: 14px; }
 .footer-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .footer-list a { color: var(--on-dark); text-decoration: none; font-size: 0.95rem; }
@@ -1047,17 +1062,17 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
   .results-photo-featured { grid-column: 1 / 3; grid-row: auto; }
   .results-photo-wide { grid-column: auto; }
   .results-photo { border-radius: 14px; }
-  .home-pillars { margin-top: -100px; padding-bottom: 390px; background: linear-gradient(to bottom, transparent 0 100px, var(--color-surface) 100px); }
-  .home-pillars-head { top: 122px; }
-  .home-pillar-grid { --pillar-drop-distance: 383px; --pillar-drop-scroll: 200px; gap: 8px; }
-  .home-pillar-card { border-radius: 14px; }
-  .home-pillar-content { padding: 14px 12px 13px; }
-  .home-pillar-topline { gap: 7px; }
-  .home-pillar-icon { width: 34px; height: 34px; }
-  .home-pillar-content .eyebrow { margin: 9px 0 4px; font-size: .58rem; letter-spacing: .08em; }
-  .home-pillar-content h3 { font-family: var(--font); font-size: .78rem; line-height: 1.1; }
-  .home-pillar-content > p:not(.eyebrow), .home-pillar-content .text-link { display: none; }
-  .home-pillar-photo { height: 128px; }
+  /* Phones: three cards side by side squeezed the titles onto four lines, so the cards stack in one column and the scroll-driven
+     "drop" is turned off (a distance of 0; site.js reads it). The layout is the same one the page uses without JavaScript. */
+  .home-page .hero-banner-section .hero-banner-container { padding-bottom: 56px; }   /* the 180px was room for the cards that overlapped it */
+  .home-pillars { margin-top: 0; padding: 34px 0 56px; background: var(--color-surface); }
+  .home-pillars-head { position: static; padding-inline: 0; margin-bottom: 20px; opacity: 1; }
+  .home-pillars-head h2 { color: var(--color-primary); text-shadow: none; }
+  .home-pillar-grid { --pillar-drop-distance: 0px; grid-template-columns: 1fr; gap: 16px; transform: none; }
+  .home-pillar-card { border-radius: 16px; }
+  .home-pillar-content { padding: 18px 18px 16px; }
+  .home-pillar-content h3 { font-size: 1.35rem; }
+  .home-pillar-photo { order: -1; height: 180px; }
   .photo-lightbox { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 58px 42px 20px; border-radius: 14px; }
   .photo-lightbox-image { height: min(70dvh, 680px); }
   .photo-lightbox-prev { left: 4px; }
