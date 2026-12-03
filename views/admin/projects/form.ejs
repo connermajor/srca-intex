@@ -3,7 +3,7 @@
 <%
   const v = (n) => (values[n] === undefined || values[n] === null ? '' : values[n]);
   const errorKeys = Object.keys(errors);
-  const ids = { project_name: 'f-name', pillar_code: 'f-pillar', project_status: 'f-status', project_start_date: 'f-start', project_budget_usd: 'f-budget', location_town: 'f-town', location_province: 'f-province', location_latitude: 'f-lat', location_longitude: 'f-lng' };
+  const ids = { project_name: 'f-name', pillar_code: 'f-pillar', project_status: 'f-status', project_start_date: 'f-start', project_budget_usd: 'f-budget', project_public_description: 'f-description', location_town: 'f-town', location_province: 'f-province', location_latitude: 'f-lat', location_longitude: 'f-lng' };
 %>
 <section class="page-head">
   <div class="container">
@@ -32,6 +32,8 @@
           hint: 'Planned, Active and Paused projects appear in the field app. Completed ones do not.' }) %>
       <%- include('../crm/field', { id: 'f-start', name: 'project_start_date', label: 'Start Date (Optional)', type: 'text', value: v('project_start_date'), max: 10, error: errors.project_start_date, hint: 'Year-month-day, for example 2026-12-01.' }) %>
       <%- include('../crm/field', { id: 'f-budget', name: 'project_budget_usd', label: 'Budget in US Dollars (Optional)', type: 'text', value: v('project_budget_usd'), max: 16, error: errors.project_budget_usd, hint: 'A plain number, for example 2500.50.' }) %>
+      <%- include('../crm/field', { id: 'f-description', name: 'project_public_description', label: 'Public Description (Optional)', type: 'textarea', rows: 3, value: v('project_public_description'), max: 400, error: errors.project_public_description,
+          hint: 'A sentence or two for this project\'s card on the public Where We Work map, for example "Rain tanks and taps at the primary school, so families have clean water close to home." Describe the project, not results (those are counted from approved field entries), and never name people.' }) %>
 
       <h2>The Place</h2>
       <p class="hint" id="place-intro">Where this project is. Search for the town or village and choose it, or click the map to drop a pin. If a place with this town and province already exists it is reused. Leave the place blank if the project has no place yet.</p>

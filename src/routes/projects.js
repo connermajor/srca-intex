@@ -47,7 +47,7 @@ function projectRoutes(pool, deps = {}) {
   const placeNames = async () => (await pool.query('SELECT DISTINCT location_town AS town, location_province AS province FROM locations ORDER BY 2, 1')).rows;
 
   const find = async (id) => (await pool.query(
-    `SELECT p.project_id, p.project_name, p.pillar_code, p.project_status, p.project_start_date, p.project_budget_usd,
+    `SELECT p.project_id, p.project_name, p.pillar_code, p.project_status, p.project_start_date, p.project_budget_usd, p.project_public_description,
             l.location_town, l.location_province, l.location_latitude, l.location_longitude
        FROM projects p LEFT JOIN locations l ON l.location_id = p.location_id WHERE p.project_id = $1`, [id])).rows[0];
 
@@ -56,6 +56,7 @@ function projectRoutes(pool, deps = {}) {
     project_name: row.project_name, pillar_code: row.pillar_code, project_status: row.project_status,
     project_start_date: row.project_start_date ? new Date(row.project_start_date).toISOString().slice(0, 10) : '',
     project_budget_usd: row.project_budget_usd === null ? '' : row.project_budget_usd,
+    project_public_description: row.project_public_description || '',
     location_town: row.location_town || '', location_province: row.location_province || '',
     location_latitude: row.location_latitude === null ? '' : row.location_latitude, location_longitude: row.location_longitude === null ? '' : row.location_longitude,
   });
@@ -83,12 +84,12 @@ function projectRoutes(pool, deps = {}) {
     try {
       await db.query('BEGIN');
       const locationId = await resolvePlace(db, values.place);
-      const params = [values.pillar_code, locationId, values.project_name, values.project_status, values.project_start_date, values.project_budget_usd];
+      const params = [values.pillar_code, locationId, values.project_name, values.project_status, values.project_start_date, values.project_budget_usd, values.project_public_description];
       let projectId = id;
       if (mode === 'new') {
-        projectId = (await db.query(`INSERT INTO projects (pillar_code, location_id, project_name, project_status, project_start_date, project_budget_usd) VALUES ($1, $2, $3, $4, $5, $6) RETURNING project_id`, params)).rows[0].project_id;
+        projectId = (await db.query(`INSERT INTO projects (pillar_code, location_id, project_name, project_status, project_start_date, project_budget_usd, project_public_description) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING project_id`, params)).rows[0].project_id;
       } else {
-        const { rowCount } = await db.query(`UPDATE projects SET pillar_code = $1, location_id = $2, project_name = $3, project_status = $4, project_start_date = $5, project_budget_usd = $6 WHERE project_id = $7`, [...params, id]);
+        const { rowCount } = await db.query(`UPDATE projects SET pillar_code = $1, location_id = $2, project_name = $3, project_status = $4, project_start_date = $5, project_budget_usd = $6, project_public_description = $7 WHERE project_id = $8`, [...params, id]);
         if (!rowCount) { await db.query('ROLLBACK'); throw notFound(); }
       }
       await db.query('COMMIT');

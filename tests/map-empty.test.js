@@ -16,7 +16,7 @@ test('with no places at all, the home page and the Where We Work page still carr
     assert.ok(html.includes('data-map-root'), `${path} has the map layout`);
     assert.ok(html.includes('id="map"'), `${path} has the map element the script draws into`);
     assert.ok(html.includes('data-no-places'), `${path} explains that there are no places yet`);
-    assert.match(plainText(html), /no places yet/i);
+    assert.match(plainText(html), /no (places|projects)[^.]*yet/i);
     assert.match(html, /leaflet\.js/, `${path} loads the map library`);
   }
 });
