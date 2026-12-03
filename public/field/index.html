@@ -1,51 +1,89 @@
 <!doctype html>
-<!-- public/field/index.html: the field app screen. A plain static page (no server rendering) so the
-     service worker can cache it and it opens with no signal. All behavior is in app.js. -->
+<!-- public/field/index.html: the field app. A plain static page (no server rendering) so the service worker can cache it and it opens with
+     no signal. All behavior is in app.js.
+
+     Design: ONE STEP PER SCREEN, big buttons with pictures, very few words. Many field staff do not read easily, so every choice has a
+     picture and a short label. Each screen is a <section data-screen="...">; app.js shows one at a time and the address (#/pillar) says
+     which, so the phone's Back button works. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SR&C Field Entry</title>
-  <meta name="description" content="Record project visits, people served and business results for Solomon Rise & Care, even with no signal. For SR&C staff.">
-  <meta name="theme-color" content="#12456f">
+  <title>SR&amp;C Field App</title>
+  <meta name="description" content="Record project visits, people served and business results for Solomon Rise &amp; Care, even with no signal. For SR&amp;C staff.">
+  <meta name="theme-color" content="#ffffff">
   <link rel="manifest" href="/field/manifest.webmanifest">
-  <link rel="icon" href="/field/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/field/srca-app-icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="/field/srca-app-icon-192.png">
   <link rel="stylesheet" href="/field/field.css">
 </head>
 <body>
-  <header>
-    <h1><img src="/field/icon-white.svg" alt="" width="28" height="28"> SR&C Field Entry</h1>
-    <p id="online-line" role="status"></p>
+  <!-- Pictures used on the buttons (simple line drawings, drawn here so they cost no extra download). -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-project" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></symbol>
+    <symbol id="i-business" viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9h16M4 9v11h16V9M9 20v-6h6v6"/></symbol>
+    <symbol id="i-visit" viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 0 5.5 2.3 5.5 5.8"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V8M17 16V5"/></symbol>
+    <symbol id="i-story" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></symbol>
+  </svg>
+
+  <header class="top">
+    <h1><a href="#/" class="brand"><img src="/field/logo-96.jpg" alt="SR&amp;C" width="44" height="44"> Field App</a></h1>
+    <!-- data-online is what tests read; the words and color are for people. -->
+    <p id="net-status" class="net" role="status" data-online="true"><span class="dot" aria-hidden="true"></span><span id="net-text">Online</span></p>
   </header>
 
   <main>
-    <form id="entry-form" novalidate>
-      <p id="signin-notice" class="signin-notice" role="alert" hidden>You are not signed in on this phone, so the project list could not load and entries cannot be sent yet. Your entries are safe on this phone. <a href="/login?next=/field/">Sign In</a>. On an iPhone, the Home Screen app keeps its own sign-in, separate from Safari, so sign in from inside this app.</p>
-      <p id="form-error" class="error" role="alert"></p>
+    <p id="signin-notice" class="signin-notice" role="alert" hidden>You are not signed in on this phone, so the project list could not load and entries cannot be sent yet. Your entries are safe on this phone. <a href="/login?next=/field/">Sign In</a>. On an iPhone, the Home Screen app keeps its own sign-in, separate from Safari, so sign in from inside this app.</p>
 
-      <div class="row">
-        <label for="target">Project or Business</label>
-        <select id="target" required></select>
-        <p id="lookup-help" class="hint" role="status"></p>
+    <!-- HOME: three big buttons. -->
+    <section data-screen="home" aria-labelledby="h-home">
+      <h2 id="h-home" tabindex="-1" class="sr-only">Home</h2>
+      <div class="tiles">
+        <button type="button" id="go-new" class="tile tile-new"><svg class="icon"><use href="#i-plus"/></svg><span>New Entry</span></button>
+        <a href="#/history" id="go-history" class="tile"><svg class="icon"><use href="#i-history"/></svg><span>Entry History</span></a>
+        <a href="#/sync" id="go-sync" class="tile"><svg class="icon"><use href="#i-sync"/></svg><span>Sync Entries</span><span id="home-waiting" class="badge" data-waiting="0"></span></a>
       </div>
+    </section>
 
-      <details id="new-project" class="new-project">
-        <summary>Not in the list? Add a project or business</summary>
-        <p class="hint">It is saved on this phone first and added for everyone when you are online. Office staff will finish its details. Names are not repeated: if it already exists, the existing one is used.</p>
+    <!-- STEP: project or business -->
+    <section data-screen="project" aria-labelledby="h-project" hidden>
+      <button type="button" class="back" data-back><svg class="icon"><use href="#i-back"/></svg>Back</button>
+      <p class="step-count"></p>
+      <h2 id="h-project" tabindex="-1">Pick a Project or Business</h2>
+      <p id="lookup-help" class="hint" role="status"></p>
+      <div id="project-list" class="choices"></div>
+      <a href="#/add-project" class="choice choice-add"><svg class="icon"><use href="#i-plus"/></svg><span class="choice-text"><span>Add a New One</span><small>Not in the list</small></span></a>
+    </section>
+
+    <!-- Add a project or business that is not in the list yet. -->
+    <section data-screen="add-project" aria-labelledby="h-add" hidden>
+      <button type="button" class="back" data-back="project"><svg class="icon"><use href="#i-back"/></svg>Back</button>
+      <h2 id="h-add" tabindex="-1">Add a Project or Business</h2>
+      <form id="np-form" novalidate>
+        <p class="hint">It is saved on this phone first and added for everyone when you are online. If it already exists, the existing one is used.</p>
         <div class="row">
           <label for="np-name">Name</label>
           <input id="np-name" type="text" maxlength="160" autocomplete="off">
         </div>
-        <div class="row">
-          <label for="np-pillar">Pillar (Job Creation means a business)</label>
-          <select id="np-pillar">
-            <option value="">Choose One</option>
-            <option value="education">Education</option>
-            <option value="basic_human_needs">Basic Human Needs</option>
-            <option value="job_creation">Job Creation (a business)</option>
-          </select>
-        </div>
+        <fieldset class="row">
+          <legend>Pillar</legend>
+          <div id="np-pillars" class="choices choices-pillar">
+            <button type="button" class="choice" data-np-pillar="education" aria-pressed="false"><img src="/field/pillar-education.jpg" alt="" width="64" height="64"><span class="choice-text"><span>Education</span></span></button>
+            <button type="button" class="choice" data-np-pillar="basic_human_needs" aria-pressed="false"><img src="/field/pillar-basic-needs.jpg" alt="" width="64" height="64"><span class="choice-text"><span>Basic Human Needs</span><small>Water, homes</small></span></button>
+            <button type="button" class="choice" data-np-pillar="job_creation" aria-pressed="false"><img src="/field/pillar-jobs.jpg" alt="" width="64" height="64"><span class="choice-text"><span>Job Creation</span><small>A business</small></span></button>
+          </div>
+        </fieldset>
         <div class="row">
           <label for="np-town">Town or Village (Optional)</label>
           <input id="np-town" type="text" maxlength="80" autocomplete="off">
@@ -55,99 +93,151 @@
           <input id="np-province" type="text" maxlength="80" autocomplete="off">
         </div>
         <p id="np-error" class="error" role="alert"></p>
-        <button type="button" id="np-save" class="secondary">Add It</button>
-      </details>
+        <button type="submit" id="np-save" class="primary">Add It</button>
+      </form>
+    </section>
 
-      <div class="row">
-        <label for="pillar">Pillar</label>
-        <select id="pillar" required>
-          <option value="">Choose One</option>
-          <option value="education">Education</option>
-          <option value="basic_human_needs">Basic Human Needs</option>
-          <option value="job_creation">Job Creation</option>
-        </select>
+    <!-- STEP: pillar -->
+    <section data-screen="pillar" aria-labelledby="h-pillar" hidden>
+      <button type="button" class="back" data-back><svg class="icon"><use href="#i-back"/></svg>Back</button>
+      <p class="step-count"></p>
+      <h2 id="h-pillar" tabindex="-1">Choose a Pillar</h2>
+      <div id="pillar-list" class="choices choices-pillar">
+        <button type="button" class="choice" data-pillar="education" aria-pressed="false"><img src="/field/pillar-education.jpg" alt="" width="64" height="64"><span class="choice-text"><span>Education</span><small>School, learning</small></span></button>
+        <button type="button" class="choice" data-pillar="basic_human_needs" aria-pressed="false"><img src="/field/pillar-basic-needs.jpg" alt="" width="64" height="64"><span class="choice-text"><span>Basic Human Needs</span><small>Water, homes</small></span></button>
+        <button type="button" class="choice" data-pillar="job_creation" aria-pressed="false"><img src="/field/pillar-jobs.jpg" alt="" width="64" height="64"><span class="choice-text"><span>Job Creation</span><small>A business</small></span></button>
       </div>
+    </section>
 
-      <div class="row">
-        <label for="entry-type">Entry Type</label>
-        <select id="entry-type" required>
-          <option value="visit">Visit</option>
-          <option value="people_served">People Served</option>
-          <option value="business_metrics">Business Metrics</option>
-          <option value="story">Story</option>
-        </select>
+    <!-- STEP: entry type -->
+    <section data-screen="type" aria-labelledby="h-type" hidden>
+      <button type="button" class="back" data-back><svg class="icon"><use href="#i-back"/></svg>Back</button>
+      <p class="step-count"></p>
+      <h2 id="h-type" tabindex="-1">Entry Type</h2>
+      <div id="type-list" class="choices">
+        <button type="button" class="choice" data-type="visit" aria-pressed="false"><svg class="icon"><use href="#i-visit"/></svg><span class="choice-text"><span>Visit</span><small>I went to the place</small></span></button>
+        <button type="button" class="choice" data-type="people_served" aria-pressed="false"><svg class="icon"><use href="#i-people"/></svg><span class="choice-text"><span>People Served</span><small>How many people</small></span></button>
+        <button type="button" class="choice" data-type="business_metrics" aria-pressed="false"><svg class="icon"><use href="#i-chart"/></svg><span class="choice-text"><span>Business Numbers</span><small>Workers, hours, money</small></span></button>
+        <button type="button" class="choice" data-type="story" aria-pressed="false"><svg class="icon"><use href="#i-story"/></svg><span class="choice-text"><span>Story</span><small>What someone said</small></span></button>
       </div>
+    </section>
 
-      <div class="row">
-        <label for="entry-date">Date</label>
-        <input id="entry-date" type="date" required>
-      </div>
+    <!-- STEP: numbers (only for People Served and Business Numbers) -->
+    <section data-screen="numbers" aria-labelledby="h-numbers" hidden>
+      <button type="button" class="back" data-back><svg class="icon"><use href="#i-back"/></svg>Back</button>
+      <p class="step-count"></p>
+      <h2 id="h-numbers" tabindex="-1">Numbers</h2>
+      <form id="numbers-form" novalidate>
+        <div class="row big-number" id="row-people_served" hidden>
+          <label for="people_served"><svg class="icon"><use href="#i-people"/></svg>People Served</label>
+          <input id="people_served" type="number" inputmode="numeric" min="0" step="1">
+        </div>
+        <div class="row big-number" id="row-employees" hidden>
+          <label for="employees"><svg class="icon"><use href="#i-people"/></svg>Employees</label>
+          <input id="employees" type="number" inputmode="numeric" min="0" step="1">
+        </div>
+        <div class="row big-number" id="row-hours" hidden>
+          <label for="hours"><svg class="icon"><use href="#i-history"/></svg>Hours Worked This Month</label>
+          <input id="hours" type="number" inputmode="decimal" min="0" step="any">
+        </div>
+        <div class="row big-number" id="row-monthly_revenue" hidden>
+          <label for="monthly_revenue"><svg class="icon"><use href="#i-chart"/></svg>Monthly Revenue (SBD)</label>
+          <input id="monthly_revenue" type="number" inputmode="decimal" min="0" step="any">
+        </div>
+        <p id="numbers-error" class="error" role="alert"></p>
+        <button type="submit" class="primary">Next</button>
+      </form>
+    </section>
 
-      <div class="row" id="row-people_served" hidden>
-        <label for="people_served">People Served</label>
-        <input id="people_served" type="number" inputmode="numeric" min="0" step="1">
-      </div>
-      <div class="row" id="row-employees" hidden>
-        <label for="employees">Employees</label>
-        <input id="employees" type="number" inputmode="numeric" min="0" step="1">
-      </div>
-      <div class="row" id="row-hours" hidden>
-        <label for="hours">Hours Worked This Month</label>
-        <input id="hours" type="number" inputmode="decimal" min="0" step="any">
-      </div>
-      <div class="row" id="row-monthly_revenue" hidden>
-        <label for="monthly_revenue">Monthly Revenue (SBD)</label>
-        <input id="monthly_revenue" type="number" inputmode="decimal" min="0" step="any">
-      </div>
+    <!-- STEP: photos -->
+    <section data-screen="photos" aria-labelledby="h-photos" hidden>
+      <button type="button" class="back" data-back><svg class="icon"><use href="#i-back"/></svg>Back</button>
+      <p class="step-count"></p>
+      <h2 id="h-photos" tabindex="-1">Photos</h2>
+      <input id="photos" class="sr-only" type="file" accept="image/*" multiple>
+      <label for="photos" class="big-button"><svg class="icon"><use href="#i-camera"/></svg>Take or Add a Photo</label>
+      <p id="photos-error" class="error" role="alert"></p>
+      <ul id="photo-list" class="photo-list"></ul>
+      <button type="button" id="photos-next" class="primary">Skip: No Photos</button>
+    </section>
 
-      <div class="row">
-        <p id="location-line" role="status"></p>
-        <button type="button" id="retry-location" class="secondary">Retry Location</button>
-      </div>
-
-      <div class="row">
-        <label for="photos">Photos</label>
-        <input id="photos" type="file" accept="image/*" multiple>
-        <p class="hint">Photos are shrunk on this phone before they are saved.</p>
-        <ul id="photo-list"></ul>
-      </div>
-
-      <fieldset id="consent-block" hidden>
-        <legend>Consent</legend>
-        <div class="row check">
+    <!-- STEP: consent (only when there are photos, or for a story) -->
+    <section data-screen="consent" aria-labelledby="h-consent" hidden>
+      <button type="button" class="back" data-back><svg class="icon"><use href="#i-back"/></svg>Back</button>
+      <p class="step-count"></p>
+      <h2 id="h-consent" tabindex="-1">Did They Say Yes?</h2>
+      <form id="consent-form" novalidate>
+        <div class="check-card">
           <input id="consent" type="checkbox">
-          <label for="consent">Everyone shown or quoted has agreed to this being shared</label>
+          <label for="consent">Everyone shown or quoted agreed to this being shared</label>
         </div>
         <div class="row">
           <label for="consent-names">Who Gave Consent</label>
           <input id="consent-names" type="text" maxlength="300" autocomplete="off">
         </div>
-        <div class="row check">
+        <div class="check-card">
           <input id="has-child" type="checkbox">
           <label for="has-child">A child is shown or quoted</label>
         </div>
-        <div class="row check" id="guardian-row" hidden>
+        <div class="check-card" id="guardian-row" hidden>
           <input id="guardian" type="checkbox">
-          <label for="guardian">A parent or guardian has agreed</label>
+          <label for="guardian">A parent or guardian agreed</label>
         </div>
-      </fieldset>
+        <p id="consent-error" class="error" role="alert"></p>
+        <button type="submit" class="primary">Next</button>
+      </form>
+    </section>
 
-      <div class="row">
-        <label for="note">Note</label>
-        <textarea id="note" rows="3" maxlength="1000"></textarea>
-      </div>
+    <!-- STEP: check and save -->
+    <section data-screen="review" aria-labelledby="h-review" hidden>
+      <button type="button" class="back" data-back><svg class="icon"><use href="#i-back"/></svg>Back</button>
+      <p class="step-count"></p>
+      <h2 id="h-review" tabindex="-1">Check and Save</h2>
+      <form id="entry-form" novalidate>
+        <ul id="summary" class="summary"></ul>
+        <div class="row">
+          <label for="entry-date">Date</label>
+          <input id="entry-date" type="date" required>
+        </div>
+        <div class="row">
+          <label for="note">Note (Optional)</label>
+          <textarea id="note" rows="3" maxlength="1000"></textarea>
+        </div>
+        <div class="row location">
+          <svg class="icon"><use href="#i-pin"/></svg>
+          <p id="location-line" role="status"></p>
+          <button type="button" id="retry-location" class="secondary">Retry Location</button>
+        </div>
+        <p id="form-error" class="error" role="alert"></p>
+        <button type="submit" id="save-entry" class="primary primary-big"><svg class="icon"><use href="#i-check"/></svg>Save Entry</button>
+      </form>
+    </section>
 
-      <button type="submit" class="primary">Save Entry</button>
-      <p id="form-ok" class="ok" role="status"></p>
-    </form>
+    <!-- Saved. -->
+    <section data-screen="saved" aria-labelledby="h-saved" hidden>
+      <div class="done"><svg class="icon"><use href="#i-check"/></svg></div>
+      <h2 id="h-saved" tabindex="-1" class="center">Saved on This Phone</h2>
+      <p id="saved-line" class="center" role="status"></p>
+      <button type="button" id="again" class="primary primary-big"><svg class="icon"><use href="#i-plus"/></svg>New Entry</button>
+      <a href="#/" class="big-button secondary-big"><svg class="icon"><use href="#i-home"/></svg>Home</a>
+    </section>
 
-    <section aria-labelledby="queue-h">
-      <h2 id="queue-h">Saved Entries</h2>
+    <!-- Entry history -->
+    <section data-screen="history" aria-labelledby="h-history" hidden>
+      <button type="button" class="back" data-back="home"><svg class="icon"><use href="#i-back"/></svg>Back</button>
+      <h2 id="h-history" tabindex="-1">Entry History</h2>
       <p id="queue-line" role="status"></p>
+      <ul id="entry-list" class="entry-list"></ul>
+    </section>
+
+    <!-- Sync -->
+    <section data-screen="sync" aria-labelledby="h-sync" hidden>
+      <button type="button" class="back" data-back="home"><svg class="icon"><use href="#i-back"/></svg>Back</button>
+      <h2 id="h-sync" tabindex="-1">Sync Entries</h2>
+      <p id="sync-count" class="sync-count" data-waiting="0"></p>
       <p id="sync-line" role="status"></p>
-      <p><a id="signin-link" href="/login?next=/field/" hidden>Sign In</a></p>
-      <button type="button" id="send-now" class="secondary">Send Now</button>
-      <ul id="entry-list"></ul>
+      <p><a id="signin-link" class="big-button secondary-big" href="/login?next=/field/" hidden>Sign In</a></p>
+      <button type="button" id="send-now" class="primary primary-big" aria-busy="false"><svg class="icon"><use href="#i-sync"/></svg><span id="send-label">Send Now</span></button>
     </section>
   </main>
 

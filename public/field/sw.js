@@ -8,11 +8,12 @@
 //
 // When you change any file in the shell list: bump CACHE_VERSION so phones fetch the new copies.
 // =====================================================================================================
-const CACHE_VERSION = 'field-v5';
+const CACHE_VERSION = 'field-v7';
 const SHELL = [
   '/field/',
   '/field/app.js', '/field/db.js', '/field/image.js', '/field/sync.js',
-  '/field/field.css', '/field/manifest.webmanifest', '/field/icon.svg', '/field/icon-white.svg',
+  '/field/field.css', '/field/manifest.webmanifest', '/field/logo-96.jpg',
+  '/field/pillar-education.jpg', '/field/pillar-basic-needs.jpg', '/field/pillar-jobs.jpg',
   '/field/srca-app-icon-192.png', '/field/srca-app-icon-512.png',
 ];
 

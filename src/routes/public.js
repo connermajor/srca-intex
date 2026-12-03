@@ -13,8 +13,10 @@
 const express = require('express');
 const fs = require('node:fs');
 const path = require('node:path');
-const { PILLARS, bySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS } = require('../lib/content');
+const { JOBS_FIRST, PILOTS, LEGAL, PARTNERS, LEADERSHIP_TO_CONFIRM, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS } = require('../lib/content');
 const { getHeadlineResults } = require('../lib/results');
+const { livePillars } = require('../lib/site-pages');
+const { getBusinesses } = require('../lib/businesses');
 const { renderBody } = require('../lib/format');
 const { getMapData, getPublicPhotoKey } = require('../lib/map-data');
 const { createPhotoStore, isJpeg } = require('../lib/photo-store');
@@ -44,27 +46,36 @@ function publicRoutes(pool, deps = {}) {
       // Logging out ends the session, so there is nowhere to keep a flash; /logout adds ?signedout=1 and the header shows it as the pop-up.
       ...(req.query.signedout === '1' && !res.locals.flash ? { flash: { type: 'success', message: 'You have been signed out.' } } : {}),
       results: await getHeadlineResults(pool),
-      pillars: PILLARS,
+      pillars: await livePillars(pool),      // built-in text, with anything staff have published laid over it
       ...(await mapLocals(pool)),           // the "Where We Work" map section, after the three pillars
     });
   });
 
-  router.get('/about', (req, res) => {
+  router.get('/about', async (req, res) => {
     res.render('about', {
       title: 'About',
       description: 'Who Solomon Rise & Care Association is, the family who founded it, who it serves, how it finds families in need, and how it is run.',
-      pillars: PILLARS,
-      founders: FOUNDERS,
+      pillars: await livePillars(pool),
+      founders: FOUNDERS, legal: LEGAL, partners: PARTNERS, leadershipToConfirm: LEADERSHIP_TO_CONFIRM,
       foundersIntro: FOUNDERS_INTRO,
       foundersFamilyNote: FOUNDERS_FAMILY_NOTE,
       fieldPhotos: FIELD_PHOTOS,
+      aboutPhotos: [
+        { src: '/img/about/tank-crew.jpg', alt: 'Local workers beside a newly installed water tank.', caption: 'Local teams bringing clean water infrastructure to communities.' },
+        { src: '/img/about/home-before.jpg', alt: 'A damaged home with a sagging roof and broken wall panels.', caption: 'A home in need of repair.' },
+        { src: '/img/about/home-after.jpg', alt: 'A repaired blue home raised above the ground with a new roof.', caption: 'A repaired home with new walls and roofing.' },
+        { src: '/img/about/tank-women.jpg', alt: 'Two community members standing beside a new water tank.', caption: 'Community members beside a new water tank.' },
+        { src: '/img/about/community-elder.jpg', alt: 'An older woman smiling on the porch of her home.', caption: 'Meeting with community members in their homes.' },
+        { src: '/img/about/community-member.jpg', alt: 'A woman standing beside flowering shrubs in a garden.', caption: 'Community connections are at the heart of the work.' },
+      ],
     });
   });
 
   router.get('/our-work', (req, res) => res.redirect(302, '/#home-pillars-h'));
 
   router.get('/our-work/:slug', async (req, res, next) => {
-    const pillar = bySlug(req.params.slug);
+    const pillars = await livePillars(pool);
+    const pillar = pillars.find((p) => p.slug === req.params.slug);
     if (!pillar) return next();                              // unknown name: falls through to the 404 page
     const results = await getHeadlineResults(pool);
     res.render('our-work/pillar', {
@@ -74,7 +85,33 @@ function publicRoutes(pool, deps = {}) {
       bodyHtml: renderBody(pillar.body),
       results,
       stats: results.items.filter((i) => pillar.statKeys.includes(i.key)),
-      others: PILLARS.filter((p) => p.slug !== pillar.slug),
+      others: pillars.filter((p) => p.slug !== pillar.slug),
+      educationStory: pillar.slug === 'education' ? {
+        label: 'Fictional sample — replace with a verified story before publication',
+        title: 'A student’s path through school',
+        text: 'Imagine a student who is eager to keep learning, while school fees and the cost of uniforms, books and supplies are difficult for the family to manage. Education support can help address those costs, while mentoring encourages the student along the way. This example is fictional and does not describe an actual SR&C student or outcome.',
+      } : null,
+      pillarStory: pillar.slug === 'clean-water-and-shelter' ? {
+        label: 'Fictional sample — replace with a verified story before publication',
+        title: 'A family’s path to safer water and shelter',
+        text: 'Imagine a household that has had to travel for water and is living in a home that needs repairs. A household WASH station can bring a water tank, toilet, shower and sink closer to daily life, while home repairs can help make the house safer. This fictional example is based on the types of support described on this page; it does not describe a real family or a verified outcome.',
+      } : null,
+      jobsStory: pillar.slug === 'jobs' ? {
+        label: 'Fictional sample — replace with a verified story before publication',
+        title: 'A path from local work to steady income',
+        text: 'Imagine a local worker joining a crew that builds water and sanitation stations and repairs homes. Through that work, they could build practical skills and earn income while contributing to projects in their community. This fictional example reflects the kinds of work SR&C describes; it is not an account of a real employee or a verified outcome.',
+      } : null,
+    });
+  });
+
+  // Our Businesses: one profile per SR&C business. Every figure comes from APPROVED field entries (src/lib/businesses.js), each with its own date. Until staff add a
+  // business and field staff record results, the page honestly shows only SR&C's pilot plan, written from the client's own briefing.
+  router.get('/our-businesses', async (req, res) => {
+    res.render('our-businesses', {
+      title: 'Our Businesses',
+      description: 'The small businesses Solomon Rise & Care starts and owns, so local people can hold a job first and run a business of their own later.',
+      businesses: await getBusinesses(pool),
+      jobsFirst: JOBS_FIRST, pilots: PILOTS,
     });
   });
 
@@ -89,6 +126,7 @@ function publicRoutes(pool, deps = {}) {
       title: 'Where We Work',
       description: 'A map of the villages and towns in the Solomon Islands where SR&C works, with results counted from reviewed field entries.',
       ...(await mapLocals(pool)),
+      fieldPhotos: FIELD_PHOTOS,
     });
   });
 

@@ -13,21 +13,21 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 | 3 | Where We Changed the Wishlist, and Why | 2.75 | Sharon + Heber |
 | 4 | Demo 1: A Donor's View | 2 | Conner |
 | 5 | Demo 2: A Field Worker With No Signal | 2.5 | Conner |
-| 6 | Demo 3: Staff Review, Approve, and Reply | 2 | Conner + Carlos |
+| 6 | Demo 3: Staff Review, Approve, and Reply | 2 | Conner + Heber |
 | 7 | Built for Cheap Phones and Slow Data | 1 | Conner |
 | 8 | Trust and Safety | 1 | Heber |
 | 9 | AI That Saves Time, With a Person in Charge | 1 | Conner |
 | 10 | How It Is Built | 1.5 | Conner |
 | 11 | What It Costs to Run | 0.75 | Conner |
-| 12 | What Is Finished, and What Is Not | 1.25 | Carlos |
-| 13 | How SR&C Takes Over | 1 | Carlos |
-| 14 | How We Worked | 0.75 | Carlos |
+| 12 | What Is Finished, and What Is Not | 1.25 | Conner |
+| 13 | How SR&C Takes Over | 1 | Heber |
+| 14 | How We Worked | 0.75 | Sharon |
 | 15 | Thank You | 0.25 | Everyone |
 | | **Total** | **20** | |
 
 ## 1. A Website That Works Where the Work Happens  (0.75 min, Sharon)
 
-- Sharon  |  Carlos  |  Heber  |  Conner
+- Sharon  |  Heber  |  Conner
 
 **Say:** Open with the client, not the technology. "SR&C helps families in the Solomon Islands stay in school, have clean water and safe homes, and find a first job. Its staff work in places with little or no signal. We built a site that works there, and that a small team can run." Introduce the four of us in one breath, say we will show it working for every kind of visitor and for staff, and say where we changed the wishlist and why.
 
@@ -48,8 +48,8 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 | Results typed on pages | Numbers go stale; funders do not trust them | Calculated from field entries a second person approved, each with an "as of" date |
 | A separate CRM tool | Inquiries get lost; two systems to learn | A lite CRM in the same admin site: one login, one audit log. Our build-vs-buy paper says when to buy instead |
 | AI that answers inquiries | Tiny staff, many inquiries | AI only drafts and sorts; a person approves everything; no personal details or photos reach it |
-| A map of projects | Donors want proof it reached real places | [FILL: what we built, or what we chose not to build and why] |
-| A University Project Board | Match student teams to real needs | [FILL: our decision (the board says "not this week"), said honestly, plus the next step] |
+| A map of projects | Donors want proof it reached real places | Built: a map drawn only from approved field entries. It starts empty and fills as real places are approved |
+| A University Project Board | Match student teams to real needs | Not built this week, on purpose. University groups already have a path on Get Involved into the CRM; the board comes next |
 | Pijin version of the site | Reach local readers | English for the main audience (NGOs, donors); Pijin is a documented next step that needs a fluent reviewer |
 
 **Say:** Spend the most time here: the brief says explaining our reasoning is part of the grade. Pick the two or three changes you can defend best and tell each as a story: "He asked for X. The problem is Y. So we did Z, and here is what that cost us." Be honest about anything he asked for that we did not build and why. The table is the backup; do not read it aloud. Heber covers the data design choices (approved entries, one database, consent records).
@@ -72,14 +72,14 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 **Say:** This is the client's own acceptance test: record 10 entries with photos in airplane mode, reconnect, and see all of them in the admin site with nothing lost or duplicated. Do it live if you can with 3 entries and show the automated test proving 10 (it also drops 3 server answers on purpose to prove retries cannot duplicate). Say what makes it work in one sentence: every entry gets an ID on the phone, so a retry is recognised, and photos upload one at a time and resume. Mention honestly: editing the same record on two phones is the next step.
 
-## 6. Demo 3: Staff Review, Approve, and Reply  (2 min, Conner + Carlos)
+## 6. Demo 3: Staff Review, Approve, and Reply  (2 min, Conner + Heber)
 
 - Sign in with a password and a code from the phone (two-step)
 - [FILL: review queue: approve an entry; the public number changes and shows today's date]
-- [FILL: the CRM: an inquiry arrives, the AI suggests a category and drafts a reply, a person edits and sends]
+- [FILL: the CRM: an inquiry arrives, the keyword rules suggest a type, pillar, owner and priority and a template draft reply (the screen names the engine), a person edits the draft and copies it into their own email; nothing is sent from the CRM]
 - The audit log shows who did what
 
-**Say:** Show the staff experience is simple (faculty asked for simplicity). Sign in. Approve one field entry and refresh the public home page: the number moves. Open the CRM, show an inquiry, the suggested category and drafted reply, edit one sentence, send. Open the audit log and show your own actions in it. Carlos can say how a staff member with no developer help does this (admin guide). [FILL] items depend on features still being built; cut any that are not finished and say so.
+**Say:** Show the staff experience is simple (faculty asked for simplicity). Sign in. Approve one field entry and refresh the public home page: the number moves. Open the CRM, show an inquiry, the suggested category and drafted reply, edit one sentence, then copy it into your own email and set the status to Responded (the CRM never sends it for you: say so, it is a safety feature). Open the audit log and show your own actions in it. Heber can say how a staff member with no developer help does this (admin guide). [FILL] items depend on features still being built; cut any that are not finished and say so.
 
 ## 7. Built for Cheap Phones and Slow Data  (1 min, Conner)
 
@@ -106,8 +106,9 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 - Sorts new inquiries by type and pillar; drafts a first reply
 - A human reads and approves every output before it reaches anyone
 - No names of people served and no photos are sent to the AI service
-- [FILL: accuracy on 30 or more inquiries: __ of __ correct; monthly cost: $__; which service]
-- [FILL: what the site does when the AI service is down]
+- Built for Amazon Bedrock inside our own AWS account (no key to leak). On 2026-12-03 AWS first refused, then enabled Haiku 4.5 but capped our account daily tokens, so today it runs on plain keyword rules, at $0. A person approves every suggestion
+- Accuracy on our 30 test inquiries, keyword rules only: type 30 of 30, pillar 24 of 30, priority 29 of 30. We wrote those messages ourselves, so it is not proof for real visitors. SR&C can switch a model on later with one setting
+- This is the "AI unavailable" behavior the brief asks us to document, running for real: the CRM names the engine on screen, and the public form never calls the AI, so visitors are never affected
 
 **Say:** The brief requires: human approval, no beneficiary personal information or non-consented photos to the AI, documentation of the service, data it receives, monthly cost, behavior when it is unavailable, and an accuracy test on at least 30 inquiries. Say each in plain words. If the AI features are not finished, say so and show the design instead; do not imply it works.
 
@@ -119,24 +120,24 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 | Item | Approximate per month |
 |---|---|
-| Load balancer, servers, public addresses | $36 to $56 |
-| Database (small, single instance, 7-day backups) | $14 to $18 |
-| Photos, secrets, logs, domain, email | $4 to $10 |
-| AI service | [FILL: $__] |
-| Total, running all month | [FILL: confirm after deploy; estimate $54 to $89] |
+| Load balancer, two servers, public addresses | $48 to $54 |
+| Database (small, single instance, 7-day backups) | $14 |
+| Photos, secrets, logs, domain, email | $3 to $9 |
+| AI service (not enabled) | $0 today |
+| Total, running all month | About $64 to $80 (likeliest $67), from the AWS price list read on 2026-12-02. The project week costs about $10 to $15 |
 
 **Say:** Give the range and say what drives it. Say SR&C owns every account and the domain, and that we chose the cheaper database option (and why: no pause delay in a demo). Say plainly that for this week it is running only a few days, so the real spend is a fraction of this. Name the three biggest levers and what each would cost to change. Prices are approximate and must be re-checked in the AWS Pricing Calculator before presenting.
 
-## 12. What Is Finished, and What Is Not  (1.25 min, Carlos)
+## 12. What Is Finished, and What Is Not  (1.25 min, Conner)
 
-- Finished and tested: [FILL: list at the end of Thursday]
-- Works but not fully tested on real devices: [FILL]
-- Not built: [FILL: for example editing the same record on two phones, Pijin, Impact Map details]
-- Known issues: [FILL]
+- Finished and tested (as of 2026-12-03): the offline field app (10 entries with photos in airplane mode, none lost or doubled, in real Chrome), the review queue, results calculated from approved entries, the map, staff sign-in with two-step verification and roles, the audit log, the CRM and inquiry form, a tested backup restore, editable page text with drafts and history, and the AI suggestions with a keyword fallback
+- Works but not fully tested on real devices: the field app on a real low-cost phone (tested in Chrome with phone and slow-3G settings, and on the live site); the AI model with real messages (tested with a stand-in)
+- Not built, by choice: University Project Board, AI donor updates, the screen for choosing between two versions of one record edited on two phones, the Pijin toggle
+- Known issues: email is written to a log until Amazon SES is set up; the AI model is not enabled on our AWS account yet. [FILL: re-check this slide after the last deploy on Thursday]
 
 **Say:** The brief asks us to be honest about what is finished, what is not, and known issues. Fill this in on Thursday night from the board, not from memory. Judges trust a team that says "this is not done, here is why, here is the next step" more than one that claims everything.
 
-## 13. How SR&C Takes Over  (1 min, Carlos)
+## 13. How SR&C Takes Over  (1 min, Heber)
 
 - Admin guide for staff; runbook and README for the technical person
 - Every account and the domain belong to SR&C; steps to move them over are written down
@@ -145,9 +146,9 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 **Say:** The brief's sign-off test is that an SR&C staff member does three things alone. Say whether we rehearsed it and what we changed because of it. Name the one person at SR&C who should own each account. Mention the cost alert and the tested restore.
 
-## 14. How We Worked  (0.75 min, Carlos)
+## 14. How We Worked  (0.75 min, Sharon)
 
-- Four people, daily sprints: Sharon as Product Owner, Carlos as Scrum Master, everyone building
+- Three people finishing the week, daily sprints: Sharon as Product Owner, Heber as Scrum Master, everyone building. A fourth teammate, Carlos, stopped working on the project; say so plainly
 - [FILL: burndown chart image and total hours from Trello]
 - Every change through a reviewed pull request with automated tests
 - AI used openly: a log of what it did and what we did ourselves

@@ -31,7 +31,7 @@ async function makeEntry({ consent = true, note = 'A note', photos = 1, status =
   return { id: e.field_entry_id, photoIds };
 }
 const statusOf = async (id) => (await q('SELECT field_entry_review_status AS s, field_entry_reviewed_by AS by, field_entry_reviewed_at AS at FROM field_entries WHERE field_entry_id = $1', [id])).rows[0];
-const mapEntryCount = async () => { const j = JSON.parse((await browser(app.base).get('/api/map')).text); return JSON.stringify(j).match(/"entryCount":(\d+)/g)?.map((m) => Number(m.split(':')[1])).reduce((a, b) => a + b, 0) || 0; };
+const mapEntryCount = async () => JSON.parse((await browser(app.base).get('/api/map')).text).sites.reduce((sum, s) => sum + s.entryCount, 0);   // approved entries across the places on the map
 const decide = (who, id, action, extra = {}) => who.submit(`/admin/review/${id}`, `/admin/review/${id}/${action}`, extra);
 
 before(async () => {

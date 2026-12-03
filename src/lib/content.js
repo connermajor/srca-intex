@@ -70,6 +70,7 @@ We are starting two six-month pilots of businesses that SR&C owns. They hire loc
 const bySlug = (slug) => PILLARS.find((p) => p.slug === slug) || null;
 
 // ---- the Get Involved page (was Contact): who to contact ------------------------------------------------------------
+// NOT SHOWN since 2026-12-02: the team removed the "Who to Contact" panel so the form runs full width. Kept here so it can come back.
 // WHO to contact. The brief wants named contact people on the Contact page. We do not have SR&C's names yet (docs/content-needed.md),
 // and we will not invent people, so each entry has a role and a clearly marked "name coming soon" until `name` is filled in. When SR&C
 // gives us the names, set `name` (and optionally `title`) here and the page updates by itself; nothing else needs to change.
@@ -128,7 +129,7 @@ const FOUNDERS_FAMILY_NOTE = [
 ];
 
 // ---------------------------------------------------------------------------------------------------
-// About page, "Photos from the Field": SR&C's own photos from the materials it sent the student teams (Dec 2026).
+// Where We Work page, "Photos from the Field": SR&C's own photos from the materials it sent the student teams (Dec 2026).
 // Each `from` is the original file name. Captions say only what the file name and the picture show, nothing more.
 //
 // Chosen to show the work and the people doing it. Photos centred on children are left out: the brand guide needs a
@@ -157,24 +158,24 @@ const FIELD_PHOTOS = [
 ];
 
 // ---- the Get Involved page: the ways to help ----------------------------------------------------------------------------
-// One card each. `type` is the first answer on the inquiry form (INVOLVEMENT_TYPES in inquiry.js): the card's button opens the form with it
-// chosen. Only facts SR&C gave us are used (the pillars above, the kickoff briefing). No prices, dates, trips or numbers are promised here;
+// One card each. `path` is one of step 1's buttons on the inquiry form (GET_INVOLVED_PATHS in inquiry.js): the card's button opens that
+// path's form. A card with a `cta` but no `path` opens step 1 (a partner first says which kind of organization they are). Only facts SR&C gave us are used (the pillars above, the kickoff briefing). No prices, dates, trips or numbers are promised here;
 // what is still missing is listed in docs/content-needed.md. `links` are extra plain links shown under the text.
 // `photo` is the slug of one of SR&C's own photos in public/img/work/ (GET_INVOLVED_PHOTOS below, or FIELD_PHOTOS above).
 const WAYS_TO_HELP = [
-  { type: 'give', icon: 'heart', title: 'Give',
+  { path: 'donor', icon: 'heart', title: 'Give',
     text: 'Gifts pay school fees, build water and sanitation stations, repair homes for widows and the elderly, and create local jobs. There is no online donation page. Tell us how you would like to give, and a person on our team will talk it through with you.',
     photo: 'tank-and-washroom', cta: 'Tell Us You Would Like to Give', links: [['/#results-h', 'See our latest results']] },
-  { type: 'partner', icon: 'building', title: 'Partner as an Organization',
+  { path: null, icon: 'building', title: 'Partner as an Organization',
     text: 'Foundations, businesses, universities and faith groups can fund a project, share expertise, give in-kind support, or set up student projects. We already partner with BYU Pathway to equip and mentor students.',
     photo: 'water-tank-crew', cta: 'Start a Partnership Conversation' },
-  { type: 'volunteer', icon: 'users', title: 'Volunteer or Bring a Group',
+  { path: 'volunteer', icon: 'users', title: 'Volunteer or Bring a Group',
     text: 'Mentor students, offer your professional skills, or bring a student or university team to work on a real SR&C problem. Tell us about yourself or your group and when you could help, and we will talk about what fits.',
     photo: 'small-business-class', cta: 'Offer Your Time' },
-  { type: null, icon: 'sparkles', title: 'Spread the Word',
+  { path: null, icon: 'sparkles', title: 'Spread the Word',
     text: 'Share our work with your friends, congregation, class or company. Every figure on our site shows the date it is current as of, so what you share stays honest. Tick "Send me updates" on the form for occasional news.',
     photo: 'coastal-village', links: [['/#home-pillars-h', 'See our pillars'], ['/#results-h', 'See our results']] },
-  { type: 'question', icon: 'chat', title: 'Ask a Question',
+  { path: 'question', icon: 'chat', title: 'Ask a Question',
     text: 'Not sure where you fit, or want to know more about the work in the Solomon Islands? Ask us anything. A person reads every message and writes back.',
     photo: 'field-officers', cta: 'Ask a Question' },
 ];
@@ -206,4 +207,33 @@ const GET_INVOLVED_PHOTOS = [
 // One lookup over both lists, so a card can name any of SR&C's photos by slug.
 const photoBySlug = (slug) => [...GET_INVOLVED_PHOTOS, ...FIELD_PHOTOS].find((ph) => ph.slug === slug) || null;
 
-module.exports = { PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };
+// ---- Our Businesses and About: what SR&C itself told us (the client briefing, "Solomon Rise & Care", Nov 2026, and the kickoff deck) ----------------------
+// Nothing here is a number we made up. Anything SR&C has NOT told us is written as "to be confirmed", on purpose (docs/content-needed.md lists them).
+
+/** The lesson behind "a job first, then a business" (client briefing, page 6). */
+const JOBS_FIRST = {
+  lesson: 'SR&C has made more than 600 microloans to members who had taken the Church\'s Starting and Growing a Business class. Most of those businesses did not succeed. Most borrowers had never held a job, and business money often went to family needs.',
+  model: 'Our new model: a job first, then a business. A steady job teaches skills, work habits and a reliable income, and prepares people to run a business of their own later.',
+};
+
+/** The pilots SR&C is planning (client briefing, page 7). They are plans, not running businesses: no staff count or revenue is shown until field staff record real ones. */
+const PILOTS = [
+  { key: 'cafe', title: 'Café and Shave Ice Shop', status: 'Planned six-month pilot', detail: 'Led by the SR&C women\'s team. They are looking for a location outside the hotels, such as Pematina Plaza or the port. Rent quotes and a forecast are in progress.' },
+  { key: 'farming', title: 'Farming and Gardens', status: 'Planned six-month pilot', detail: 'Raising chickens, pigs and crops to sell in local markets. Poultry demand is high: one supplier imports all the day-old chicks.' },
+  { key: 'her', title: 'HER Project', status: 'Possible pilot, not yet agreed', detail: 'With World Vision: women make and sell reusable sanitary pads, paired with menstrual health education for girls in Makira Province.' },
+];
+
+/** About: who SR&C is in law and who it works with (client briefing and kickoff deck). */
+const LEGAL = {
+  summary: 'Solomon Rise & Care is a non-profit charitable association in the Solomon Islands. It was founded in 2025 by a couple who were serving a mission there, and a local team based in Honiara runs the work.',
+  toConfirm: 'Registration details (registered name and number) are to be confirmed by SR&C.',
+};
+const PARTNERS = [
+  { name: 'Orchard Charities', role: 'Funder', detail: 'Has funded SR&C\'s work mainly to date. SR&C plans to widen its base of donors over time and to earn income from businesses it owns.' },
+  { name: 'The Church of Jesus Christ of Latter-day Saints', role: 'Local leaders and education funds', detail: 'Local Church leaders, Relief Society sisters and ministering visits help identify the families most in need. SR&C is an authorized provider of Church P-13 education funds.' },
+  { name: 'BYU Pathway', role: 'Education partner', detail: 'Helps equip and mentor students.' },
+  { name: 'World Vision', role: 'Possible partner', detail: 'A possible partner for the HER Project pilot. Not yet agreed.' },
+];
+const LEADERSHIP_TO_CONFIRM = 'The names and roles of SR&C\'s board and leadership are to be confirmed by SR&C. The family who founded SR&C are introduced above.';
+
+module.exports = { JOBS_FIRST, PILOTS, LEGAL, PARTNERS, LEADERSHIP_TO_CONFIRM, PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };

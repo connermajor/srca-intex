@@ -32,8 +32,11 @@ Three roles (viewer, editor, admin), enforced on the server and re-checked from 
 **What is your biggest security weakness?** [CHECK]
 We list ours in the threat model rather than hide them: the sign-in attempt limit is per server, so two servers allow about twice the attempts; field entries sit unencrypted on the phone until sent; there is one database instance, so no instant failover. Each has a stated mitigation and next step.
 
+**Is a real AI model running?** [CHECK]
+Not today. We built the feature for Amazon Bedrock and, on 2026-12-03, AWS first refused access (a 403 error in both the console and the command line), and later that morning, after an Anthropic Marketplace agreement was accepted, enabled Claude Haiku 4.5 but limited our new account's daily tokens (a throttling error, "Too many tokens per day"). Both are account-level settings we could not change in time. So the helper runs on plain keyword rules, which is also the "AI service unavailable" behavior the brief asks us to document. We chose not to add a different AI service before the deadline: it would send visitors' messages outside our AWS account and needs a paid key and a privacy decision that belong to SR&C. SR&C owns the AWS account at handoff, and turning a model on is about ten minutes and one setting (`docs/ai/ai-services.md`).
+
 **What data goes to the AI, and what if it is wrong?** [CHECK]
-Only the text of an inquiry needed to sort it and draft a reply; never names of people SR&C serves and never photos. A person approves everything before it goes out, and staff can override the AI's category (overrides are logged so accuracy can be measured). We tested it on [FILL: N] inquiries: [FILL: N correct]. When the service is down the form and the CRM still work; staff just do it by hand.
+Only the visitor's message, with email addresses, links and phone numbers blanked out first, plus up to three short form answers; never the person's name, email or phone, never anything about the people SR&C serves, and never photos. (A name the visitor types inside their own message is not removed: say so if asked.) A person approves everything before it goes out, and staff can override the suggestion (overrides are logged so accuracy can be measured). The model's answer is checked against fixed lists, so a message that says "ignore your instructions" cannot make it return anything else. Accuracy: we wrote 30 labeled inquiries; the keyword rules get the type right on 30 of 30, the pillar on 24, and the priority on 29, but we wrote both the messages and the keywords, so we do not call that accuracy for real visitors. A real model was not run: see the next question. The CRM says which engine made each suggestion; staff can always do it by hand.
 
 ## About How It Works
 
@@ -47,7 +50,7 @@ The brief wants staff to see both versions and choose. The phone and server cont
 Each photo uploads separately and the upload is safe to repeat. The next attempt (when the app is open, on reconnect, every 30 seconds, or when staff tap Send Now) just does it again. Nothing is deleted from the phone until the server confirms it.
 
 **How do you know results on the home page are real?** [CHECK]
-They are calculated from field entries that a second person approved, and each shows an "as of" date. [FILL: today the headline figures come from SR&C's own program data given to us at kickoff, dated November 2026; say whether the live calculation from approved entries is finished.]
+The "Recorded in the Field" figures are calculated live from field entries that a second person approved, and each shows an "as of" date. SR&C's own November 2026 program totals, given to us at kickoff, are shown separately as a dated baseline and labeled as such, because the field app does not record those things.
 
 **How do you know it is accessible?**
 Automated checks (axe, WCAG 2.2 AA) run on every public page and the staff pages at desktop and phone widths, on every code change, and they caught a real problem we fixed. We also know automated tools find only part of the issues, so [FILL: describe the keyboard-only and screen-reader pass we did].
@@ -67,7 +70,7 @@ SR&C does. The handoff has the steps to move every account across. During the pr
 That is why we wrote an admin guide for staff, a runbook for the technical person, a README, and a threat model, and why we kept the stack plain (Node.js and PostgreSQL, no exotic tools) with automated tests so a future developer can change it safely. [FILL: a staff member did the three sign-off tasks without our help on ____.]
 
 **How do you recover from a disaster?**
-Daily automated backups are kept for 7 days, and we tested one restore before launch: [FILL: date and result]. The runbook has the steps, and the field app keeps working offline during an outage and sends later.
+Daily automated backups are kept for 7 days, and we tested one restore on 2026-12-03: we restored the database to a new copy, compared five tables with the original (identical row counts), and deleted the copy. The runbook has the steps, and the field app keeps working offline during an outage and sends later.
 
 ## About the Team and AI
 

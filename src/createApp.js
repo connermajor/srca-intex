@@ -10,6 +10,7 @@ const { publicRoutes } = require('./routes/public');
 const { authRoutes } = require('./routes/auth');
 const { adminRoutes } = require('./routes/admin');
 const { triageInquiry } = require('./lib/triage');
+const { createGeocoder } = require('./lib/geocode');
 const { fieldRoutes } = require('./routes/field');
 const { contactRoutes } = require('./routes/contact');
 const { createMailer, transportFromEnv } = require('./lib/mailer');
@@ -32,6 +33,7 @@ const LINKS = {
  * @param getUsdToSbd  optional replacement for the exchange-rate lookup (tests pass a fake so they never use the internet)
  * @param triage   optional replacement for the AI triage helper the CRM calls (tests pass a fake that fails, to prove the fallback);
  *                 the default is src/lib/triage.js with this env (the Anthropic API when ANTHROPIC_API_KEY is set, else Bedrock when TRIAGE_MODEL_ID is set, else keyword rules)
+ * @param geocode  the place search on the Projects form (src/lib/geocode.js). Tests set GEOCODER_URL to a fake server instead.
  * @param ensureReady  an async function that resolves once the database is prepared (tables, starter content). The first
  *                     request waits for it (up to 25 seconds). On a serverless host there is no "startup", so this is
  *                     how the very first visit gets the database ready. Tests prepare the database themselves.
@@ -43,7 +45,8 @@ function defaultMailer(env) {
 }
 
 function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter, getUsdToSbd, photoStore = createPhotoStore(env), mailer = defaultMailer(env),
-  inquiryLimiter = createLoginLimiter({ max: 5, windowMs: 60 * 60 * 1000 }), triage = (input) => triageInquiry(input, { env }) }) {
+  inquiryLimiter = createLoginLimiter({ max: 5, windowMs: 60 * 60 * 1000 }), triage = (input) => triageInquiry(input, { env }),
+  geocode = createGeocoder(env.GEOCODER_URL ? { baseUrl: env.GEOCODER_URL, minGapMs: 0 } : {}) }) {
   const app = express();
   const production = env.NODE_ENV === 'production';
 
@@ -69,7 +72,8 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
         fontSrc: ["'self'"],
         // images.unsplash.com: placeholder photos until SR&C's own arrive (src/lib/photos.js). Remove it then.
         // tile.openstreetmap.org: the map background on /where-we-work (an outside service; the page still works without it).
-        imgSrc: ["'self'", 'data:', 'https://images.unsplash.com', 'https://tile.openstreetmap.org'],
+        // blob: lets the field app show the photos just taken, before they are saved (public/field/app.js). They never leave the phone that way.
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://images.unsplash.com', 'https://tile.openstreetmap.org'],
         connectSrc: ["'self'"],
         formAction: ["'self'"],
         frameAncestors: ["'none'"],
@@ -79,6 +83,18 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
     },
   }));
 
+  // Tells the browser which powerful features a page may use at all, so a script that somehow got in could not switch on the microphone or take payments.
+  // The field app needs the camera (taking photos) and location (the GPS stamp on an entry), so those stay on for our own pages and off for anything embedded.
+  app.use((req, res, next) => {
+    res.set('Permissions-Policy', 'camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), interest-cohort=()');
+    next();
+  });
+
+  // Signed-in and sign-in pages are never kept by the browser or a shared proxy. Without this, the Back button after signing out on a shared computer
+  // could show a cached CRM page with people's details. Public pages and files stay cacheable. (This sits before the static files only for the paths below.)
+  const PRIVATE_PATH = /^\/(admin|login|logout|account)(\/|$)/;
+  app.use((req, res, next) => { if (PRIVATE_PATH.test(req.path)) res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); next(); });
+
   // Health check for AWS (answers even before the database is ready).
   app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
 
@@ -87,6 +103,11 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.get('/health/ready', async (req, res) => {
     try { await pool.query('SELECT 1'); res.json({ status: 'ready' }); } catch { res.status(503).json({ status: 'not ready' }); }
   });
+
+  // The logo is the ONE file other sites must be allowed to embed: our emails show it (src/routes/contact.js and crm.js), and an email program counts as "another site".
+  // helmet's default Cross-Origin-Resource-Policy is same-origin, which makes browsers and mail apps refuse to draw it (a broken-picture box in the email).
+  // Only this public brand image is opened up; every other file keeps same-origin.
+  app.use('/img/srca-logo.jpg', (req, res, next) => { res.set('Cross-Origin-Resource-Policy', 'cross-origin'); next(); });
 
   // Images, CSS and browser JavaScript. Served before sessions so they never touch the database.
   app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: production ? '1h' : 0 }));
@@ -131,7 +152,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.use('/', publicRoutes(pool, { photoStore: photoStore || createPhotoStore(env) }));
   app.use('/', contactRoutes(pool, { env, mailer, limiter: inquiryLimiter, triage }));
   app.use('/', authRoutes(pool, limiter, env));
-  app.use('/admin', adminRoutes(pool, { getUsdToSbd, photoStore, triage }));
+  app.use('/admin', adminRoutes(pool, { getUsdToSbd, photoStore, triage, geocode, mailer, siteUrl: (env.SITE_URL || '').replace(/\/+$/, '') }));
 
   // Anything that did not match above is a 404.
   app.use((req, res, next) => next(Object.assign(new Error('That page could not be found.'), { status: 404 })));

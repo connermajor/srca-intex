@@ -28,6 +28,7 @@ const { GIVING_RANGES, SUPPORT_TYPES, splitAnswers } = require('../lib/inquiry')
 const crm = require('../lib/crm');
 const triageLib = require('../lib/crm-triage');
 const { triageInquiry } = require('../lib/triage');
+const { assignmentNotice } = require('../lib/email-templates');
 
 const { labelOf } = crm;
 const notFound = () => Object.assign(new Error('That contact could not be found.'), { status: 404 });
@@ -37,9 +38,24 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * @param triage  the AI triage helper (src/lib/triage.js triageInquiry by default); createApp passes one bound to its env, tests pass a fake.
+ * @param mailer  sends the "assigned to you" email (the brief: notify the assigned staff member); without one, nothing is sent. @param siteUrl  for the link in that email.
  */
-function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = console } = {}) {
+function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = console, mailer = null, siteUrl = '' } = {}) {
   const router = express.Router();
+
+  /** Tell a staff member a contact was assigned to them. Never emails you about your own change, and a failed email never blocks the save (it is audited instead). */
+  async function notifyNewOwner(req, contactId, ownerId, values) {
+    if (!mailer || !ownerId || Number(ownerId) === Number(req.session.user.id)) return;
+    try {
+      const { rows: [owner] } = await pool.query('SELECT user_email FROM users WHERE user_id = $1', [ownerId]);
+      if (!owner) return;
+      await mailer.send({ to: owner.user_email, ...assignmentNotice({ contactName: crm.fullName(values), typeLabel: labelOf(crm.CONTACT_TYPES, values.contact_type), stageLabel: labelOf(crm.STAGES, values.contact_stage),
+        assignedBy: req.session.user.name, adminUrl: siteUrl ? `${siteUrl}/admin/crm/${contactId}` : undefined, logoUrl: siteUrl ? `${siteUrl}/img/srca-logo.jpg` : undefined }) });
+    } catch (err) {
+      log.error(`Contact ${contactId}: the assignment email failed:`, err.message);
+      await audit(pool, req, 'assignment_email_failed', `contact id ${contactId}`);
+    }
+  }
 
   // Work out this person's CRM permissions once per request, for the checks below AND for the templates (so a viewer never
   // even sees an Edit button). The server check is what protects the data; hiding buttons is only courtesy.
@@ -183,6 +199,7 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
       return again(422);
     }
     await audit(pool, req, 'crm_contact_created', `contact id ${id}: ${values.contact_first_name} ${values.contact_last_name}`.trim());
+    await notifyNewOwner(req, id, values.contact_owner_id, values);
     req.flash('success', `Added ${values.contact_first_name} ${values.contact_last_name}`.trim() + '.');
     return res.redirect(`/admin/crm/${id}`);
   });
@@ -292,6 +309,7 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
     if (contact.tags !== values.tags.join(', ')) changed.push('tags');
     const stageNote = contact.contact_stage !== values.contact_stage ? `, stage ${contact.contact_stage} to ${values.contact_stage}` : '';
     await audit(pool, req, 'crm_contact_updated', `contact id ${contact.contact_id}${stageNote}${changed.length ? `, changed ${changed.join(' ')}` : ''}`);
+    if (changed.includes('contact_owner_id')) await notifyNewOwner(req, contact.contact_id, values.contact_owner_id, values);
     req.flash('success', 'Saved.');
     return res.redirect(`/admin/crm/${contact.contact_id}`);
   });

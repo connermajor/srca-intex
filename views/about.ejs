@@ -24,6 +24,30 @@
   </div>
 </section>
 
+<section class="section tight">
+  <div class="container">
+    <div class="about-hero-photo about-carousel" data-about-carousel role="region" aria-roledescription="carousel" aria-label="SR&C in the Solomon Islands">
+      <div class="about-carousel-stage">
+        <% aboutPhotos.forEach((item, index) => { %>
+          <figure class="about-carousel-slide<%= index === 0 ? ' is-active' : '' %>" data-slide aria-label="Photo <%= index + 1 %> of <%= aboutPhotos.length %>" <%= index === 0 ? '' : 'hidden' %>>
+            <img src="<%= item.src %>" alt="<%= item.alt %>" width="1200" height="900" <%= index === 0 ? 'fetchpriority="high"' : 'loading="lazy"' %>>
+            <figcaption><%= item.caption %></figcaption>
+          </figure>
+        <% }); %>
+      </div>
+      <button class="about-carousel-arrow about-carousel-prev" type="button" data-prev aria-label="Previous photo">‹</button>
+      <button class="about-carousel-arrow about-carousel-next" type="button" data-next aria-label="Next photo">›</button>
+      <div class="about-carousel-controls">
+        <button class="about-carousel-toggle" type="button" data-toggle aria-label="Pause photo rotation">Pause</button>
+        <div class="about-carousel-dots" aria-label="Choose a photo">
+          <% aboutPhotos.forEach((item, index) => { %><button type="button" data-goto="<%= index %>" aria-label="Show photo <%= index + 1 %>" <%= index === 0 ? 'aria-current="true"' : '' %>></button><% }); %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script src="/js/about-carousel.js" defer></script>
+
 <%# Meet the Family. Words and photos come from src/lib/content.js (FOUNDERS), which records where each one came from.
     All text uses the escaping tag even though it is ours, so moving it into the database later stays safe. %>
 <section class="section section-tint founders" aria-labelledby="founders-h">
@@ -89,6 +113,35 @@
         <p>A local team based in Honiara runs the work. SR&amp;C has been funded mainly by Orchard Charities so far, with plans to widen its base of donors and to earn income from businesses it owns.</p>
       </article>
     </div>
+  </div>
+</section>
+
+<%# Legal status, partners and leadership: only what SR&C's own briefing says (src/lib/content.js). What they have not told us yet is written as "to be confirmed", not invented. %>
+<section class="section tight" aria-labelledby="legal-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Who We Are</p>
+      <h2 id="legal-h">Legal Status, Partners and Leadership</h2>
+    </div>
+    <div class="about-grid">
+      <article class="card about-card" data-about="legal">
+        <span class="pillar-mark"><%- icon('building', 22) %></span>
+        <h3>Legal Status</h3>
+        <p><%= legal.summary %></p>
+        <p class="asof"><%= legal.toConfirm %></p>
+      </article>
+      <article class="card about-card" data-about="leadership">
+        <span class="pillar-mark"><%- icon('users', 22) %></span>
+        <h3>Board and Leadership</h3>
+        <p><%= leadershipToConfirm %></p>
+      </article>
+    </div>
+    <h3 id="partners-h" class="partners-title">Current and Possible Partners</h3>
+    <ul class="partner-list" aria-labelledby="partners-h" data-partners="<%= partners.length %>">
+      <% partners.forEach((p) => { %>
+        <li class="card about-card"><h4><%= p.name %></h4><p class="crm-sub"><%= p.role %></p><p><%= p.detail %></p></li>
+      <% }) %>
+    </ul>
   </div>
 </section>
 

@@ -268,8 +268,8 @@ test('DASHBOARD: everyone sees their last sign-in and the exchange rate; only ad
   let page = (await v.get('/admin')).text;
   assert.match(page, /At a Glance/); assert.match(page, /First time/, 'no earlier sign-in yet');
   assert.match(page, /8\.05/); assert.match(page, /Rates By Exchange Rate API/, 'the required credit is on the page');
-  assert.doesNotMatch(page, /two-step sign-in on/i, 'a viewer does not see account-security numbers');
-  assert.doesNotMatch((await v.get('/admin/metrics')).text, /Account Security/, 'not on the Metrics page either');
+  assert.doesNotMatch(page, /id="todo-(twostep|failed)"/, 'a viewer does not see account-security numbers');
+  assert.doesNotMatch((await v.get('/admin/insights')).text, /Account Security/, 'not on the Insights page either');
   await v.submit('/admin', '/logout', {});
   const v2 = browser(ctx.base); await v2.login(viewer.email, viewer.password);   // second sign-in: now there is a previous one
   page = (await v2.get('/admin')).text;
@@ -277,8 +277,8 @@ test('DASHBOARD: everyone sees their last sign-in and the exchange rate; only ad
 
   const boss = await makeUser('admin', 'dash-admin@example.com');   // own admin: an earlier test above clears the users table
   const a = browser(ctx.base); await a.login(boss.email, boss.password);
-  assert.match((await a.get('/admin')).text, /have two-step sign-in on/, 'the Users card on the dashboard');
-  const adminPage = (await a.get('/admin/metrics')).text;   // the account numbers in full are on the Metrics page
+  assert.match((await a.get('/admin')).text, /id="todo-twostep"/, 'the two-step row in the dashboard to-do list');
+  const adminPage = (await a.get('/admin/audit')).text;   // the account numbers in full are on the Audit Log page
   assert.match(adminPage, /Staff with two-step sign-in on/); assert.match(adminPage, /Sign-ins in the last 7 days/);
   const { getDashboardMetrics } = require('../src/lib/metrics');
   const m = await getDashboardMetrics(ctx.pool, { id: boss.id, role: 'admin' });

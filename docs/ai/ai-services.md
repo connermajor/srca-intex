@@ -1,5 +1,7 @@
 # AI Services: What We Use, What It Sees, What It Costs, and What Happens When It's Down
 
+> **Status on 2026-12-03: switched to the Anthropic API.** We first built the helper for Amazon Bedrock. Claude Haiku 5.5 there returned a 403 ("not available for this account"), Claude Haiku 4.5 was throttled ("Too many tokens per day") because every Claude quota on our new account is applied at 0, and AWS denied the quota increase (support case, 2026-12-03: a new request "will not change this outcome"). So the helper now calls Claude Haiku 5.5 on the Anthropic API when `ANTHROPIC_API_KEY` is set, with Bedrock as the second choice and the keyword rules as the fallback. Until the key is deployed (`-AnthropicApi`, below) the site runs on the keyword rules.
+
 The brief asks us to document each AI service: **which service, what data goes to it, the monthly cost, and the behavior when it is down.** Every AI output is a **suggestion a person approves**. Nothing here sends an email, changes a record, or publishes anything by itself.
 
 ## The one AI helper: inquiry triage
@@ -55,14 +57,25 @@ node scripts/triage-eval.js              # the keyword rules (the fallback)
 ANTHROPIC_API_KEY=<key> node scripts/triage-eval.js --ai     # the real model on the Anthropic API, costs under a cent
 ```
 
-Results (fill in after each run):
+Results (only the keyword rules could be run):
 
 | Engine | Inquiry type | Pillar | Priority | All three |
 |---|---|---|---|---|
 | Keyword rules (run 2026-12-03) | 30/30 | 24/30 | 29/30 | 23/30 |
-| Model: [FILL after the `--ai` run] | | | | |
+| Model | not run: model access is blocked by a daily token limit | | | |
 
-**Read the rules row with care:** one person wrote both the 30 messages and the keywords, so 30/30 on type mostly shows the rules and the examples agree. It is not evidence about real visitors. **The honest test is the model run on messages written by someone else:** ask Sharon and Heber for 10 inquiries each in their own words, add them to the fixture file with the right answers, and run both engines again. Report the misses, not only the score. The tests also guard a floor (`tests/triage.test.js`): the rules must stay at or above 80% on inquiry type.
+**Read the rules row with care:** one person wrote both the 30 messages and the keywords, so 30/30 on type mostly shows the rules and the examples agree. It is not evidence about real visitors. **A fair test needs messages written by other people.** We did not get that done in time. When a model is switched on, SR&C (or a teammate) should add 10 or more inquiries written in other people's own words to the fixture file with the right answers, run both engines, and report the misses, not only the score. The tests also guard a floor (`tests/triage.test.js`): the rules must stay at or above 80% on inquiry type.
+
+## Why the Anthropic API, and what that changes
+
+An earlier version of this page decided **not** to call an AI company directly before the deadline. After AWS denied the quota we reversed that, and these are the costs we accepted:
+
+| Concern | How it is handled |
+|---|---|
+| Inquiry text now leaves our AWS account and goes to a second company (Anthropic) | Only the redacted message and three form codes are sent (above): no names, emails, phone numbers, field entries or photos. **To do before go-live:** the privacy policy must name Anthropic as a processor of inquiry text, and SR&C should agree to that. |
+| A secret API key to own and pay for | The key lives only in Secrets Manager (`srca/app/settings`) and reaches the servers as a reference, never as plain text. The Anthropic account is prepaid with a monthly spend limit. **At handoff SR&C should create its own key and account**, replace ours in the secret, and we revoke ours. |
+| One more outside service that can fail | Same as before: a wrong key, no credit, a timeout or an outage falls back to the keyword rules, and visitors never wait on it. |
+| A model on our own servers | Still no: far more memory and cost than the rest of the system, for a few dozen messages a month. |
 
 ## Turning it on (once, by a person)
 

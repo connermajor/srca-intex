@@ -1,0 +1,6 @@
+# SR&C: crawlers may read the public pages. The staff site, sign-in and the field app's data calls are not for search engines.
+User-agent: *
+Disallow: /admin
+Disallow: /login
+Disallow: /account
+Disallow: /api/

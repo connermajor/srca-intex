@@ -20,6 +20,27 @@
         </ul>
       </aside>
     </div>
+    <% if (educationStory) { %>
+      <section class="story-placeholder" aria-labelledby="education-story-title">
+        <p class="education-story-label"><%= educationStory.label %></p>
+        <h2 id="education-story-title"><%= educationStory.title %></h2>
+        <p><%= educationStory.text %></p>
+      </section>
+    <% } %>
+    <% if (pillarStory) { %>
+      <section class="story-placeholder" aria-labelledby="pillar-story-title">
+        <p class="education-story-label"><%= pillarStory.label %></p>
+        <h2 id="pillar-story-title"><%= pillarStory.title %></h2>
+        <p><%= pillarStory.text %></p>
+      </section>
+    <% } %>
+    <% if (jobsStory) { %>
+      <section class="story-placeholder" aria-labelledby="jobs-story-title">
+        <p class="education-story-label"><%= jobsStory.label %></p>
+        <h2 id="jobs-story-title"><%= jobsStory.title %></h2>
+        <p><%= jobsStory.text %></p>
+      </section>
+    <% } %>
   </div>
 </section>
 <%- include('../partials/footer') %>

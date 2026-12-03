@@ -16,14 +16,17 @@ test('with no places at all, the home page and the Where We Work page still carr
     assert.ok(html.includes('data-map-root'), `${path} has the map layout`);
     assert.ok(html.includes('id="map"'), `${path} has the map element the script draws into`);
     assert.ok(html.includes('data-no-places'), `${path} explains that there are no places yet`);
-    assert.match(plainText(html), /no places yet/i);
+    assert.match(plainText(html), /no (places|projects)[^.]*yet/i);
     assert.match(html, /leaflet\.js/, `${path} loads the map library`);
   }
 });
 
-test('once there is a place, the same page lists it and the "no places" note goes away', { skip }, async () => {
+test('once a place has approved work, the same page lists it and the "no places" note goes away', { skip }, async () => {
   const { rows: [loc] } = await app.pool.query(`INSERT INTO locations (location_town, location_province, location_latitude, location_longitude) VALUES ('Tetere', 'Guadalcanal', -9.4167, 160.2333) RETURNING location_id`);
-  await app.pool.query(`INSERT INTO projects (pillar_code, location_id, project_name, project_status) VALUES ('education', $1, 'Map Test School', 'active')`, [loc.location_id]);
+  const { rows: [proj] } = await app.pool.query(`INSERT INTO projects (pillar_code, location_id, project_name, project_status) VALUES ('education', $1, 'Map Test School', 'active') RETURNING project_id`, [loc.location_id]);
+  // A place is pinned only once it has approved field work (src/lib/map-data.js).
+  await app.pool.query(`INSERT INTO field_entries (field_entry_client_id, project_id, field_entry_type, field_entry_date, field_entry_consent_recorded, field_entry_review_status, field_entry_captured_at)
+    VALUES (gen_random_uuid(), $1, 'visit', '2026-11-20', false, 'approved', now())`, [proj.project_id]);
   const html = (await browser(app.base).get('/where-we-work')).text;
   assert.ok(html.includes('data-map-root')); assert.ok(!html.includes('data-no-places'), 'the empty note is gone'); assert.match(plainText(html), /Tetere/);
 });

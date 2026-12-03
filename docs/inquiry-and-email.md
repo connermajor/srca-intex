@@ -35,6 +35,15 @@ The form page itself must include: a hidden honeypot box named `website` (hidden
 - **CSV export:** admin only. Build with `toCsv(columns, rows)`; **always** use it rather than hand-joining text. Write an audit entry (`audit(pool, req, 'crm_exported', 'N rows')`) every time.
 - **Labels, not codes:** the database stores codes (`basic_human_needs`); people read labels. Use `labelOf(list, code)` and the exported lists everywhere (form, filters, emails, export) so they never disagree.
 
+## Who Gets Told (the brief: "notify the assigned staff member")
+
+- **A new inquiry from someone who already has an owner** (a contact with a staff member assigned) goes to **that owner and to the team address** (`INQUIRY_NOTIFY_EMAIL`, if one is set), so a notice cannot be lost in the inbox of someone who is not watching. No address is emailed twice.
+- **A new inquiry from a stranger** (no owner yet) goes to the address in `INQUIRY_NOTIFY_EMAIL`, or to every admin if that is not set.
+- **When a staff member assigns a contact to someone else** (when adding it, or by changing the owner), the **new owner gets an "Assigned to you" email** with a link to the record. Nobody is emailed about their own assignment, about a save that leaves the owner unchanged, or when the owner is cleared.
+- **If the automatic reply to the visitor could not be sent** (for example in the SES sandbox), the staff notice says so at the top, so staff reply by hand.
+- A failed email never blocks the save; it is written to the audit log as `assignment_email_failed` (or `inquiry_email_failed` for inquiries).
+- Until email sending is switched on (`EMAIL_TRANSPORT=ses`, see `docs/is404/email-setup-guide.md`), all of these are written to the server log instead of sent.
+
 ## Email Settings
 
 | Setting | Development | On AWS |
@@ -69,7 +78,7 @@ The Contact page and form (`src/routes/contact.js`, `views/contact.ejs`, `views/
 
 **Why this form has no session token (CSRF):** a session token needs a cookie, and the privacy policy promises no cookie for someone just filling in the form. The form's own signed token, its hidden trap field, the per-address limit and consent do the protecting; the only thing a forged submission can do is create one more inquiry. The staff forms keep the session token.
 
-**Named contacts and Messenger:** `CONTACT_PEOPLE` and `MESSENGER_URL` in `src/lib/content.js`. The page says "Name coming soon" until SR&C gives names (we do not invent people); see `docs/content-needed.md`.
+**Named contacts and Messenger:** `CONTACT_PEOPLE` and `MESSENGER_URL` in `src/lib/content.js`. Since 2026-12-02 the page does not show them: the "Who to Contact" side panel was removed so the form runs full width. The data is kept so the panel can come back.
 
 ## Get Involved Page and the Dynamic Form (2026-12-02)
 
@@ -77,7 +86,20 @@ The Contact page became **Get Involved** at `/get-involved`: five "ways to help"
 
 **Old address:** `GET /contact` answers **301** to `/get-involved` (the query string is kept), `/contact/thanks` to `/get-involved/thanks`, and `POST /contact` answers **308**, which makes the browser re-send the same form to the new address (a 301 would turn it into a GET and lose what was typed). The file names (`src/routes/contact.js`, `views/contact.ejs`) did not change.
 
-**The first question is "How would you like to get involved?"** Only that type's questions are required, and the other sections are **ignored on the server**, whatever arrives (`validateInquiry` in `src/lib/inquiry.js`).
+**The form comes in two steps (since 2026-12-02).** Step 1, "Tell Us How You Would Like to Help", shows six buttons and nothing to type. Each button is a plain link to `/get-involved?path=...`, and the server then draws step 2 with **only that button's questions**, so nobody can fill the form in out of order, and it works the same without JavaScript. "Change" goes back to step 1. **With JavaScript the card changes in place, with no new page:** `public/js/get-involved.js` fetches just the card from `GET /get-involved/form?path=...` (the partial `views/partials/gi-form.ejs`) and swaps it in. The address bar follows, so Back and refresh work, and a card already opened keeps what was typed. If that fetch fails, the link loads as a normal page. The buttons are `GET_INVOLVED_PATHS` in `src/lib/inquiry.js`, and **each one is saved as one of the four types below, so the stored data is the same as before**. `applyPath()` does this on the server before anything else reads the form:
+
+| Button (`path`) | Saved as (`involvement`) | What the button adds |
+|---|---|---|
+| `donor` Donor | `give` | |
+| `organization` Foundation or Business | `partner` | kind of organization limited to foundation, family trust, business, government, other |
+| `charity` Church, Charity or Non-Profit | `partner` | kind of organization limited to church, non-profit, other |
+| `university` University or Student Group | `volunteer` | who is helping = a student group (sent hidden) |
+| `volunteer` Volunteer | `volunteer` | who is helping limited to just me or a group |
+| `question` Ask a Question | `question` | |
+
+The old `?type=give|volunteer|question` links still open the matching button's form; `?type=partner` opens step 1 (two buttons fit).
+
+**Then, as before, the type decides the questions.** Only that type's questions are required, and the other sections are **ignored on the server**, whatever arrives (`validateInquiry` in `src/lib/inquiry.js`).
 
 | Type (`involvement`) | CRM contact type | Stored inquiry type | Its questions (* = required) |
 |---|---|---|---|

@@ -1,0 +1,43 @@
+<%# views/admin/page-text/history.ejs: every saved version of one page, newest first. Old versions can be copied back into the draft. %>
+<%- include('../../partials/admin-header') %>
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <a href="/admin/page-text">Page Text</a> <span aria-hidden="true">/</span> <a href="/admin/page-text/<%= state.page.key %>"><%= state.page.title %></a> <span aria-hidden="true">/</span> <span>History</span></nav>
+    <h1>History: <%= state.page.title %></h1>
+    <p class="lead">Every version is kept. Restoring one copies it into the draft; nothing goes live until you publish it.</p>
+  </div>
+</section>
+<section class="section tight">
+  <div class="container">
+    <% if (!state.versions.length) { %>
+      <div class="empty card"><h2>No Saved Versions Yet</h2><p>This page still shows its built-in text. The first time someone saves a draft it appears here.</p></div>
+    <% } else { %>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Versions table (scrolls sideways on small screens)">
+        <table class="data-table">
+          <caption class="sr-only">Versions of <%= state.page.title %></caption>
+          <thead><tr><th scope="col">Version</th><th scope="col">State</th><th scope="col">Saved By</th><th scope="col">Saved</th><th scope="col">What Changed</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>
+            <% state.versions.forEach((r) => { %>
+              <tr data-version="<%= r.version_number %>" data-status="<%= r.version_status %>">
+                <td><%= r.version_number %></td>
+                <td><%= { draft: 'Draft', published: 'Live', replaced: 'Replaced' }[r.version_status] %></td>
+                <td><%= r.created_by_email || 'A removed account' %></td>
+                <td><%= new Date(r.created_at).toISOString().slice(0, 16).replace('T', ' ') %> UTC</td>
+                <td><%= r.version_note || '' %></td>
+                <td class="actions-col">
+                  <% if (can.write && r.version_status !== 'draft') { %>
+                    <form class="inline-form" method="post" action="/admin/page-text/<%= state.page.key %>/restore/<%= r.page_version_id %>">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                      <button class="btn btn-secondary btn-sm" type="submit">Restore as Draft<span class="sr-only"> version <%= r.version_number %></span></button>
+                    </form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</section>
+<%- include('../../partials/admin-footer') %>
