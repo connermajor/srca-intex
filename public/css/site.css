@@ -1091,3 +1091,23 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
 @media (max-width: 640px) {
   .gi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Place picker on the admin Projects form (public/js/place-picker.js): search, a list of results, and a map to drop a pin on. */
+.place-picker { margin: 0 0 var(--space-4, 1rem); }
+.place-search-row { display: flex; gap: 8px; }
+.place-search-row input { flex: 1 1 auto; min-width: 0; }
+.place-status:empty { display: none; }
+.place-results { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.place-result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left;
+  background: var(--surface, #fff); border: 1px solid var(--line-strong, #B8CDE7); border-radius: 8px; font: inherit; color: var(--ink, #1A2228); cursor: pointer; }
+.place-result:hover { border-color: var(--ocean); background: var(--ocean-soft); }
+.place-result:focus-visible { outline: 3px solid var(--ocean); outline-offset: 2px; }
+.place-saved { font-size: 0.8125rem; font-weight: 600; color: var(--color-secondary-dark); background: var(--color-secondary-soft); padding: 2px 8px; border-radius: 999px; }
+.place-map { height: 340px; border: 1px solid var(--line-strong, #B8CDE7); border-radius: 8px; margin: 4px 0 6px; cursor: crosshair; }
+.place-pin-wrap { background: none; border: 0; }
+.place-pin { display: block; width: 24px; height: 24px; margin: 2px; background: var(--ocean); border: 3px solid #fff; border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); }
+.place-pin-wrap:focus-visible .place-pin { outline: 3px solid var(--sun); outline-offset: 2px; }
+.place-pin-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
+.manual-position { margin: 8px 0 16px; }
+.manual-position summary { cursor: pointer; font-weight: 600; color: var(--ocean); min-height: 44px; display: flex; align-items: center; }

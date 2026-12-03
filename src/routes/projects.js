@@ -6,18 +6,22 @@
 //   GET  /admin/projects/new              POST /admin/projects            add a project (editor, admin)
 //   GET  /admin/projects/:id/edit         POST /admin/projects/:id        change one (editor, admin)
 //   POST /admin/projects/:id/delete       remove one (admin only, and only when it has no field entries)
+//   GET  /admin/projects/places/search?q=   find a town: saved places first, then OpenStreetMap (editor, admin; JSON for the place picker)
+//   GET  /admin/projects/places/reverse?lat=&lng=   name the town at a pin dropped on the map (editor, admin; JSON)
 //
 // WHY: the field app records visits against a project or business. The phone's pick-list (GET /api/field/lookups) is exactly the
 // planned, active and paused projects, so without a way to add them nobody could record anything. The place a project is in (town,
 // province, and an optional map position) also feeds the public "Where We Work" map.
 //
-// The place is typed as text. If a place with that town and province already exists it is reused (and given the map position if it had none
+// The place is chosen with the place picker (search or a pin on a map: src/lib/geocode.js, public/js/place-picker.js), which fills the same
+// town, province, latitude and longitude boxes that can also be typed by hand. If a place with that town and province already exists it is reused (and given the map position if it had none
 // or a new one is typed); otherwise it is created. Every change is written to the audit log.
 // =====================================================================================================
 const express = require('express');
 const { PROJECT_ACCESS } = require('../lib/tables');
 const { audit } = require('../lib/audit');
 const { validateProject, PILLAR_OPTIONS, STATUS_OPTIONS } = require('../lib/project-form');
+const { createGeocoder, inBox } = require('../lib/geocode');
 
 const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';
@@ -25,8 +29,10 @@ const notFound = () => Object.assign(new Error('That project could not be found.
 const forbidden = () => Object.assign(new Error('Your role does not allow that. Ask an admin if you need it.'), { status: 403 });
 const labelOf = (list, code) => (list.find(([c]) => c === code) || [code, code])[1];
 
-function projectRoutes(pool) {
+/** @param {{ geocode?: ReturnType<typeof createGeocoder> }} [deps] */
+function projectRoutes(pool, deps = {}) {
   const router = express.Router();
+  const geocode = deps.geocode || createGeocoder();
 
   router.use((req, res, next) => {
     const role = req.session.user.role;
@@ -104,7 +110,46 @@ function projectRoutes(pool) {
     res.render('admin/projects/list', { title: 'Projects', rows });
   });
 
-  router.get('/new', need('write'), (req, res) => renderForm(res, 'new', { project_status: 'active', pillar_code: '' }, {}));
+  // ---- the place picker (views/admin/projects/form.ejs + public/js/place-picker.js) ------------------------------------------------
+  // Both answer JSON: { places: [{ town, province, lat, lng, label, saved }], lookup: 'ok' | 'unavailable' }. A place we already have
+  // keeps OUR spelling of its province, so picking it reuses that place instead of making a near-duplicate ("Western" vs "Western Province").
+  const savedByTown = async (towns) => (towns.length ? (await pool.query(
+    `SELECT DISTINCT ON (lower(location_town)) location_town AS town, location_province AS province, location_latitude::float8 AS lat, location_longitude::float8 AS lng
+       FROM locations WHERE lower(location_town) = ANY($1) ORDER BY lower(location_town), location_id`, [towns.map((t) => t.toLowerCase())])).rows : []);
+  const useSaved = (found, saved) => found.map((p) => {
+    const s = saved.find((x) => x.town.toLowerCase() === p.town.toLowerCase());
+    return s ? { ...p, town: s.town, province: s.province, label: `${s.town}, ${s.province}`, saved: true } : { ...p, saved: false };
+  });
+
+  router.get('/places/search', need('write'), async (req, res) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+    if (q.length < 2) return res.status(400).json({ error: 'Type at least two letters.' });
+    const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+    const { rows: mine } = await pool.query(
+      `SELECT location_town AS town, location_province AS province, location_latitude::float8 AS lat, location_longitude::float8 AS lng
+         FROM locations WHERE location_town ILIKE $1 ORDER BY location_town LIMIT 5`, [pattern]);
+    const looked = await geocode.search(q);
+    const found = useSaved(looked.places, await savedByTown(looked.places.map((p) => p.town)));
+    // Saved places first (with OpenStreetMap's position when we have none of our own), then new ones from the map service.
+    const places = mine.map((m) => {
+      const osm = found.find((p) => p.saved && p.town === m.town);
+      const pos = m.lat !== null && m.lng !== null ? { lat: m.lat, lng: m.lng } : osm ? { lat: osm.lat, lng: osm.lng } : { lat: null, lng: null };
+      return { town: m.town, province: m.province, ...pos, label: `${m.town}, ${m.province}`, saved: true };
+    });
+    for (const p of found) if (!places.some((x) => x.label === p.label)) places.push(p);
+    res.json({ places: places.slice(0, 10), lookup: looked.ok ? 'ok' : 'unavailable' });
+  });
+
+  router.get('/places/reverse', need('write'), async (req, res) => {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    if (!inBox(lat, lng)) return res.status(400).json({ error: 'That spot is outside the Solomon Islands.' });
+    const looked = await geocode.reverse(lat, lng);
+    const places = useSaved(looked.places, await savedByTown(looked.places.map((p) => p.town)));
+    res.json({ places: places.slice(0, 1), lookup: looked.ok ? 'ok' : 'unavailable' });
+  });
+
+  router.get('/new', need('write'),(req, res) => renderForm(res, 'new', { project_status: 'active', pillar_code: '' }, {}));
   router.post('/', need('write'), (req, res) => save(req, res, 'new', null));
 
   router.get('/:id/edit', need('write'), async (req, res) => {
