@@ -49,9 +49,11 @@ The domain lives at Squarespace. You need to be signed in as someone who manages
    | CNAME (three of them) | the HOST column, for example `abc123..._domainkey` | the VALUE column, ending `.dkim.amazonses.com` |
    | MX (one) | `mail` | `feedback-smtp.us-west-2.amazonses.com`, with **Priority** `10` |
    | TXT (SPF) | `mail` | `v=spf1 include:amazonses.com ~all` |
-   | TXT (DMARC) | `_dmarc` | the whole `v=DMARC1; ...` line |
+   | TXT (DMARC) | `_dmarc` | the whole `v=DMARC1; ...` line. **A `_dmarc` record already exists** (see the box below): edit it, do not add a second |
 
 6. Click **Save** after each one.
+
+**Already there, do not duplicate:** Squarespace put two records on this domain when it was set up with no email: a root **SPF** (`v=spf1 -all`, meaning "this domain sends no mail") and a **DMARC** at `_dmarc` (`v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s`). Leave the root SPF alone: our SPF lives on `mail.solomonrise-care.org`, a different name, so they do not clash. For DMARC, **edit the existing `_dmarc` record** and replace its value with the line from `infra/email-dns-records.txt` (the one that starts `v=DMARC1; p=none`). Two DMARC records on one name make mail systems ignore DMARC entirely. `node scripts/check-email-dns.js` says WRONG with an "edit that record" note while the old value is still there, and warns if there are two.
 
 Two traps: **type the HOST column, not the full name** (Squarespace adds `.solomonrise-care.org` itself; typing it twice is the most common mistake). And **do not paste quotation marks** around TXT values. The screen labels may differ a little from what I describe; I have not seen your Squarespace screen, so go by the column names (Host, Type, Data).
 
