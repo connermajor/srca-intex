@@ -62,7 +62,7 @@ Honest line: "Editing the same record on two phones, with a screen to choose bet
 | In **Field Review**, open an entry. Check the photo and consent, press **Approve**. | "A second person approves. Only approved entries count." |
 | Switch to the Home tab and **refresh**. The "Recorded in the Field" number moves, with today's date. | "There it is: it went from the number we wrote down to a new one, calculated, not typed." |
 | Open **Where We Work**: the place and project card now show. | "And the map." |
-| **Admin → CRM**: open the inquiry you sent in Demo 1. Show the suggestion panel ("Made by keyword rules"), press to accept, then **Copy Draft**. | "A suggested type, pillar, owner and priority, and a draft reply a person edits. Nothing is sent from here, by design. If an AI model were switched on, the same panel would say so. AWS refused model access for our account, so it runs on rules today." |
+| **Admin → CRM**: open the inquiry you sent in Demo 1. Show the suggestion panel ("Made by keyword rules"), press to accept, then **Copy Draft**. | "A suggested type, pillar, owner and priority, and a draft reply a person edits. Nothing is sent from here, by design. If an AI model were switched on, the same panel would say so. AWS limits our account's use of models, so it runs on rules today." |
 | **Admin → Audit Log**. | "Every sign-in and change is recorded." |
 | Optional, 30 seconds: **Admin → Page Text → Education**, change a sentence, **Publish**, open the live page. | "Staff update the website without a developer, with drafts and version history." |
 
