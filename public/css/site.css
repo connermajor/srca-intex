@@ -411,7 +411,9 @@ html:not(.js) .home-pillar-grid { transform: none; }
 
 /* ---------- Results ---------- */
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); margin-top: var(--space-5); }
-.stat { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-5); box-shadow: 0 3px 14px rgba(11, 45, 84, .035); }
+.stat { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-5); box-shadow: 0 3px 14px rgba(11, 45, 84, .035);
+  /* Share the grid's rows so every card's number, label and detail line up, even when one label wraps to two lines. */
+  display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
 .stat::before { content: ""; position: absolute; left: var(--space-5); top: 0; width: 38px; height: 4px; border-radius: 0 0 3px 3px; background: var(--color-accent); }
 .stat-value { font-family: var(--font-head); font-size: 3rem; line-height: 1; font-weight: 400; color: var(--ocean); margin-top: 8px; }
 .stat-value.small { font-size: 1.35rem; line-height: 1.2; }   /* text values on the staff dashboard */
