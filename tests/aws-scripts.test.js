@@ -52,6 +52,8 @@ test('aws-10-iam: the web servers get exactly the permissions they need, and run
   assert.equal(byId.ReadSrcaSecrets.Resource, `arn:aws:secretsmanager:us-west-2:${ACCOUNT}:secret:srca/*`, 'only secrets named srca/*');
   assert.deepEqual(byId.SrcaPhotos.Action.slice().sort(), ['s3:DeleteObject', 's3:GetObject', 's3:PutObject']);
   assert.equal(byId.SrcaPhotos.Resource, `arn:aws:s3:::srca-photos-${ACCOUNT}-us-west-2/photos/*`, 'only the photos folder of our bucket');
+  assert.deepEqual(byId.TriageModel.Action, ['bedrock:InvokeModel'], 'the AI helper may run a model and nothing else (no model management)');
+  assert.ok(byId.TriageModel.Resource.every((r) => /^arn:aws:bedrock:/.test(r) && r !== '*'), 'Bedrock access is scoped to Bedrock ARNs, never a bare "*"');
   assert.ok(policy.Statement.every((x) => x.Effect === 'Allow' && x.Resource !== '*'), 'no statement uses a bare "*" resource');
   const attached = s.read('attached.txt'); assert.match(attached, /srca-eb-ec2-role .*AWSElasticBeanstalkWebTier/); assert.match(attached, /srca-eb-ec2-role .*AmazonSSMManagedInstanceCore/);
   assert.ok(!/AdministratorAccess|FullAccess|PowerUser/.test(attached), 'no broad managed policy');
@@ -201,6 +203,14 @@ test('aws-40: two servers in two zones, the database login from Secrets Manager 
   assert.match(s.read('versions.txt'), /--version-label 1\.2\.3-\d{8}-\d{6}/);
   assert.equal(s.resources().ebUrl, 'http://srca-intex-prod.us-west-2.elasticbeanstalk.com');
   assert.match(r.out, /Health: Green/);
+});
+
+test('aws-40: the AI model id reaches the site only when asked for, and a plain deploy sets none', { skip }, () => {
+  const plainNs = 'aws:elasticbeanstalk:application:environment';
+  const off = readyForStep4(); assert.equal(off.run('aws-40-beanstalk.ps1', ['-Yes']).code, 0);
+  assert.equal(opt(JSON.parse(off.read('eb-options.json')), plainNs, 'TRIAGE_MODEL_ID'), undefined, 'no model id unless asked: the helper stays on its keyword rules');
+  const on = readyForStep4(); const r = on.run('aws-40-beanstalk.ps1', ['-Yes', '-TriageModelId', 'us.anthropic.test-model-v1']); assert.equal(r.code, 0, r.out);
+  assert.equal(opt(JSON.parse(on.read('eb-options.json')), plainNs, 'TRIAGE_MODEL_ID'), 'us.anthropic.test-model-v1');
 });
 
 test('aws-40: running it again deploys the new zip instead of making a second environment, and an already-present rule is fine', { skip }, () => {

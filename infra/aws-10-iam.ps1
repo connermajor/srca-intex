@@ -46,7 +46,10 @@ $svcTrust = '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":
 $appPolicy = [ordered]@{ Version = '2012-10-17'; Statement = @(
   [ordered]@{ Sid = 'ReadSrcaSecrets'; Effect = 'Allow'; Action = 'secretsmanager:GetSecretValue'; Resource = "arn:aws:secretsmanager:${Region}:${account}:secret:srca/*" },
   [ordered]@{ Sid = 'SrcaPhotos'; Effect = 'Allow'; Action = @('s3:PutObject', 's3:GetObject', 's3:DeleteObject'); Resource = "arn:aws:s3:::$bucket/photos/*" },
-  [ordered]@{ Sid = 'SendSrcaEmail'; Effect = 'Allow'; Action = @('ses:SendEmail', 'ses:SendRawEmail'); Resource = "arn:aws:ses:${Region}:${account}:identity/*" }
+  [ordered]@{ Sid = 'SendSrcaEmail'; Effect = 'Allow'; Action = @('ses:SendEmail', 'ses:SendRawEmail'); Resource = "arn:aws:ses:${Region}:${account}:identity/*" },
+  # The AI inquiry helper (src/lib/triage.js) calls Amazon Bedrock. Only Anthropic models, only to run them: no model management, no other vendors.
+  # The Region is a wildcard in the model ARN because a cross-Region inference profile may serve the call from a neighboring Region.
+  [ordered]@{ Sid = 'TriageModel'; Effect = 'Allow'; Action = @('bedrock:InvokeModel'); Resource = @('arn:aws:bedrock:*::foundation-model/anthropic.*', "arn:aws:bedrock:${Region}:${account}:inference-profile/*") }
 ) } | ConvertTo-Json -Depth 6 -Compress
 
 function New-RoleIfMissing([string]$Name, [string]$Trust, [string]$Description) {
@@ -64,7 +67,7 @@ foreach ($arn in @('arn:aws:iam::aws:policy/AWSElasticBeanstalkWebTier', 'arn:aw
 }
 $pf = New-TempFile $appPolicy
 try { [void](Invoke-AwsOrFail 'Setting the server permissions' @('iam', 'put-role-policy', '--role-name', $ec2Role, '--policy-name', 'SrcaAppAccess', '--policy-document', (ConvertTo-FileUrl $pf))) } finally { Remove-TempFile $pf }
-Say "Permissions set: read secrets named srca/*, use photos/ in $bucket, send email from a verified SES identity." 'Green'
+Say "Permissions set: read secrets named srca/*, use photos/ in $bucket, send email from a verified SES identity, run Anthropic models on Amazon Bedrock (AI inquiry helper)." 'Green'
 if (-not $hasProfile) {
   [void](Invoke-AwsOrFail 'Creating the instance profile' @('iam', 'create-instance-profile', '--instance-profile-name', $profileName))
   [void](Invoke-AwsOrFail 'Putting the role in the instance profile' @('iam', 'add-role-to-instance-profile', '--instance-profile-name', $profileName, '--role-name', $ec2Role))

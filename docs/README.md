@@ -13,6 +13,7 @@
 | [pitch/PITCH-OUTLINE.md](pitch/PITCH-OUTLINE.md) | The 20-minute Friday pitch: slide-by-slide outline, timing, speaker notes, demo scripts. The deck is `pitch/srca-intex-pitch-skeleton.pptx` |
 | [pitch/QA-PREP.md](pitch/QA-PREP.md) | The questions judges are likely to ask, with honest answers and what to re-check Thursday night |
 | [is404/handoff.md](is404/handoff.md) | **The IS 404 PDF**, pre-written from our design with red blanks to fill from the real environment. Build with `node docs/is404/build-handoff-pdf.mjs` (`--final` to submit). Includes the labeled architecture diagram |
+| [ai/ai-services.md](ai/ai-services.md) | **The AI inquiry helper:** service (Amazon Bedrock), exactly what data is sent, cost, behavior when down, the 30-inquiry accuracy test, how to turn it on, and the one function the CRM screen calls |
 | [ai-disclosure-statement.md](ai-disclosure-statement.md) | Draft of the AI disclosure statement due Thursday, built from the log. Each teammate completes their own parts |
 | [admin-guide.md](admin-guide.md) | **For SR&C staff:** signing in, two-step verification, adding people, roles, lost phones, the audit log |
 | [runbook.md](runbook.md) | **For the technical maintainer:** health checks, deploying, database changes, secrets, restores, email problems |
