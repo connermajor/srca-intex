@@ -11,7 +11,8 @@
     "test:field": "node tests/field/offline.e2e.mjs",
     "test:a11y": "node tests/a11y/public-pages.e2e.mjs",
     "db:bundle": "node scripts/build-db-bundle.js",
-    "test:field:real": "node tests/field/real-server.e2e.mjs"
+    "test:field:real": "node tests/field/real-server.e2e.mjs",
+    "submission-zip": "node scripts/make-submission-zip.js"
   },
   "engines": {
     "node": "22.x"
