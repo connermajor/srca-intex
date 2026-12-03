@@ -3,7 +3,7 @@
 <%
   const v = (n) => (values[n] === undefined || values[n] === null ? '' : values[n]);
   const errorKeys = Object.keys(errors);
-  const ids = { project_name: 'f-name', pillar_code: 'f-pillar', project_status: 'f-status', project_start_date: 'f-start', project_budget_usd: 'f-budget', location_town: 'f-town', location_province: 'f-province', location_latitude: 'f-lat', location_longitude: 'f-lng' };
+  const ids = { project_name: 'f-name', pillar_code: 'f-pillar', project_status: 'f-status', project_start_date: 'f-start', project_budget_usd: 'f-budget', project_public_description: 'f-description', location_town: 'f-town', location_province: 'f-province', location_latitude: 'f-lat', location_longitude: 'f-lng' };
 %>
 <section class="page-head">
   <div class="container">
@@ -32,14 +32,35 @@
           hint: 'Planned, Active and Paused projects appear in the field app. Completed ones do not.' }) %>
       <%- include('../crm/field', { id: 'f-start', name: 'project_start_date', label: 'Start Date (Optional)', type: 'text', value: v('project_start_date'), max: 10, error: errors.project_start_date, hint: 'Year-month-day, for example 2026-12-01.' }) %>
       <%- include('../crm/field', { id: 'f-budget', name: 'project_budget_usd', label: 'Budget in US Dollars (Optional)', type: 'text', value: v('project_budget_usd'), max: 16, error: errors.project_budget_usd, hint: 'A plain number, for example 2500.50.' }) %>
+      <%- include('../crm/field', { id: 'f-description', name: 'project_public_description', label: 'Public Description (Optional)', type: 'textarea', rows: 3, value: v('project_public_description'), max: 400, error: errors.project_public_description,
+          hint: 'A sentence or two for this project\'s card on the public Where We Work map, for example "Rain tanks and taps at the primary school, so families have clean water close to home." Describe the project, not results (those are counted from approved field entries), and never name people.' }) %>
 
       <h2>The Place</h2>
-      <p class="hint">Where this project is. If a place with this town and province already exists it is reused. Leave all four boxes blank if the project has no place yet.</p>
+      <p class="hint" id="place-intro">Where this project is. Search for the town or village and choose it, or click the map to drop a pin. If a place with this town and province already exists it is reused. Leave the place blank if the project has no place yet.</p>
+      <%# The picker needs JavaScript, so it starts hidden and public/js/place-picker.js shows it. Without it the boxes below still work. %>
+      <div class="place-picker" data-place-picker hidden>
+        <div class="field">
+          <label for="place-search">Find a Town or Village</label>
+          <div class="place-search-row">
+            <input id="place-search" type="search" maxlength="80" autocomplete="off" aria-describedby="place-search-hint">
+            <button type="button" class="btn btn-secondary" data-place-search>Search</button>
+          </div>
+          <p class="hint" id="place-search-hint">For example Auki or Tetere. Places SR&amp;C already uses come first; the rest come from OpenStreetMap.</p>
+        </div>
+        <p class="hint place-status" data-place-status role="status" aria-live="polite"></p>
+        <ul class="place-results" data-place-results aria-label="Search results" hidden></ul>
+        <div id="place-map" class="place-map" role="region" aria-label="Map for choosing the place. Click to drop a pin, drag the pin to move it. The search box above does the same without a mouse."></div>
+        <p class="hint">Click the map to drop a pin at the exact spot, and drag it to fine-tune. Map data &copy; OpenStreetMap contributors.</p>
+        <p class="place-pin-line"><span data-pin-text>No pin yet.</span> <button type="button" class="btn btn-secondary btn-sm" data-clear-pin hidden>Remove the Pin</button></p>
+      </div>
       <datalist id="towns"><% places.forEach((p) => { %><option value="<%= p.town %>"><% }) %></datalist>
       <%- include('../crm/field', { id: 'f-town', name: 'location_town', label: 'Town or Village', type: 'text', value: v('location_town'), max: 80, error: errors.location_town }) %>
       <%- include('../crm/field', { id: 'f-province', name: 'location_province', label: 'Province', type: 'text', value: v('location_province'), max: 80, error: errors.location_province, hint: 'For example Guadalcanal, Malaita, Western, Isabel, Makira-Ulawa.' }) %>
-      <%- include('../crm/field', { id: 'f-lat', name: 'location_latitude', label: 'Latitude (Optional)', type: 'text', value: v('location_latitude'), max: 12, error: errors.location_latitude, hint: 'Puts the place on the public map. The Solomon Islands are at about -6 to -12. In Google Maps, right-click a spot to copy its numbers.' }) %>
-      <%- include('../crm/field', { id: 'f-lng', name: 'location_longitude', label: 'Longitude (Optional)', type: 'text', value: v('location_longitude'), max: 12, error: errors.location_longitude, hint: 'The Solomon Islands are at about 155 to 170.' }) %>
+      <details class="manual-position" data-manual-position <%= errors.location_latitude || errors.location_longitude ? 'open' : '' %>>
+        <summary>Map Position (set by the pin, or type it)</summary>
+        <%- include('../crm/field', { id: 'f-lat', name: 'location_latitude', label: 'Latitude (Optional)', type: 'text', value: v('location_latitude'), max: 12, error: errors.location_latitude, hint: 'Puts the place on the public map once it has approved field work. The Solomon Islands are at about -6 to -12.' }) %>
+        <%- include('../crm/field', { id: 'f-lng', name: 'location_longitude', label: 'Longitude (Optional)', type: 'text', value: v('location_longitude'), max: 12, error: errors.location_longitude, hint: 'The Solomon Islands are at about 155 to 170.' }) %>
+      </details>
 
       <div class="form-actions">
         <button class="btn btn-primary" type="submit"><%= mode === 'new' ? 'Add Project' : 'Save Changes' %></button>
@@ -48,4 +69,7 @@
     </form>
   </div>
 </section>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<script src="/vendor/leaflet/leaflet.js" defer></script>
+<script src="<%= asset('/js/place-picker.js') %>" defer></script>
 <%- include('../../partials/admin-footer') %>

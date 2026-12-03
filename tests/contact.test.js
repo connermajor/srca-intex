@@ -5,7 +5,7 @@
 // Needs TEST_DATABASE_URL (this test wipes that database). Skipped otherwise.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startApp, browser, ADMIN } = require('./helpers');
+const { startApp, browser, ADMIN, plainText } = require('./helpers');
 const { createMailer, memoryTransport } = require('../src/lib/mailer');
 const { createLoginLimiter } = require('../src/middleware');
 const { issueFormToken } = require('../src/lib/inquiry');
@@ -52,7 +52,7 @@ before(async () => {
 });
 after(async () => { if (app) await app.close(); });
 
-test('the Get Involved page: ways to help, named-contact placeholders, Messenger note, a hidden trap field, a signed token, consent unticked, and NO cookie', { skip }, async () => {
+test('the Get Involved page: ways to help, a hidden trap field, a signed token, consent unticked, and NO cookie', { skip }, async () => {
   const res = await fetch(`${app.base}/get-involved`);
   const html = await res.text();
   assert.equal(res.status, 200); assert.equal(res.headers.getSetCookie().length, 0, 'a visitor who only reads or fills in the form gets no cookie');
@@ -68,30 +68,93 @@ test('the Get Involved page: ways to help, named-contact placeholders, Messenger
   assert.match(html, /<h2 id="trust-h">Why You Can Get Involved With Confidence<\/h2>/);
   assert.match(html, /<h2 id="done-h">What Support Has Done So Far<\/h2>/);
   for (const m of html.matchAll(/<img src="\/img\/(?:work|founders)\/[^>]*>/g)) assert.match(m[0], /alt="[^"]+"/, `every photo has alt text: ${m[0].slice(0, 80)}`);
-  for (const type of ['give', 'partner', 'volunteer', 'question']) assert.ok(html.includes(`href="/get-involved?type=${type}#inquiry-form" data-involve="${type}"`), `card links to the form with ${type} chosen`);
-  assert.match(html, /name="form_token" value="\d+\.[0-9a-f]{32}"/);
-  assert.match(html, /class="hp-field" aria-hidden="true"/); assert.match(html, /name="website"[^>]*tabindex="-1"[^>]*autocomplete="off"/);
-  assert.match(html, /name="consent_to_contact"[^>]*required/); assert.doesNotMatch(html, /name="consent_to_contact"[^>]*checked/);
-  assert.match(html, /Name coming soon/); assert.match(html, /Messenger/); assert.match(html, /href="\/privacy"/);
-  assert.match(html, /There is no donation page/);
+  for (const path of ['donor', 'volunteer', 'question']) assert.ok(html.includes(`href="/get-involved?path=${path}#inquiry-form"`), `a card opens the ${path} form`);
+  // Step 1 is all the form there is until a choice is made. The form's own protections are on step 2.
+  const form = await (await fetch(`${app.base}/get-involved?path=donor`)).text();
+  assert.match(form, /name="form_token" value="\d+\.[0-9a-f]{32}"/);
+  assert.match(form, /class="hp-field" aria-hidden="true"/); assert.match(form, /name="website"[^>]*tabindex="-1"[^>]*autocomplete="off"/);
+  assert.match(form, /name="consent_to_contact"[^>]*required/); assert.doesNotMatch(form, /name="consent_to_contact"[^>]*checked/);
+  assert.match(form, /href="\/privacy"/);
+  assert.match(plainText(html), /no online donation page/i, 'the page still says there is no donation here');
   assert.match(html, /<script[^>]*src="\/js\/get-involved\.js(\?v=[0-9a-f]+)?"/, 'the page loads its script (the address may carry a version stamp, and the tag may gain attributes)');
-  assert.doesNotMatch(html, /name="involvement"[^>]*checked/, 'nothing is chosen for the visitor');
+  assert.doesNotMatch(html, /name="path"/, 'nothing is chosen for the visitor');
 });
 
-test('without JavaScript every section is on the page, labelled with who it is for, and none is hidden or disabled by the server', { skip }, async () => {
-  const html = await (await fetch(`${app.base}/get-involved`)).text();
-  assert.match(html, /<legend>How Would You Like to Get Involved\? <span class="req"/);
-  for (const [section, who] of [['give', 'Donors Only'], ['partner', 'Partners Only'], ['volunteer', 'Volunteers and Groups Only']]) {
-    assert.match(html, new RegExp(`<fieldset class="form-section gi-section" id="sec-${section}" data-when="involvement=${section}">\\s*<legend>[^<]+<span class="only-for">${who}</span>`), section);
+// The form comes in two steps (GET_INVOLVED_PATHS in src/lib/inquiry.js): step 1 is only links, and the server draws step 2 with only
+// the chosen path's questions. So nothing can be typed before choosing, and it all works without JavaScript.
+const PATH_FIELDS = {
+  donor: ['giving_frequency', 'giving_range', 'pillars'],
+  organization: ['org_name', 'org_website', 'org_role', 'org_type', 'partner_support', 'pillars'],
+  charity: ['org_name', 'org_website', 'org_role', 'org_type', 'partner_support', 'pillars'],
+  university: ['group_kind', 'group_size', 'school_program', 'volunteer_help', 'skills', 'timeframe', 'pillars'],
+  volunteer: ['group_kind', 'group_size', 'volunteer_help', 'skills', 'timeframe', 'pillars'],
+  question: [],
+};
+const ALL_PATH_FIELDS = [...new Set(Object.values(PATH_FIELDS).flat())];
+const fieldsOn = (html) => ALL_PATH_FIELDS.filter((f) => new RegExp(`name="${f}"`).test(html));
+
+test('step 1 has a link per path and no questions at all; step 2 has only that path\'s questions, and the server hides nothing', { skip }, async () => {
+  const step1 = await (await fetch(`${app.base}/get-involved`)).text();
+  for (const path of Object.keys(PATH_FIELDS)) assert.ok(step1.includes(`href="/get-involved?path=${path}#inquiry-form"`), `step 1 links to ${path}`);
+  const step1Form = step1.slice(step1.indexOf('id="inquiry-form"'), step1.indexOf('</section>', step1.indexOf('id="inquiry-form"')));
+  assert.ok(step1Form.length > 0); assert.doesNotMatch(step1Form, /<(form|input|select|textarea)/, 'nothing to type on step 1');
+  // Each button has a photo (an Unsplash placeholder for now, src/lib/photos.js), marked decorative (the button's words name it) and lazy-loaded.
+  const buttons = [...step1Form.matchAll(/<a class="gi-path"[\s\S]*?<\/a>/g)].map((m) => m[0]);
+  assert.equal(buttons.length, Object.keys(PATH_FIELDS).length);
+  for (const b of buttons) {
+    assert.match(b, /<img[^>]*src="(\/img\/|https:\/\/images\.unsplash\.com\/)[^"]+"[^>]*alt=""[^>]*loading="lazy"/, 'a decorative, lazy-loaded photo from our own files or the allowed photo host');
+    assert.match(plainText(b), /\w{3,}/, 'and words that name the button');
   }
-  for (const field of ['giving_frequency', 'giving_range', 'org_name', 'org_website', 'org_role', 'org_type', 'partner_support', 'group_kind', 'group_size', 'school_program', 'volunteer_help', 'skills', 'timeframe', 'pillars', 'message']) {
-    assert.match(html, new RegExp(`name="${field}"`), `${field} is on the page`);
+
+  for (const [path, fields] of Object.entries(PATH_FIELDS)) {
+    const html = await (await fetch(`${app.base}/get-involved?path=${path}`)).text();
+    assert.match(html, new RegExp(`name="path" value="${path}"`), `${path}: the form says which path it is`);
+    for (const f of ['name', 'email', 'country_state', 'message', 'consent_to_contact']) assert.match(html, new RegExp(`name="${f}"`), `${path}: everyone is asked ${f}`);
+    assert.deepEqual(fieldsOn(html).sort(), [...fields].sort(), `${path}: only its own questions`);
+    assert.doesNotMatch(html, /<(fieldset|div|input|select|textarea)[^>]*\s(hidden|disabled)[\s>=]/, `${path}: only the browser script hides or disables anything`);
   }
-  assert.doesNotMatch(html, /<(fieldset|div|input|select|textarea)[^>]*\s(hidden|disabled)[\s>=]/, 'only the browser script hides or disables anything');
-  assert.match(html, /class="hint gi-nojs-note"/, 'a note tells a no-JavaScript visitor to answer only their section');
-  // ?type= pre-selects the first answer, so a card link works without JavaScript too. Anything unknown is ignored.
-  assert.match(await (await fetch(`${app.base}/get-involved?type=partner`)).text(), /id="f-involvement-partner" name="involvement" value="partner" checked/);
-  assert.doesNotMatch(await (await fetch(`${app.base}/get-involved?type=%22%3E%3Cscript%3E`)).text(), /name="involvement"[^>]*checked|<script>"/);
+  // A path narrows a list: a charity picks from church, non-profit or other, and a volunteer is not offered "student group" (that is its own path).
+  const charity = await (await fetch(`${app.base}/get-involved?path=charity`)).text();
+  assert.match(charity, /<option value="church"/); assert.doesNotMatch(charity, /<option value="business"/);
+  assert.doesNotMatch(await (await fetch(`${app.base}/get-involved?path=volunteer`)).text(), /value="student_group"/);
+
+  // Old ?type= links still open the matching form; ?type=partner (two possible paths) and anything unknown show step 1.
+  assert.match(await (await fetch(`${app.base}/get-involved?type=give`)).text(), /name="path" value="donor"/);
+  for (const bad of ['type=partner', 'type=%22%3E%3Cscript%3E', 'path=%22%3E%3Cscript%3E', 'path=admin']) {
+    const html = await (await fetch(`${app.base}/get-involved?${bad}`)).text();
+    assert.doesNotMatch(html, /name="path"|<script>"/, `${bad}: step 1, nothing injected`);
+  }
+});
+
+test('/get-involved/form sends just the form card (the script swaps it in place): the same step and questions as the page, and nothing else', { skip }, async () => {
+  for (const [path, fields] of Object.entries(PATH_FIELDS)) {
+    const res = await fetch(`${app.base}/get-involved/form?path=${path}&from=/our-work/jobs`);
+    const html = await res.text();
+    assert.equal(res.status, 200); assert.equal(res.headers.getSetCookie().length, 0, 'no cookie'); assert.match(res.headers.get('cache-control'), /no-store/);
+    assert.doesNotMatch(html, /<html|<header|<footer/i, `${path}: only the card, not a page`);
+    assert.match(html, new RegExp(`name="path" value="${path}"`)); assert.deepEqual(fieldsOn(html).sort(), [...fields].sort(), `${path}: only its own questions`);
+    assert.match(html, /name="form_token" value="\d+\.[0-9a-f]{32}"/); assert.match(html, /name="consent_to_contact"[^>]*required/);
+    assert.match(html, /name="source_page" value="\/our-work\/jobs"/, `${path}: the page the visitor came from is kept`);
+  }
+  const step1 = await (await fetch(`${app.base}/get-involved/form?path=%22%3E%3Cscript%3E`)).text();
+  assert.doesNotMatch(step1, /<(form|input|select|textarea)\b|<script>"/, 'an unknown path gives step 1, with nothing injected');
+  assert.match(step1, /href="\/get-involved\?path=donor#inquiry-form"/);
+});
+
+test('the path decides what is saved: each path maps to the same stored data as before, whatever involvement is sent with it', { skip }, async () => {
+  // A student group, through its own button: saved exactly like a volunteer who chose "A Student or University Group".
+  const u = await post(volunteer({ email: 'uni@example.com', path: 'university', involvement: 'give', group_kind: 'individual' }));
+  assert.equal(u.status, 303);
+  const row = await saved('uni@example.com');
+  assert.equal(row.contact_type, 'volunteer'); assert.equal(row.inquiry_type, 'volunteer_mentor'); assert.equal(row.contact_job_title, 'BYU, Information Systems');
+  // A charity cannot slip in a kind of organization that is not on its list: it is asked again, and nothing is saved.
+  const before = await counts();
+  const c = await post(partner({ email: 'charity@example.com', path: 'charity', org_type: 'business' }));
+  assert.equal(c.status, 422); assert.match(c.text, /href="#f-org_type"/); assert.match(c.text, /name="path" value="charity"/, 'the same step-2 form comes back');
+  assert.deepEqual(await counts(), before);
+  // A donor button saves a donor, even if a forged form says otherwise.
+  assert.equal((await post(good({ email: 'donor-path@example.com', path: 'donor', involvement: 'question' }))).status, 303);
+  assert.equal((await saved('donor-path@example.com')).contact_type, 'donor');
 });
 
 test('the old /contact address: GET is moved for good (301, query kept), the thanks page too, and a POST is re-sent (308) and still saved', { skip }, async () => {
@@ -176,7 +239,7 @@ test('validation follows the chosen type: its own questions are required, and th
     assert.ok(p.text.includes(text), text); assert.match(p.text, new RegExp(`href="#${href}"`));
   }
   assert.doesNotMatch(p.text, /Choose a giving range|Choose whether it is just you or a group/, 'other types\' questions are not required');
-  assert.match(p.text, /id="f-involvement-partner" name="involvement" value="partner" checked/, 'the choice is kept');
+  assert.match(p.text, /name="path" value="organization"/, 'the same step-2 form comes back');
   // Donor and volunteer, the same way.
   const d = await post(good({ email: 'd@example.com', giving_frequency: '', giving_range: '' }));
   assert.equal(d.status, 422); assert.match(d.text, /href="#f-giving_frequency-one_time"/); assert.match(d.text, /href="#f-giving_range"/);
@@ -185,7 +248,7 @@ test('validation follows the chosen type: its own questions are required, and th
   const n = await post(question({ email: 'n@example.com', message: '' }));
   assert.equal(n.status, 422); assert.match(n.text, /Write your question/);
   const none = await post(good({ email: 'none@example.com', involvement: '' }));
-  assert.equal(none.status, 422); assert.match(none.text, /href="#f-involvement-give">Choose how you would like to get involved\./);
+  assert.equal(none.status, 422); assert.match(none.text, /href="#gi-paths"/, 'with no choice, step 1 comes back and the summary links to its buttons');
   assert.deepEqual(await counts(), before, 'nothing saved');
 
   // A no-JavaScript visitor typed in every section, then chose "Give": the others are neither required nor stored.
@@ -250,7 +313,7 @@ test('mistakes: each problem is named in an error summary that links to the fiel
   assert.match(r.text, /aria-invalid="true"/);
   assert.match(r.text, /id="f-school_program"[^>]*aria-invalid="true"[^>]*aria-describedby="f-school_program-hint f-school_program-error"/, 'the error is tied to its field');
   assert.match(r.text, /value="not-an-email"/, 'what they typed is still there'); assert.doesNotMatch(r.text, /name="website"[^>]*value="[^"]/);
-  assert.match(r.text, /id="f-group_kind-student_group" name="group_kind" value="student_group" checked/); assert.match(r.text, /value="Winter 2027"/);
+  assert.match(r.text, /name="path" value="university"/, 'a student group comes back on its own form'); assert.match(r.text, /value="Winter 2027"/);
   assert.deepEqual(await counts(), before);
 });
 
@@ -327,6 +390,9 @@ test('the "from" page is only ever a plain path on our own site', { skip }, asyn
     await post(good({ email: 'src@example.com', source_page: bad }));
     assert.equal((await saved('src@example.com')).inquiry_source_page, '/', bad);
   }
-  assert.match((await (await fetch(`${app.base}/get-involved?from=/our-work/education`)).text()), /name="source_page" value="\/our-work\/education"/);
-  assert.match((await (await fetch(`${app.base}/get-involved?from=https://evil.example`)).text()), /name="source_page" value="\/"/);
+  // Step 1 passes the page on to each button; step 2 saves it with the form.
+  assert.match((await (await fetch(`${app.base}/get-involved?from=/our-work/education`)).text()), /href="\/get-involved\?path=donor&amp;from=%2Four-work%2Feducation#inquiry-form"/);
+  assert.match((await (await fetch(`${app.base}/get-involved?path=donor&from=/our-work/education`)).text()), /name="source_page" value="\/our-work\/education"/);
+  assert.match((await (await fetch(`${app.base}/get-involved?path=donor&from=https://evil.example`)).text()), /name="source_page" value="\/"/);
+  assert.doesNotMatch((await (await fetch(`${app.base}/get-involved?from=https://evil.example`)).text()), /evil\.example/, 'a bad page is never passed on');
 });

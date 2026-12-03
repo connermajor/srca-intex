@@ -1,0 +1,62 @@
+<%# views/admin/page-text/edit.ejs: edit one page's words. Two buttons: Save Draft (private) and Publish (visitors see it). %>
+<%- include('../../partials/admin-header') %>
+<%
+  const v = (n) => (values[n] === undefined || values[n] === null ? '' : values[n]);
+  const errorKeys = Object.keys(errors);
+  const ids = { summary: 'f-summary', lead: 'f-lead', body: 'f-body', note: 'f-note' };
+  const base = `/admin/page-text/${state.page.key}`;
+%>
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <a href="/admin/page-text">Page Text</a> <span aria-hidden="true">/</span> <span><%= state.page.title %></span></nav>
+    <h1><%= state.page.title %></h1>
+    <p class="lead" id="page-state" data-has-draft="<%= state.draft ? 'yes' : 'no' %>" data-live-version="<%= state.published ? state.published.version_number : '' %>">
+      <%= state.published ? `Visitors see version ${state.published.version_number}.` : 'Visitors see the built-in text.' %>
+      <%= state.draft ? ' You have a draft that is not published yet.' : '' %>
+      <a href="<%= base %>/history">See every version</a>. <a href="/our-work/<%= state.page.slug %>">Open the live page</a>.
+    </p>
+  </div>
+</section>
+<section class="section tight">
+  <div class="container">
+    <% if (errorKeys.length) { %>
+      <div class="flash flash-error" role="alert" tabindex="-1" id="error-summary">
+        <strong>Please fix <%= errorKeys.length === 1 ? 'this' : 'these' %>:</strong>
+        <ul><% errorKeys.forEach((k) => { %><li><a href="#<%= ids[k] || 'page-form' %>"><%= errors[k] %></a></li><% }) %></ul>
+      </div>
+    <% } %>
+    <% if (!can.write) { %><p class="hint">Your role can read this page but not change it.</p><% } %>
+    <form id="page-form" class="card form-card wide" method="post" action="<%= base %>/save" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+      <p class="hint">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required. Numbers such as how many people were helped are never typed here: they are calculated from approved field entries.</p>
+      <%- include('../crm/field', { id: 'f-summary', name: 'summary', label: 'Short Summary', type: 'textarea', rows: 2, required: true, value: v('summary'), max: LIMITS.summary, error: errors.summary,
+          hint: `One sentence shown on the home page card. Up to ${LIMITS.summary} characters.` }) %>
+      <%- include('../crm/field', { id: 'f-lead', name: 'lead', label: 'Opening Sentence', type: 'textarea', rows: 3, required: true, value: v('lead'), max: LIMITS.lead, error: errors.lead,
+          hint: `Shown under the page title. Up to ${LIMITS.lead} characters.` }) %>
+      <%- include('../crm/field', { id: 'f-body', name: 'body', label: 'Page Text', type: 'textarea', rows: 16, required: true, value: v('body'), max: LIMITS.bodyMax, error: errors.body,
+          hint: 'Start a line with "## " for a heading and with "- " for a bullet. Leave a blank line between paragraphs.' }) %>
+      <%- include('../crm/field', { id: 'f-note', name: 'note', label: 'What Did You Change? (Optional)', type: 'text', value: v('note'), max: LIMITS.note, error: errors.note,
+          hint: 'A few words for the history, for example "Added the BYU Pathway partnership".' }) %>
+      <div class="form-actions">
+        <% if (can.write) { %>
+          <button class="btn btn-secondary" type="submit">Save Draft</button>
+          <button class="btn btn-primary" type="submit" formaction="<%= base %>/publish">Publish</button>
+        <% } %>
+        <a class="btn btn-secondary" href="/admin/page-text">Back</a>
+      </div>
+    </form>
+
+    <% if (can.write && state.draft) { %>
+      <form class="inline-form" method="post" action="<%= base %>/discard">
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <button class="btn btn-secondary btn-sm" type="submit"><%- icon('trash', 16) %> Discard Draft</button>
+        <span class="hint">Removes the draft. What visitors see does not change.</span>
+      </form>
+    <% } %>
+
+    <h2>How the Text Will Look</h2>
+    <p class="hint">A preview of the saved text, or of what you just typed when there is a problem to fix.</p>
+    <div class="card prose" id="page-preview"><%- renderBody(v('body')) %></div>
+  </div>
+</section>
+<%- include('../../partials/admin-footer') %>

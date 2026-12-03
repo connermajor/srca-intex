@@ -1,34 +1,20 @@
-<%# About page order: mission, how SR&C works, the founders, leadership and partners, transparency. %>
+<%# views/about.ejs: who SR&C is.
+    Order, top to bottom, and why:
+      1. Heading and four quick facts: the answer to "what is this?" in one glance.
+      2. Meet the Family: a donor's first question is who started it and who stands behind it, so the founders come next.
+      3. Our Mission, with a photo of the islands.
+      4. How We Work: who SR&C serves, how it finds families and how it is run, as three short cards instead of one long column.
+      5. Photos from the Field: SR&C's own photos of the work, so the page shows the real organization, not only stock images.
+      6. The three pillars, linking on to Our Work.
+    Every sentence here was already on this page or comes from src/lib/content.js; this layout adds no new claims. %>
 <%- include('partials/header') %>
-
-<section class="about-hero" aria-labelledby="about-title">
+<section class="page-head about-head">
   <div class="container">
-    <div class="about-hero-grid">
-      <div class="about-hero-copy">
-        <p class="eyebrow">About SR&amp;C</p>
-        <h1 id="about-title">About Solomon Rise &amp; Care</h1>
-        <h2>Our Mission</h2>
-        <p class="mission-statement">To uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p>
-      </div>
-      <div class="about-hero-photo about-carousel" data-about-carousel role="region" aria-roledescription="carousel" aria-label="SR&C in the Solomon Islands">
-        <div class="about-carousel-stage">
-          <% aboutPhotos.forEach((item, index) => { %>
-            <figure class="about-carousel-slide<%= index === 0 ? ' is-active' : '' %>" data-slide role="group" aria-roledescription="slide" aria-label="<%= index + 1 %> of <%= aboutPhotos.length %>" <%= index === 0 ? '' : 'hidden' %>>
-              <img src="<%= item.src %>" alt="<%= item.alt %>" width="1200" height="900" <%= index === 0 ? 'fetchpriority="high"' : 'loading="lazy"' %>>
-              <figcaption><%= item.caption %></figcaption>
-            </figure>
-          <% }); %>
-        </div>
-        <button class="about-carousel-arrow about-carousel-prev" type="button" data-prev aria-label="Previous photo">‹</button>
-        <button class="about-carousel-arrow about-carousel-next" type="button" data-next aria-label="Next photo">›</button>
-        <div class="about-carousel-controls">
-          <button class="about-carousel-toggle" type="button" data-toggle aria-label="Pause photo rotation">Pause</button>
-          <div class="about-carousel-dots" aria-label="Choose a photo">
-            <% aboutPhotos.forEach((item, index) => { %><button type="button" data-goto="<%= index %>" aria-label="Show photo <%= index + 1 %>" <%= index === 0 ? 'aria-current="true"' : '' %>></button><% }); %>
-          </div>
-        </div>
-      </div>
-    </div>
+    <p class="eyebrow">About</p>
+    <h1>About Solomon Rise &amp; Care</h1>
+    <p class="lead">A charitable association in the Solomon Islands, founded in 2025 by a couple serving a mission there.</p>
+    <%# Plain facts about the organization (they were the old "At a Glance" box), not program results, so they are fixed text.
+        Program results come from approved field entries and are shown with their as-of date on the homepage. %>
     <ul class="about-facts" aria-label="SR&amp;C at a glance">
       <li><strong>2025</strong><span>Founded</span></li>
       <li><strong>Honiara</strong><span>Based in the Solomon Islands</span></li>
@@ -37,35 +23,33 @@
     </ul>
   </div>
 </section>
-<script src="/js/about-carousel.js" defer></script>
 
-<section class="section about-work-section" aria-labelledby="how-h">
+<section class="section tight" aria-label="Photos from the field">
   <div class="container">
-    <div class="section-head">
-      <p class="eyebrow">How We Work</p>
-      <h2 id="how-h">Local knowledge, practical support</h2>
-      <p class="section-lead">SR&amp;C works with local leaders to identify families who need support and deliver help through local teams.</p>
-    </div>
-    <div class="about-grid">
-      <article class="card about-card">
-        <span class="pillar-mark"><%- icon('users', 22) %></span>
-        <h3>Who We Serve</h3>
-        <p>Members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the community when Church leaders direct.</p>
-      </article>
-      <article class="card about-card">
-        <span class="pillar-mark"><%- icon('heart', 22) %></span>
-        <h3>How We Find Families in Need</h3>
-        <p>Local Church leaders, Relief Society sisters and ministering visits identify the families most in need. People who know a family well, not a form or a stranger, tell us where help is needed.</p>
-      </article>
-      <article class="card about-card">
-        <span class="pillar-mark"><%- icon('building', 22) %></span>
-        <h3>How We Are Run</h3>
-        <p>A local team based in Honiara runs the work. SR&amp;C plans to widen its donor base and earn income from businesses it owns.</p>
-      </article>
+    <div class="about-carousel" data-about-carousel role="region" aria-roledescription="carousel" aria-label="SR&C in the Solomon Islands">
+      <div class="about-carousel-stage">
+        <% aboutPhotos.forEach((item, index) => { %>
+          <figure class="about-carousel-slide<%= index === 0 ? ' is-active' : '' %>" data-slide role="group" aria-roledescription="slide" aria-label="<%= index + 1 %> of <%= aboutPhotos.length %>" <%= index === 0 ? '' : 'hidden' %>>
+            <img src="<%= item.src %>" alt="<%= item.alt %>" width="1200" height="900" <%= index === 0 ? 'fetchpriority="high"' : 'loading="lazy"' %>>
+            <figcaption><%= item.caption %></figcaption>
+          </figure>
+        <% }); %>
+      </div>
+      <button class="about-carousel-arrow about-carousel-prev" type="button" data-prev aria-label="Previous photo">‹</button>
+      <button class="about-carousel-arrow about-carousel-next" type="button" data-next aria-label="Next photo">›</button>
+      <div class="about-carousel-controls">
+        <button class="about-carousel-toggle" type="button" data-toggle aria-label="Pause photo rotation">Pause</button>
+        <div class="about-carousel-dots" aria-label="Choose a photo">
+          <% aboutPhotos.forEach((item, index) => { %><button type="button" data-goto="<%= index %>" aria-label="Show photo <%= index + 1 %>" <%= index === 0 ? 'aria-current="true"' : '' %>></button><% }); %>
+        </div>
+      </div>
     </div>
   </div>
 </section>
+<script src="/js/about-carousel.js" defer></script>
 
+<%# Meet the Family. Words and photos come from src/lib/content.js (FOUNDERS), which records where each one came from.
+    All text uses the escaping tag even though it is ours, so moving it into the database later stays safe. %>
 <section class="section section-tint founders" aria-labelledby="founders-h">
   <div class="container">
     <div class="section-head">
@@ -92,50 +76,110 @@
   </div>
 </section>
 
-<section class="section about-leadership-section" aria-labelledby="leadership-h">
+<section class="section mission-section" aria-labelledby="mission-h">
+  <div class="container mission-split">
+    <div>
+      <p class="eyebrow">Our Mission</p>
+       <h2 id="mission-h">Why SR&amp;C Exists</h2>
+      <p class="mission-statement">To uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p>
+    </div>
+    <% const island = photo('island'); %>
+    <% if (island) { %>
+      <figure class="mission-photo"><img src="<%= island.src %>" srcset="<%= island.srcset %>" sizes="(max-width: 860px) 100vw, 560px" alt="<%= island.alt %>" width="1200" height="900" loading="lazy"></figure>
+    <% } %>
+  </div>
+</section>
+
+<section class="section tight" aria-labelledby="how-h">
   <div class="container">
     <div class="section-head">
-      <p class="eyebrow">Leadership &amp; Partners</p>
-      <h2 id="leadership-h">Who guides the work</h2>
-      <p class="section-lead">Local leaders and partners help direct support toward families and communities.</p>
+      <p class="eyebrow">How We Work</p>
+       <h2 id="how-h">How SR&amp;C Works</h2>
     </div>
     <div class="about-grid">
       <article class="card about-card">
         <span class="pillar-mark"><%- icon('users', 22) %></span>
-        <h3>Board and leadership</h3>
-        <p>SR&amp;C’s company profile describes its organizational structure, but does not provide board or leadership names and biographies for publication. We’ll add those details when SR&amp;C confirms them.</p>
+        <h3>Who We Serve</h3>
+        <p>Members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands, and others in the community when Church leaders direct.</p>
       </article>
       <article class="card about-card">
         <span class="pillar-mark"><%- icon('heart', 22) %></span>
-        <h3>Current partners</h3>
-        <p>BYU Pathway partners with SR&amp;C to equip and mentor students. Other current partners will be listed when SR&amp;C confirms which organizations may be named publicly.</p>
+        <h3>How We Find Families in Need</h3>
+        <p>Local Church leaders, Relief Society sisters and ministering visits identify the families most in need. People who know a family well, not a form or a stranger, tell us where help is needed.</p>
       </article>
-    </div>
-    <p class="legal-reference">Legal reference: the company profile carries “CT 134 OF 2026, Charitable Trust Act.” SR&amp;C’s exact registration details are awaiting confirmation.</p>
-  </div>
-</section>
-
-<section class="section section-tint about-transparency-section" aria-labelledby="governance-h">
-  <div class="container">
-    <div class="section-head">
-      <p class="eyebrow">Transparency</p>
-      <h2 id="governance-h">Governance &amp; Reports</h2>
-      <p class="section-lead">How SR&amp;C describes its financial oversight, and which reports are available to share.</p>
-    </div>
-    <div class="about-grid">
       <article class="card about-card">
         <span class="pillar-mark"><%- icon('building', 22) %></span>
-        <h3>Governance</h3>
-        <p>The company profile provided by SR&amp;C references “CT 134 OF 2026, Charitable Trust Act” and describes the organization’s structure. The exact registration details and confirmed board and leadership names and roles will be added when SR&amp;C verifies them for publication.</p>
-      </article>
-      <article class="card about-card">
-        <span class="pillar-mark"><%- icon('heart', 22) %></span>
-        <h3>Financial Oversight &amp; Reports</h3>
-        <p>The company profile says funding comes primarily from the Lindley family, supplemented by other donors and potential Church grants. It describes cash-based accounting, monthly reports to donors and authorities, and review and approval of expenditures. No separate annual reports or financial statements were included in the materials provided for publication.</p>
-        <p>We’ll add approved reports here when they are available.</p>
+        <h3>How We Are Run</h3>
+        <p>A local team based in Honiara runs the work. SR&amp;C has been funded mainly by Orchard Charities so far, with plans to widen its base of donors and to earn income from businesses it owns.</p>
       </article>
     </div>
   </div>
 </section>
 
+<%# Legal status, partners and leadership: only what SR&C's own briefing says (src/lib/content.js). What they have not told us yet is written as "to be confirmed", not invented. %>
+<section class="section tight" aria-labelledby="legal-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Who We Are</p>
+      <h2 id="legal-h">Legal Status, Partners and Leadership</h2>
+    </div>
+    <div class="about-grid">
+      <article class="card about-card" data-about="legal">
+        <span class="pillar-mark"><%- icon('building', 22) %></span>
+        <h3>Legal Status</h3>
+        <p><%= legal.summary %></p>
+        <p class="asof"><%= legal.toConfirm %></p>
+      </article>
+      <article class="card about-card" data-about="leadership">
+        <span class="pillar-mark"><%- icon('users', 22) %></span>
+        <h3>Board and Leadership</h3>
+        <p><%= leadershipToConfirm %></p>
+      </article>
+    </div>
+    <h3 id="partners-h" class="partners-title">Current and Possible Partners</h3>
+    <ul class="partner-list" aria-labelledby="partners-h" data-partners="<%= partners.length %>">
+      <% partners.forEach((p) => { %>
+        <li class="card about-card"><h4><%= p.name %></h4><p class="crm-sub"><%= p.role %></p><p><%= p.detail %></p></li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+
+<%# SR&C's own photos (src/lib/content.js, FIELD_PHOTOS). Lazy-loaded and sized by srcset (480 or 800 px wide), so the
+    eight photos add about 300 KB, and only as the reader scrolls to them. %>
+<section class="section tight" aria-labelledby="gallery-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">In the Solomon Islands</p>
+      <h2 id="gallery-h">Photos from the Field</h2>
+      <p class="section-lead">Photos taken by Solomon Rise &amp; Care Association.</p>
+    </div>
+    <ul class="field-gallery" role="list">
+      <% fieldPhotos.forEach((ph) => { %>
+        <li>
+          <figure>
+            <img src="/img/work/<%= ph.slug %>-480.jpg" srcset="/img/work/<%= ph.slug %>-480.jpg 480w, /img/work/<%= ph.slug %>-800.jpg 800w"
+              sizes="(max-width: 1100px) 50vw, 290px" alt="<%= ph.alt %>" width="800" height="600" loading="lazy" decoding="async">
+            <figcaption><%= ph.caption %></figcaption>
+          </figure>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+
+<section class="section section-tint" aria-labelledby="pillars-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Our Work</p>
+      <h2 id="pillars-h">Three Pillars</h2>
+      <p class="section-lead">Program results are counted from approved field entries and shown with their as-of date on the homepage.</p>
+    </div>
+    <div class="card-grid">
+      <% pillars.forEach((p) => { %>
+        <%- include('partials/pillar-card', { p, headingTag: 'h3' }) %>
+      <% }) %>
+    </div>
+  </div>
+</section>
 <%- include('partials/footer') %>

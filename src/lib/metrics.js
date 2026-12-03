@@ -1,5 +1,5 @@
 // =====================================================================================================
-// src/lib/metrics.js: the numbers on the staff dashboard (the admin home page).
+// src/lib/metrics.js: the numbers on the staff dashboard (the admin home page) and the Insights page (/admin/insights).
 //
 // IS 403 asks that logged-in users see at least one meaningful metric. The headline is "Field Entries Waiting for Review"
 // (getReviewBacklog, below): it has a goal, a comparison with last week, an "as of" time, and a link to where staff act on it.
@@ -188,10 +188,111 @@ async function getHistory(pool, { now = new Date(), weeks = 12 } = {}) {
   };
 }
 
+// =====================================================================================================
+// INSIGHTS: what the work adds up to, and who is behind it (the Impact and Supporters sections of the Insights page).
+//
+// The numbers above say what needs doing today. These say what it all means: which pillars and provinces the approved work reaches, how
+// the projects stand, where supporters are in the relationship, what new inquiries ask about, how fast SR&C replies, and what was given.
+//
+//   impact     approved field entries only, the same rule as the public results (pending and rejected never count), per pillar and per province
+//   projects   every project by pillar and status (a project is SR&C's own plan, not a result, so status counts are fine to show)
+//   supporters contacts by relationship stage and by type (every contact, as in the CRM list)
+//   inquiries  inquiries that arrived in the period: how many, which pillars they asked about, what help they offered, how fast staff replied
+//   giving     donations dated in the period: total, number of gifts, number of organizations, and which pillar they were designated to
+//
+// Counts and sums only: no names, emails, notes or photos, so every role that can sign in may see the page.
+// The period is the same one the trend charts use (8, 12 or 26 weeks ending now), so the whole page answers one question at a time.
+// =====================================================================================================
+const STAGE_ORDER = ['new', 'contacted', 'in_conversation', 'partner_donor', 'closed'];
+const TYPE_ORDER = ['donor', 'partner', 'volunteer', 'other'];
+
+/**
+ * @param {import('pg').Pool} pool
+ * @param {{now?: Date, weeks?: number}} [options]  the period ends at `now` and is `weeks` long (one of HISTORY_WEEKS)
+ */
+async function getInsights(pool, { now = new Date(), weeks = 12 } = {}) {
+  const span = HISTORY_WEEKS.includes(weeks) ? weeks : 12;
+  const q = (sql, params = []) => pool.query(sql, params).then((r) => r.rows);
+  const [byPillar, byProvince, projectStatus, stages, types, inquiryTotals, inquiryPillars, inquirySupport, giving, givingByPillar] = await Promise.all([
+    // Every pillar, even with nothing approved yet, so a quiet pillar shows as zero instead of disappearing.
+    q(`SELECT pl.pillar_code AS code, pl.pillar_name AS label,
+              (SELECT count(*) FROM field_entries e JOIN projects p ON p.project_id = e.project_id
+                WHERE p.pillar_code = pl.pillar_code AND e.field_entry_review_status = 'approved')::int AS entries,
+              (SELECT coalesce(sum(m.metric_value), 0) FROM field_entry_metrics m
+                 JOIN field_entries e ON e.field_entry_id = m.field_entry_id JOIN projects p ON p.project_id = e.project_id
+                WHERE p.pillar_code = pl.pillar_code AND e.field_entry_review_status = 'approved' AND m.metric_type = 'people_served') AS people,
+              (SELECT coalesce(sum(m.metric_value), 0) FROM field_entry_metrics m
+                 JOIN field_entries e ON e.field_entry_id = m.field_entry_id JOIN projects p ON p.project_id = e.project_id
+                WHERE p.pillar_code = pl.pillar_code AND e.field_entry_review_status = 'approved' AND m.metric_type = 'students_registered') AS students,
+              (SELECT count(DISTINCT coalesce(e.location_id, p.location_id)) FROM field_entries e JOIN projects p ON p.project_id = e.project_id
+                WHERE p.pillar_code = pl.pillar_code AND e.field_entry_review_status = 'approved')::int AS places
+         FROM pillars pl ORDER BY pl.pillar_name`),
+    // The entry's own place if the phone sent one, otherwise the project's place (the same rule as the review queue).
+    q(`SELECT coalesce(l.location_province, 'No place recorded') AS label, count(DISTINCT e.field_entry_id)::int AS entries,
+              coalesce(sum(m.metric_value) FILTER (WHERE m.metric_type = 'people_served'), 0) AS people
+         FROM field_entries e JOIN projects p ON p.project_id = e.project_id
+         LEFT JOIN locations l ON l.location_id = coalesce(e.location_id, p.location_id)
+         LEFT JOIN field_entry_metrics m ON m.field_entry_id = e.field_entry_id
+        WHERE e.field_entry_review_status = 'approved'
+        GROUP BY 1 ORDER BY entries DESC, label LIMIT 6`),
+    q(`SELECT pl.pillar_name AS label,
+              count(p.project_id) FILTER (WHERE p.project_status = 'planned')::int AS planned,
+              count(p.project_id) FILTER (WHERE p.project_status = 'active')::int AS active,
+              count(p.project_id) FILTER (WHERE p.project_status = 'paused')::int AS paused,
+              count(p.project_id) FILTER (WHERE p.project_status = 'completed')::int AS completed
+         FROM pillars pl LEFT JOIN projects p ON p.pillar_code = pl.pillar_code
+        GROUP BY pl.pillar_name ORDER BY pl.pillar_name`),
+    q('SELECT contact_stage AS code, count(*)::int AS n FROM contacts GROUP BY 1'),
+    q('SELECT contact_type AS code, count(*)::int AS n FROM contacts GROUP BY 1'),
+    q(`SELECT count(*)::int AS received,
+              count(*) FILTER (WHERE inquiry_responded_at IS NOT NULL)::int AS answered,
+              percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM inquiry_responded_at - inquiry_submitted_at))
+                FILTER (WHERE inquiry_responded_at IS NOT NULL) AS median_reply_s
+         FROM inquiries WHERE inquiry_submitted_at > $1::timestamptz - make_interval(weeks => $2::int) AND inquiry_submitted_at <= $1::timestamptz`, [now, span]),
+    q(`SELECT pl.pillar_name AS label, count(ip.inquiry_id)::int AS n
+         FROM pillars pl LEFT JOIN (inquiry_pillars ip JOIN inquiries i ON i.inquiry_id = ip.inquiry_id
+                                     AND i.inquiry_submitted_at > $1::timestamptz - make_interval(weeks => $2::int)
+                                     AND i.inquiry_submitted_at <= $1::timestamptz)
+           ON ip.pillar_code = pl.pillar_code
+        GROUP BY pl.pillar_name ORDER BY n DESC, pl.pillar_name`, [now, span]),
+    q(`SELECT st.support_type AS code, count(*)::int AS n
+         FROM inquiry_support_types st JOIN inquiries i ON i.inquiry_id = st.inquiry_id
+        WHERE i.inquiry_submitted_at > $1::timestamptz - make_interval(weeks => $2::int) AND i.inquiry_submitted_at <= $1::timestamptz
+        GROUP BY 1 ORDER BY n DESC, 1`, [now, span]),
+    q(`SELECT count(*)::int AS gifts, coalesce(sum(donation_amount_usd), 0) AS total_usd, count(DISTINCT partner_org_id)::int AS orgs
+         FROM donations WHERE donation_date > ($1::timestamptz AT TIME ZONE 'UTC')::date - ($2::int * 7) AND donation_date <= ($1::timestamptz AT TIME ZONE 'UTC')::date`, [now, span]),
+    q(`SELECT coalesce(pl.pillar_name, 'Not designated') AS label, sum(d.donation_amount_usd) AS usd
+         FROM donations d LEFT JOIN projects p ON p.project_id = d.project_id LEFT JOIN pillars pl ON pl.pillar_code = p.pillar_code
+        WHERE d.donation_date > ($1::timestamptz AT TIME ZONE 'UTC')::date - ($2::int * 7) AND d.donation_date <= ($1::timestamptz AT TIME ZONE 'UTC')::date
+        GROUP BY 1 ORDER BY usd DESC, label`, [now, span]),
+  ]);
+  const num = (v) => Math.round(Number(v));
+  const ordered = (rows, order) => order.map((code) => ({ code, n: (rows.find((r) => r.code === code) || { n: 0 }).n }));
+  const [t] = inquiryTotals;
+  const [g] = giving;
+  return {
+    weeks: span, asOf: now,
+    impact: {
+      byPillar: byPillar.map((r) => ({ ...r, people: num(r.people), students: num(r.students) })),
+      byProvince: byProvince.map((r) => ({ ...r, people: num(r.people) })),
+      totalEntries: byPillar.reduce((sum, r) => sum + r.entries, 0),
+      totalPeople: byPillar.reduce((sum, r) => sum + num(r.people), 0),
+    },
+    projects: projectStatus,
+    supporters: { stages: ordered(stages, STAGE_ORDER), types: ordered(types, TYPE_ORDER), total: stages.reduce((sum, r) => sum + r.n, 0) },
+    inquiries: {
+      received: t.received, answered: t.answered,
+      medianReplyDays: t.median_reply_s == null ? null : Math.round(Number(t.median_reply_s) / 8640) / 10,   // seconds to days, one decimal place
+      byPillar: inquiryPillars, bySupport: inquirySupport,
+    },
+    giving: { gifts: g.gifts, totalUsd: num(g.total_usd), orgs: g.orgs, byPillar: givingByPillar.map((r) => ({ label: r.label, usd: num(r.usd) })) },
+  };
+}
+
 /** The newest audit-log rows. Admins only: the route decides who calls this; this function just reads. */
 async function getRecentActivity(pool, limit = 8) {
   const { rows } = await pool.query('SELECT audit_id, created_at, actor_email, action, detail FROM audit_log ORDER BY audit_id DESC LIMIT $1', [limit]);
   return rows;
 }
 
-module.exports = { getDashboardMetrics, getReviewBacklog, getWaitingBreakdown, getSyncHealth, getRecentActivity, getHistory, REVIEW_GOAL_DAYS, HISTORY_WEEKS };
+module.exports = { getDashboardMetrics, getReviewBacklog, getWaitingBreakdown, getSyncHealth, getRecentActivity, getHistory, getInsights, REVIEW_GOAL_DAYS, HISTORY_WEEKS };

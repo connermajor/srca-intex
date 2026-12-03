@@ -44,7 +44,7 @@ Give people the smallest role that lets them do their job. There must always be 
 
 *(Admins only.)*
 
-1. After signing in, click **Maintain Users** (in the dark bar at the top, or on **Admin Home**).
+1. After signing in, click **Users & Audit** in the staff menu (or **Maintain Users** on the Dashboard).
 2. Click **Add User**.
 3. Fill in **First Name**, **Last Name**, **Email (the Login Name)**, **Role**, and **Password**. The password must be at least 8 characters. Pick a one-time password and tell the person privately (not in a group chat); they should change it as soon as the site offers.
 4. Click **Add User**. The person appears in the list.
@@ -84,7 +84,7 @@ If **every** admin is locked out, a technical person must reset an account direc
 
 ## 8. The Audit Log
 
-*(Admins only.)* Click **Audit Log** in the dark bar. It lists who signed in, who failed to, and who added, changed, or removed people, with the time and the place they connected from. It cannot be edited. Check it from time to time. Things worth a closer look:
+*(Admins only.)* Click **Users & Audit** in the staff menu, then the **Audit Log** tab. The account-security numbers are at the top. It lists who signed in, who failed to, and who added, changed, or removed people, with the time and the place they connected from. It cannot be edited. Check it from time to time. Things worth a closer look:
 
 - Many **login failed** entries for one email: someone may be guessing that password.
 - A sign-in at a strange hour or from somewhere unexpected: ask the person.
@@ -108,7 +108,7 @@ If **every** admin is locked out, a technical person must reset an account direc
 - **Website inquiries** appear on the contact's timeline. Set the status and who it is assigned to, then **Save**. An inquiry still "New" after five business days is flagged as overdue. Inquiries from the **Get Involved** page list the person's answers for their type (for example the organization and role for a partner, or the group size for a volunteer group) under their message. A new contact's Type is set from what they chose (Give = Donor, Partner = Partner, Volunteer = Volunteer, a question = Other); change it if it is wrong. If they named an organization, add it under **Organizations** yourself once you have spoken with them.
 - **Export to a spreadsheet (admins only):** open **CRM**, choose any filters, then press **Export CSV**. The file downloads as `srca-crm-<date>.csv` with only the contacts shown. Every export is written to the audit log. Keep the file private and delete it when you are done.
 - **Delete someone (admins only):** open them and press **Delete**. This erases their inquiries, timeline and consent records, so use it only for a "please delete my information" request.
-- **Organizations** (in the staff menu) holds the funders, NGOs, universities and businesses that contacts belong to.
+- **Organizations** (a tab under **Projects** in the staff menu) holds the funders, NGOs, universities and businesses that contacts belong to.
 
 ## 11. Reviewing Field Entries
 
@@ -116,7 +116,7 @@ Staff in the field record their work in the field app, even with no signal. When
 
 **To review:**
 
-1. In the staff menu, choose **Field Review**. The number in brackets, for example **Field Review (3)**, is how many are waiting.
+1. In the staff menu, choose **Projects**, then the **Field Review** tab. The number in brackets, for example **Field Review (3)**, is how many are waiting.
 2. The queue lists the waiting entries, **oldest first**. Choose an entry to open it.
 3. Check what was recorded: the date, the project, the numbers, the note, and **who gave consent**. Editors and admins also see the photos. They show people, so viewers do not.
 4. Press **Approve**, or write a short reason and press **Reject**. After you decide, the next waiting entry opens, so you can keep going.
@@ -149,17 +149,47 @@ The field app can only record a visit **against a project or business**, so the 
 
 **Who can do what:** viewers can look; editors and admins can add and change; only admins can delete.
 
-## 13. The Dashboard and the Metrics Page
+## 13. The Dashboard and the Insights Page
 
-- **Dashboard** (the first page after you sign in): one card for each part of the staff area, in the same order as the menu. Each card shows the number that tells you whether that part needs you today, with a button to go there. Below the cards are the follow-ups due this week (press **Mark Done** when one is finished), your last sign-in, and the exchange rate.
-- **Metrics** (in the menu, or **See All Metrics** on the Dashboard): the number that matters most, **Field Entries Waiting for Review**. The goal is to decide every entry within 3 days of it arriving, because the public results only count approved entries. The card says whether you are on goal, how long the oldest entry has waited, and how many were waiting at this time last week. Press **Review the Oldest First** to start. Below it: where the waiting entries are, whether the field app is sending entries, people waiting on a reply, and (admins only) account security and the latest audit-log lines.
+- **Dashboard** (the first page after you sign in): **Needs You Today** lists everything someone is waiting on, starting with field entries waiting for review. It works like a checklist: each open item has a button to go and do it, and once its count reaches zero it gets a check and moves into **Done** (click to see those). Below it: a short **Snapshot** of the results (more on Insights), the follow-ups due this week (press **Mark Done** when one is finished), your last sign-in, the exchange rate, and a shortcut to each part of the staff area.
+- **Insights** (in the menu, or **See All Insights** on the Dashboard; it used to be called Metrics, and old links still work). The links at the top jump to each part:
+  - **Today:** the number that matters most, **Field Entries Waiting for Review**. The goal is to decide every entry within 3 days of it arriving, because the public results only count approved entries. The card says whether you are on goal, how long the oldest entry has waited, and how many were waiting at this time last week. Press **Review the Oldest First** to start.
+  - **Impact:** what the approved work adds up to so far: people served, approved entries, provinces reached and active projects, by pillar and by province.
+  - **Supporters:** where contacts are in the relationship (click a stage to see those contacts in the CRM), what new inquiries ask about, how fast we reply, and what was given.
+  - **Trends:** the same numbers week by week. Choose 8 weeks, 12 weeks or 6 months under **Period** (this also sets the Supporters period).
+  - **Field Work:** where the waiting entries are, whether the field app is sending entries, and people waiting on a reply.
 - **Viewers** see the same numbers, but no buttons that change anything.
+- **Account security** (two-step sign-in coverage, sign-ins and failed sign-ins) is at the top of the **Audit Log** page, for admins.
+
+**The menu:** **Projects**, **Field Review** and **Organizations** share one menu item, **Projects**, with tabs across the top of the page to move between them. The number in brackets is how many field entries are waiting for review. **Users** and the **Audit Log** share one menu item too, **Users & Audit** (admins only).
+
+## 14. Page Text (Change the Words on a Page)
+
+Use this to change what the three pillar pages say (Education, Clean Water and Shelter, Job Creation). You write your changes as a **draft** first. Visitors see nothing new until you press **Publish**, and every version is kept so you can go back.
+
+1. Sign in and click **Page Text** in the menu. You see the three pages. The column **What Visitors See** says which version is live (or "The built-in text" if nobody has changed it yet), and **Draft** says whether you have changes waiting.
+2. Click **Edit** next to the page. The form shows the text as it is now.
+3. Change what you want:
+   - **Short Summary** is the one sentence on the home page card.
+   - **Opening Sentence** sits under the page title.
+   - **Page Text** is the main text. Start a line with `## ` (two hash marks and a space) for a heading, start a line with `- ` (a dash and a space) for a bullet, and leave a blank line between paragraphs.
+   - **What Did You Change?** is optional. A few words here help whoever reads the history later.
+4. Press **Save Draft** to keep your work privately. You can come back to it later. Only one draft per page exists, so if a teammate saved one, you will see theirs when you open the page.
+5. Read **How the Text Will Look** at the bottom of the page. When you are happy, press **Publish**. The live page changes right away.
+
+**Do not type numbers about how many people were helped.** The numbers on the pages are calculated from approved field entries so they always carry a date; typing them here would put an old number on the website.
+
+**Go back to an older version:** click **History** next to the page, find the version, and press **Restore as Draft**. That copies it into the draft; it does not change the live page. Read it, then press **Publish** if you still want it.
+
+**Throw away your changes:** on the edit page press **Discard Draft**. The live page does not change.
+
+Every save, publish and restore appears in the Audit Log. Viewers can read the text and the history but cannot change anything.
 
 ## Coming Soon (Written When the Screens Exist)
 
 Before the project is handed over, a staff member with no developer's help must do these three things. Their steps will be added here, each with exact buttons:
 
-1. **Publish an update** to a public page (draft, review, publish)
+1. ~~Publish an update to a public page (draft, review, publish)~~ **Done: see section 14 above**
 2. ~~Approve a field entry so it appears in the public results~~ **Done: see section 11 above**
 3. **Export the CRM** to a spreadsheet (admins only): see section 10 above
 

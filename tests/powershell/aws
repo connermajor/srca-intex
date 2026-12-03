@@ -67,6 +67,18 @@ case "$1 $2" in
  "ec2 authorize-security-group-ingress") echo "$*" >> "$D/ingress.txt"; [ -f "$D/dupe" ] && err "An error occurred (InvalidPermission.Duplicate) when calling the AuthorizeSecurityGroupIngress operation: the specified rule already exists"; echo '{"Return":true}';;
  "s3 cp") echo "$*" >> "$D/s3cp.txt"; exit 0;;
  # ---- Budgets (the spending alarm)
+ # ---- SES (v2)
+ "sesv2 get-account") echo "{\"ProductionAccessEnabled\":$([ -f "$D/ses-production" ] && echo true || echo false),\"SendingEnabled\":true,\"SendQuota\":{\"Max24HourSend\":200.0}}";;
+ "sesv2 get-email-identity")
+   [ -f "$D/ses-identity" ] || err "An error occurred (NotFoundException) when calling the GetEmailIdentity operation: Email identity $(arg --email-identity "$@") does not exist." 254
+   v=false; st=PENDING; [ -f "$D/ses-verified" ] && { v=true; st=SUCCESS; }
+   echo "{\"IdentityType\":\"DOMAIN\",\"VerifiedForSendingStatus\":$v,\"DkimAttributes\":{\"SigningEnabled\":true,\"Status\":\"$st\",\"Tokens\":[\"tok1aaa\",\"tok2bbb\",\"tok3ccc\"]},\"MailFromAttributes\":{\"MailFromDomain\":\"$(cat "$D/ses-mailfrom" 2>/dev/null)\",\"MailFromDomainStatus\":\"$st\",\"BehaviorOnMxFailure\":\"USE_DEFAULT_VALUE\"}}";;
+ "sesv2 create-email-identity") : > "$D/ses-identity"; arg --dkim-signing-attributes "$@" > "$D/ses-dkim-args.txt"; echo '{"IdentityType":"DOMAIN","VerifiedForSendingStatus":false}';;
+ "sesv2 put-email-identity-mail-from-attributes") arg --mail-from-domain "$@" > "$D/ses-mailfrom"; exit 0;;
+ "sesv2 put-account-details") echo "$*" > "$D/ses-production-request.txt"; exit 0;;
+ "sesv2 send-email")
+   [ -f "$D/ses-sandbox-reject" ] && err "An error occurred (MessageRejected) when calling the SendEmail operation: Email address is not verified. The following identities failed the check in region US-WEST-2: $(arg --destination "$@")"
+   echo "$*" > "$D/ses-send.txt"; cp "$(fileof "$(arg --content "$@")")" "$D/ses-send-content.json"; echo '{"MessageId":"test-message-id"}';;
  "budgets describe-budget") [ -f "$D/budget.json" ] && echo "{\"Budget\":$(cat "$D/budget.json")}" || err "An error occurred (NotFoundException) when calling the DescribeBudget operation: [srca-project-cap] is not a valid budget." 254;;
  "budgets create-budget") cp "$(fileof "$(arg --budget "$@")")" "$D/budget.json"; cp "$(fileof "$(arg --notifications-with-subscribers "$@")")" "$D/budget-notify.json"; exit 0;;
  "budgets delete-budget") rm -f "$D/budget.json"; echo "deleted budget" >> "$D/calls.log"; exit 0;;

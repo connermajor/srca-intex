@@ -21,7 +21,8 @@ md = md.replace(/<!-- draft-only:start -->[\s\S]*?<!-- draft-only:end -->\n*/g, 
 const problems = [];
 // A short list of things that must never appear in a document we hand to a grader (and, through the repo, to the world).
 const SECRET_PATTERNS = [[/AKIA[0-9A-Z]{16}/, 'an AWS access key id'], [/aws_secret_access_key/i, 'an AWS secret key'], [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'a private key'],
-  [/(password|secret|token|api[_-]?key)\s*[:=]\s*(?!arn:aws:secretsmanager)['"]?[A-Za-z0-9\/+_\-]{8,}/i, 'something shaped like a password or key (a reference to a Secrets Manager ARN is fine)']];
+  // The (?<!...) part skips the "secret:" that is simply a piece of a Secrets Manager ARN (arn:aws:secretsmanager:REGION:ACCOUNT:secret:NAME), which is a reference, not a value.
+  [/(?<!secretsmanager:[a-z0-9-]+:\d{12}:)(password|secret|token|api[_-]?key)\s*[:=]\s*(?!arn:aws:secretsmanager)['"]?[A-Za-z0-9\/+_\-]{8,}/i, 'something shaped like a password or key (a reference to a Secrets Manager ARN is fine)']];
 for (const [re, what] of SECRET_PATTERNS) { const m = md.match(re); if (m) problems.push(`The text contains ${what}: "${m[0].slice(0, 40)}...". Remove it and use a Secrets Manager reference instead.`); }
 const fills = (md.match(/\[FILL[^\]]*\]/g) || []);
 if (final && fills.length) problems.push(`${fills.length} FILL marker(s) are still left, for example: ${fills[0].slice(0, 80)}`);

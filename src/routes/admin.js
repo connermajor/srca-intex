@@ -2,7 +2,8 @@
 // src/routes/admin.js: the signed-in admin area, where Create / Read / Update / Delete happens.
 //
 //   GET  /admin                     the staff dashboard: an overview card for each section of the admin area
-//   GET  /admin/metrics             the headline metric (field entries waiting for review) and the panels that support it
+//   GET  /admin/insights            the headline metric (field entries waiting for review), trends, impact, supporters and field operations
+//   GET  /admin/metrics             the page's old address: a permanent redirect to /admin/insights (keeps old links and bookmarks working)
 //   GET  /admin/:table              READ    a table of every row (with search)
 //   GET  /admin/:table/new          a blank form to add a row
 //   POST /admin/:table              CREATE  saves the new row
@@ -19,7 +20,7 @@ const bcrypt = require('bcryptjs');
 const { TABLES, accessFor } = require('../lib/tables');
 const { audit } = require('../lib/audit');
 const { titleCase } = require('../lib/format');
-const { getDashboardMetrics, getReviewBacklog, getWaitingBreakdown, getSyncHealth, getRecentActivity, getHistory, HISTORY_WEEKS } = require('../lib/metrics');
+const { getDashboardMetrics, getReviewBacklog, getWaitingBreakdown, getSyncHealth, getRecentActivity, getHistory, getInsights, HISTORY_WEEKS } = require('../lib/metrics');
 const charts = require('../lib/charts');
 const { getUsdToSbd } = require('../lib/fx');
 const { validateForm, blankValues } = require('../lib/validate');
@@ -28,7 +29,9 @@ const { BCRYPT_ROUNDS } = require('../initDb');
 const { crmRoutes } = require('./crm');
 const { reviewRoutes } = require('./review');
 const { projectRoutes } = require('./projects');
-const { crmSummary, followUpsDue } = require('../lib/crm');
+const { pageTextRoutes } = require('./page-text');
+const { crmSummary, followUpsDue, STAGES, CONTACT_TYPES } = require('../lib/crm');
+const { SUPPORT_TYPES } = require('../lib/inquiry');
 
 const notFound = () => Object.assign(new Error('That page could not be found.'), { status: 404 });
 const forbidden = () => Object.assign(new Error('Your role does not allow that. Ask an admin if you need it.'), { status: 403 });
@@ -93,10 +96,10 @@ function adminRoutes(pool, deps = {}) {
     return rows[0] || null;
   }
 
-  // ---- dashboard: an overview of the whole admin area -------------------------------------------------------
-  // One card per section of the staff area (the same order as the sidebar), each with the count that says whether it needs a visit
-  // today, plus the follow-ups due this week and the account numbers. The detailed numbers (the headline metric, its goal and
-  // comparison, and the supporting panels) are on their own page, /admin/metrics, so this page stays a short map of the admin site.
+  // ---- dashboard: the first page after signing in -------------------------------------------------------------------
+  // Top to bottom: "Needs You Today" (every count that means someone is waiting, each linking to where the work happens), a four-number
+  // snapshot of what the work adds up to (the full story is on /admin/insights), the follow-ups due this week beside your last sign-in and
+  // the exchange rate, then one shortcut card per item in the sidebar. Admin-only numbers are only fetched for admins.
   router.get('/', async (req, res) => {
     const counts = {};
     const tables = [];
@@ -110,43 +113,54 @@ function adminRoutes(pool, deps = {}) {
     const now = new Date();
     const isAdmin = req.session.user.role === 'admin';
     // The exchange rate never stops the page: it has its own timeout and cache, and a failure just shows "Unavailable".
-    const [metrics, fx, crm, followUps, backlog, projects, lastEvent] = await Promise.all([
+    const [metrics, fx, crm, followUps, backlog, projects, lastEvent, insights, drafts] = await Promise.all([
       getDashboardMetrics(pool, req.session.user), lookupRate().catch(() => null), crmSummary(pool, { now }), followUpsDue(pool),
       getReviewBacklog(pool, { now }),
       pool.query(`SELECT count(*)::int AS total, count(*) FILTER (WHERE project_status = 'active')::int AS active FROM projects`).then((r) => r.rows[0]),
-      isAdmin ? getRecentActivity(pool, 1).then((rows) => rows[0] || null) : Promise.resolve(null)]);   // audit rows: admins only
-    res.render('admin/dashboard', { title: 'Admin', tables, counts, metrics, fx, crm, followUps, backlog, projects, lastEvent, asOf: now });
+      isAdmin ? getRecentActivity(pool, 1).then((rows) => rows[0] || null) : Promise.resolve(null),   // audit rows: admins only
+      getInsights(pool, { now, weeks: 12 }),
+      // Page Text drafts saved but not published: visitors still see the old words until someone presses Publish.
+      pool.query("SELECT count(*)::int AS n FROM page_versions WHERE version_status = 'draft'").then((r) => r.rows[0].n)]);
+    res.render('admin/dashboard', { title: 'Dashboard', tables, counts, metrics, fx, crm, followUps, backlog, projects, lastEvent, insights, drafts, asOf: now });
   });
 
-  // ---- metrics: the headline metric and its supporting panels (docs/is401/staff-dashboard.md) --------------------------------
-  // Every role signed in may read it (a viewer sees the same numbers, with read-only wording). Admin-only data stays admin-only.
-  router.get('/metrics', async (req, res) => {
+  // ---- insights: the headline metric, its trends, and what the work adds up to (docs/is401/staff-dashboard.md) ----------------------
+  // Every role signed in may read it (a viewer sees the same numbers, with read-only wording). Everything on it is a count or a sum.
+  // The account-security numbers and the newest audit lines are admin-only, so they live on the Audit Log page instead.
+  router.get('/insights', async (req, res) => {
     // One `now` for every number on the page, so the "as of" time printed is true for all of them.
     const now = new Date();
-    const isAdmin = req.session.user.role === 'admin';
-    // The trend range is one of a fixed list (8, 12 or 26 weeks); anything else in the query string is ignored.
+    // The period is one of a fixed list (8, 12 or 26 weeks); anything else in the query string is ignored.
     const asked = Number.parseInt(req.query.weeks, 10);
     const weeks = HISTORY_WEEKS.includes(asked) ? asked : 12;
-    const [metrics, crm, backlog, waiting, sync, activity, history] = await Promise.all([
-      getDashboardMetrics(pool, req.session.user), crmSummary(pool, { now }),
-      getReviewBacklog(pool, { now }), getWaitingBreakdown(pool), getSyncHealth(pool, { now }),
-      isAdmin ? getRecentActivity(pool) : Promise.resolve(null),           // the audit log is admin-only: other roles never even query it
-      getHistory(pool, { now, weeks })]);
-    res.render('admin/metrics', { title: 'Metrics', metrics, crm, backlog, waiting, sync, activity, history, charts, asOf: now });
+    const [crm, backlog, waiting, sync, history, insights] = await Promise.all([
+      crmSummary(pool, { now }), getReviewBacklog(pool, { now }), getWaitingBreakdown(pool), getSyncHealth(pool, { now }),
+      getHistory(pool, { now, weeks }), getInsights(pool, { now, weeks })]);
+    res.render('admin/insights', { title: 'Insights', crm, backlog, waiting, sync, history, insights, charts, asOf: now,
+      names: { stage: Object.fromEntries(STAGES), type: Object.fromEntries(CONTACT_TYPES), support: Object.fromEntries(SUPPORT_TYPES) } });
+  });
+  // The page was called Metrics until December 2026. Only the known range survives the redirect, so nothing from the request is echoed.
+  router.get('/metrics', (req, res) => {
+    const asked = Number.parseInt(req.query.weeks, 10);
+    res.redirect(301, HISTORY_WEEKS.includes(asked) ? `/admin/insights?weeks=${asked}` : '/admin/insights');
   });
 
-  // ---- the audit log (admins only, read only) ---------------------------------------------------------------
+  // ---- the audit log (admins only, read only), with the account-security numbers at the top ----------------------------------
   router.get('/audit', requireAdmin, async (req, res) => {
-    const { rows } = await pool.query('SELECT audit_id, created_at, actor_email, action, detail, ip FROM audit_log ORDER BY audit_id DESC LIMIT 300');
-    res.render('admin/audit', { title: 'Audit Log', rows });
+    const [{ rows }, metrics] = await Promise.all([
+      pool.query('SELECT audit_id, created_at, actor_email, action, detail, ip FROM audit_log ORDER BY audit_id DESC LIMIT 300'),
+      getDashboardMetrics(pool, req.session.user)]);
+    res.render('admin/audit', { title: 'Audit Log', rows, security: metrics.admin });
   });
 
   // ---- the lite CRM (its own screens; registered before ":table" so "crm" is never looked up as a table) ----------------
-  router.use('/crm', crmRoutes(pool, { triage: deps.triage }));
+  router.use('/crm', crmRoutes(pool, { triage: deps.triage, mailer: deps.mailer, siteUrl: deps.siteUrl }));
   // ---- the field review queue: approve or reject what the field app sent (also before ":table") ------------------------------
   router.use('/review', reviewRoutes(pool, { photoStore: deps.photoStore }));
   // ---- the projects the field app records against, and their places (also before ":table") ---------------------------------------
-  router.use('/projects', projectRoutes(pool));
+  router.use('/projects', projectRoutes(pool, { geocode: deps.geocode }));
+  // ---- the editable page text: drafts, publishing and history (also before ":table") ---------------------------------------------
+  router.use('/page-text', pageTextRoutes(pool));
 
   // ---- READ: the list -------------------------------------------------------------------------------
   router.get('/:table', async (req, res) => {

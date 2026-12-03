@@ -104,16 +104,23 @@ test('A PROJECT ADDED HERE APPEARS IN THE FIELD APP: planned, active and paused 
   assert.ok(![...l.projects, ...l.businesses].some((p) => p.name === 'Old Finished Project'), 'completed projects are not offered');
 });
 
-test('the public map follows the place: a position plus an active project shows it; no position, or only a planned project, keeps it off', { skip }, async () => {
+test('the public map follows approved work: a project alone makes no pin; once its work is approved it shows at the typed position', { skip }, async () => {
   await create(admin, good({ project_name: 'Gizo Clinic', pillar_code: 'basic_human_needs', location_town: 'Gizo', location_province: 'Western', location_latitude: '', location_longitude: '' }));
   await create(admin, good({ project_name: 'Auki Plan', project_status: 'planned', location_town: 'Auki', location_province: 'Malaita', location_latitude: '-8.7667', location_longitude: '160.7' }));
-  const sites = (await (await fetch(`${app.base}/api/map`)).json()).sites;
-  const byName = Object.fromEntries(sites.map((x) => [x.name, x]));
+  const sitesNow = async () => Object.fromEntries((await (await fetch(`${app.base}/api/map`)).json()).sites.map((x) => [x.name, x]));
+  assert.equal((await sitesNow()).Tetere, undefined, 'a project typed into the admin, with no approved field work, is not on the map');
+
+  // Approved field work at each place (no phone GPS on these entries).
+  for (const name of ['Tetere School Fees', 'Gizo Clinic', 'Auki Plan']) {
+    await q(`INSERT INTO field_entries (field_entry_client_id, project_id, field_entry_type, field_entry_date, field_entry_consent_recorded, field_entry_review_status, field_entry_captured_at)
+      SELECT gen_random_uuid(), project_id, 'visit', '2026-11-20', false, 'approved', now() FROM projects WHERE project_name = $1`, [name]);
+  }
+  const byName = await sitesNow();
   assert.deepEqual([byName.Tetere.lat, byName.Tetere.lng], [-9.4167, 160.2333], 'Tetere is on the map at the position that was typed');
-  assert.ok(byName.Honiara && byName["Malu'u"], 'other active places with a position are there');
-  assert.ok(byName.Tetere.projects.some((p) => p.name === 'Tetere School Fees'), 'and show their projects');
-  assert.equal(byName.Gizo, undefined, 'an active project whose place has no map position is not on the map');
-  assert.equal(byName.Auki, undefined, 'a planned project is not on the map yet: the map shows work done, not plans');
+  assert.ok(byName.Tetere.projects.some((p) => p.name === 'Tetere School Fees'), 'and shows the project with approved work');
+  assert.ok(!byName.Tetere.projects.some((p) => p.name === 'Tetere Water Tanks'), 'but not a project there with no approved work');
+  assert.equal(byName.Gizo, undefined, 'approved work at a place with no position and no phone GPS cannot be pinned');
+  assert.ok(byName.Auki, 'a planned project (as the phone makes them) shows once its work is approved');
 });
 
 test('editing changes the project, can move it to another place, and writes an audit entry; a missing project is a 404', { skip }, async () => {

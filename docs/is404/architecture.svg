@@ -35,10 +35,10 @@
 <text x="663" y="318" font-family="Calibri, Arial, sans-serif" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">EC2 web server</text>
 <text x="663" y="340" font-family="Calibri, Arial, sans-serif" font-size="13" font-weight="400" fill="#fff" text-anchor="middle">t3.micro, Node.js 22 behind nginx</text>
 <text x="663" y="357" font-family="Calibri, Arial, sans-serif" font-size="13" font-weight="400" fill="#fff" text-anchor="middle">security group srca-app-sg</text>
-<rect x="876" y="290" width="238" height="96" rx="10" fill="#5d86a8" stroke="#12456F" stroke-width="2" stroke-dasharray="8 5"/>
-<text x="995" y="318" font-family="Calibri, Arial, sans-serif" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">EC2 web server (later)</text>
-<text x="995" y="340" font-family="Calibri, Arial, sans-serif" font-size="13" font-weight="400" fill="#fff" text-anchor="middle">added when load grows</text>
-<text x="995" y="357" font-family="Calibri, Arial, sans-serif" font-size="13" font-weight="400" fill="#fff" text-anchor="middle">Auto Scaling: 1 to 2 servers</text>
+<rect x="876" y="290" width="238" height="96" rx="10" fill="#12456F" stroke="#0C2F4E" stroke-width="2"/>
+<text x="995" y="318" font-family="Calibri, Arial, sans-serif" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">EC2 web server</text>
+<text x="995" y="340" font-family="Calibri, Arial, sans-serif" font-size="13" font-weight="400" fill="#fff" text-anchor="middle">t3.micro, Node.js 22 behind nginx</text>
+<text x="995" y="357" font-family="Calibri, Arial, sans-serif" font-size="13" font-weight="400" fill="#fff" text-anchor="middle">second zone; Auto Scaling min 2, max 2</text>
 <rect x="514" y="450" width="278" height="340" rx="10" fill="#eef2ee" stroke="#1B6F72" stroke-width="2"/>
 <text x="526" y="760" font-family="Calibri, Arial, sans-serif" font-size="13" font-weight="700" fill="#1B6F72" text-anchor="start">Private subnet</text>
 <text x="526" y="778" font-family="Calibri, Arial, sans-serif" font-size="13" font-weight="400" fill="#1B6F72" text-anchor="start">srca-subnet-private1  10.20.10.0/24</text>
