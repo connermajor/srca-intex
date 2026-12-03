@@ -41,7 +41,7 @@ About **72%** of the official checklist was done on Wednesday night; more has la
 
 ## Conner: AWS, Backend and Submission (about 14 to 16 hours, with his AI assistant)
 
-- [ ] **Email setup** (SES, SPF, DKIM, DMARC) and the **backup restore test.** _Restore test DONE 2026-12-03 (counts matched, screenshots saved). Email: script, checker and guide are merged (#60, #61); waiting on the six DNS records at Squarespace (Heber), then verify, test, deploy._
+- [x] **Email setup** (SES, SPF, DKIM, DMARC): done 2026-12-03. Heber added the six DNS records; SES verified the domain; a test message passed SPF, DKIM and DMARC (`docs/is404/evidence/email-headers.png`); email is live in the site (`-EmailFrom`). The auto-reply reaches only SES-verified addresses until AWS lifts the sandbox; the logo in emails is fixed in #(this PR).
 - [x] **IS 404 PDF items:** done 2026-12-03. The saved configuration, the CloudShell output, the screenshots and every blank are filled from the real evidence, and the final 14-page PDF is built (`docs/is404/handoff.pdf`).
 - [x] **Site management:** built as **Page Text** (#53), merged and live. Staff edit the three pillar pages with drafts, publishing and version history.
 - [x] **The AI service,** its documentation (service, data, cost, behavior when down), and the **30-inquiry accuracy test.** _Built and documented (#52, `docs/ai/ai-services.md`). AWS refused model access for our account on 2026-12-03, so it runs on keyword rules (tested on our 30 inquiries); the documents explain this plainly and what SR&C does later._

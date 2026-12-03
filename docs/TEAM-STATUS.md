@@ -78,7 +78,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 - [x] Headline numbers on the home page calculated from approved entries
 - [x] Two-step sign-in tested on the live site with a real phone's authenticator app (set up, signed out, signed in again with a code)
 - [ ] Real-phone test: install the field app, record entries in airplane mode, reconnect, check the review queue
-- [ ] Email: get the six DNS records added (Heber), run `node scripts/check-email-dns.js` until OK, then `aws-50-ses.ps1`, send a test, screenshot the headers, deploy with `-EmailFrom`
+- [x] Email on the real domain: DNS records added (Heber), SES verified, SPF/DKIM/DMARC pass, live in the site. Sandbox note: the auto-reply reaches only SES-verified addresses until AWS approves production access
 - [x] AI model: **not available** (AWS refused every model for our account, 2026-12-03). Decided not to add another AI service; documented in `docs/ai/ai-services.md` and the disclosure statement
 - [x] Redeploy done 2026-12-03 (Health Green, rolling): the new field app, Page Text, the CRM AI panel, project cards, Our Businesses and About additions are live. Email and an AI model stay off
 - [x] Backup restore test with a screenshot (2026-12-03)
