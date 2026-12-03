@@ -170,6 +170,7 @@
                     <% if (q.inquiry_giving_range) { %> Giving range: <%= L(GIVING_RANGES, q.inquiry_giving_range) %>.<% } %>
                     Newsletter: <%= q.inquiry_newsletter_opt_in ? 'yes' : 'no' %>.
                   </p>
+                  <%- include('triage-panel', { q }) %>
                   <% if (can.write) { %>
                     <form class="inquiry-form" method="post" action="/admin/crm/<%= contact.contact_id %>/inquiries/<%= q.inquiry_id %>">
                       <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
