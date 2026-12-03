@@ -92,6 +92,11 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
     try { await pool.query('SELECT 1'); res.json({ status: 'ready' }); } catch { res.status(503).json({ status: 'not ready' }); }
   });
 
+  // The logo is the ONE file other sites must be allowed to embed: our emails show it (src/routes/contact.js and crm.js), and an email program counts as "another site".
+  // helmet's default Cross-Origin-Resource-Policy is same-origin, which makes browsers and mail apps refuse to draw it (a broken-picture box in the email).
+  // Only this public brand image is opened up; every other file keeps same-origin.
+  app.use('/img/srca-logo.jpg', (req, res, next) => { res.set('Cross-Origin-Resource-Policy', 'cross-origin'); next(); });
+
   // Images, CSS and browser JavaScript. Served before sessions so they never touch the database.
   app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: production ? '1h' : 0 }));
 

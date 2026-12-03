@@ -5,7 +5,7 @@
 ## The three rules for the day
 1. **Do not present from the Domo laptop.** Domo's network filter blocks `www.solomonrise-care.org` (it calls a brand-new domain "potentially malicious") on that machine, even though the site is fine for everyone else. Use Heber's or Sharon's laptop, or a BYU machine, and check the site loads on it before you walk in.
 2. **The field app runs on a real phone on cellular data**, not on the laptop and not on Domo Wi-Fi.
-3. **Say what is real and what is not.** The home-page "Recorded in the Field" numbers are calculated from approved entries. Our Businesses shows no businesses because SR&C has not opened one yet, and says so. The AI helper runs on keyword rules because AWS refused model access. Judges respect that; they punish a surprise.
+3. **Say what is real and what is not.** The home-page "Recorded in the Field" numbers are calculated from approved entries. Our Businesses shows no businesses because SR&C has not opened one yet, and says so. The AI helper runs on keyword rules because AWS limits what our account can use (a model was refused, then enabled but throttled). Judges respect that; they punish a surprise.
 
 ## Part 1: Put real data on the live site (Thursday night, about 10 minutes)
 The live site starts empty. Sign in at `https://www.solomonrise-care.org/login` (admin email: the one in Secrets Manager `srca/app/settings`; password: the same secret, `ADMIN_PASSWORD`; the code comes from your authenticator app). Open **Admin → Projects → Add Project** and enter these two. Everything comes from SR&C's own briefing; nothing is invented except the map pin, which is the middle of Honiara because the briefing gives no exact sites.
@@ -34,7 +34,7 @@ Do **not** add the café or the farm as Active businesses: they are plans, not r
 - [ ] You are signed in to the admin site in one browser window (so there is no password typing on stage), with the authenticator app open on your phone.
 - [ ] Phone: on cellular, at least 50% battery, field app icon on the Home Screen, signed in, airplane mode **off**.
 - [ ] Two **prepared** entries are NOT yet recorded; you will record them live. Have photos ready in the phone's camera roll (skip photos if short on time).
-- [ ] A tab with the Gmail "Show original" screenshot of SPF, DKIM and DMARC passing (only if email was set up), and a tab with `docs/is404/evidence/https-check.png`.
+- [ ] A tab with the email proof: `docs/is404/evidence/email-headers.png` (the receiving mail server's SPF, DKIM and DMARC all passing, cropped to just the message details) and `docs/is404/evidence/https-check.png`.
 - [ ] Optional insurance: a 60-second screen recording of Demo 2 on the phone, saved on the laptop.
 - [ ] Home page open in a second tab, showing "Recorded in the Field" at its starting number. Write the number down.
 
@@ -46,7 +46,7 @@ Do **not** add the café or the farm as Active businesses: they are plans, not r
 | Click **Our Businesses**. | "SR&C is planning a café and a farm. We show the plan and no invented numbers; a profile appears when a real business is opened and its figures are recorded." |
 | Click **Get Involved → Give**. Fill the prepared example (a made-up name, a real inbox you own, "Individual donor", a short message, tick the consent box) and send. | "Three paths, each ending at one form with the type already filled in. Spam traps and consent are built in." |
 | Resize the window to phone width, or show it on the phone. | "Same site, mobile first." |
-Do **not** promise "the confirmation email arrives": unless the DNS records were added, email goes to a log. Say: "The auto-reply is built; sending from our own domain is the last step and depends on the domain's DNS."
+**Email is live** (SPF, DKIM and DMARC pass on the real domain). Use **your verified address** as the demo visitor: while the SES account is in the **sandbox**, the automatic reply is only delivered to addresses verified in Amazon SES (the form still saves and the audit log records `inquiry_email_failed` for any other address). The staff notice goes to the address set at deploy time, or to an existing contact's owner. Say so plainly: "Real visitors get the reply once AWS approves our production-access request." The first message from a brand-new domain may land in Junk; say that too.
 
 ## Demo 2: A field worker with no signal (2.5 minutes, phone, then laptop)
 1. On the phone, show the home screen icon and open the app. Turn **airplane mode on**. Say: "No signal, like outside Honiara."
@@ -62,7 +62,7 @@ Honest line: "Editing the same record on two phones, with a screen to choose bet
 | In **Field Review**, open an entry. Check the photo and consent, press **Approve**. | "A second person approves. Only approved entries count." |
 | Switch to the Home tab and **refresh**. The "Recorded in the Field" number moves, with today's date. | "There it is: it went from the number we wrote down to a new one, calculated, not typed." |
 | Open **Where We Work**: the place and project card now show. | "And the map." |
-| **Admin → CRM**: open the inquiry you sent in Demo 1. Show the suggestion panel ("Made by keyword rules"), press to accept, then **Copy Draft**. | "A suggested type, pillar, owner and priority, and a draft reply a person edits. Nothing is sent from here, by design. If an AI model were switched on, the same panel would say so. AWS refused model access for our account, so it runs on rules today." |
+| **Admin → CRM**: open the inquiry you sent in Demo 1. Show the suggestion panel ("Made by keyword rules"), press to accept, then **Copy Draft**. | "A suggested type, pillar, owner and priority, and a draft reply a person edits. Nothing is sent from here, by design. If an AI model were switched on, the same panel would say so. AWS limits our account's use of models, so it runs on rules today." |
 | **Admin → Audit Log**. | "Every sign-in and change is recorded." |
 | Optional, 30 seconds: **Admin → Page Text → Education**, change a sentence, **Publish**, open the live page. | "Staff update the website without a developer, with drafts and version history." |
 

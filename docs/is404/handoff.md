@@ -152,7 +152,7 @@ Tags:
   Application: SRCA
 ```
 
-Saved as `srca-final` on 2026-12-03. Every secret is a Secrets Manager reference (an ARN), never a value.
+Saved as `srca-final` on 2026-12-03 at 09:25 UTC. Every secret is a Secrets Manager reference (an ARN), never a value. Email was switched on in a later deploy the same day, which changes `EMAIL_TRANSPORT` to `ses` and adds `EMAIL_FROM`, `EMAIL_REPLY_TO` and `INQUIRY_NOTIFY_EMAIL`; nothing else in the configuration changed.
 
 ## 3. CloudShell Output
 
@@ -350,9 +350,9 @@ We host in **us-west-2 (Oregon)** across **two Availability Zones.** AWS has no 
 - Entries waiting on a phone are protected by the phone's screen lock, not by extra encryption from our app.
 - Editing the same record on two phones, and the screen to choose between versions, is not built yet.
 - The AI inquiry helper only suggests; a person approves everything. Until a Bedrock model is configured it uses plain keyword rules, and its accuracy on real visitor messages has not been measured (`docs/ai/ai-services.md`).
-- Email: until Amazon SES is set up with the domain's records, messages are written to the server log instead of being sent.
+- Email is live from `no-reply@solomonrise-care.org` (SPF, DKIM and DMARC pass). The Amazon SES account is still in its **sandbox** until AWS approves our production-access request (made 2026-12-03), so the **automatic reply to a visitor is delivered only to addresses verified in SES**. The inquiry is always saved, the staff member is always emailed, and the failed reply is recorded in the audit log, so no message is lost, but a real launch needs production access first (SR&C requests it in its own AWS account at handoff).
 - The public home page is about 2.7 MB because of its photos. Only the in-country field app has the 1 MB limit.
-- AWS has not enabled any Bedrock model for our account (every model we tried was refused), so the AI inquiry helper runs on its keyword rules. The code, permission and switch are in place and tested; a model would be turned on by setting one environment property.
+- The AI inquiry helper runs on its keyword rules because AWS limits what our account can use: Claude Haiku 5.5 was refused (a 403 error), and Claude Haiku 4.5, enabled later the same day by an Anthropic Marketplace agreement, answers every call with a throttling error ("Too many tokens per day"), the small starting quota of a new account. The code, permission and switch are in place and tested; a model is turned on by setting one environment property once the quota allows it (a request SR&C makes in its own AWS account).
 - Our own company's network filter blocks the new domain from some corporate networks (it is a new, uncategorized site). Visitors on other networks reach it normally; this was seen when testing from a company laptop.
 
 ## 7. Extra Credit: Infrastructure as Code

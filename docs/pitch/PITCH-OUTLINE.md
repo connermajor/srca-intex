@@ -106,7 +106,7 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 - Sorts new inquiries by type and pillar; drafts a first reply
 - A human reads and approves every output before it reaches anyone
 - No names of people served and no photos are sent to the AI service
-- Built for Amazon Bedrock inside our own AWS account (no key to leak). On 2026-12-03 AWS refused every model for our account (a 403 error), so today it runs on plain keyword rules, at $0. A person approves every suggestion
+- Built for Amazon Bedrock inside our own AWS account (no key to leak). On 2026-12-03 AWS first refused, then enabled Haiku 4.5 but capped our account daily tokens, so today it runs on plain keyword rules, at $0. A person approves every suggestion
 - Accuracy on our 30 test inquiries, keyword rules only: type 30 of 30, pillar 24 of 30, priority 29 of 30. We wrote those messages ourselves, so it is not proof for real visitors. SR&C can switch a model on later with one setting
 - This is the "AI unavailable" behavior the brief asks us to document, running for real: the CRM names the engine on screen, and the public form never calls the AI, so visitors are never affected
 
