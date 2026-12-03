@@ -6,13 +6,18 @@
 //      entries never count. The result carries an "as of" date.
 //   2. A photo is shown only when its entry is approved AND consent was recorded on that entry. (A child also needs a
 //      guardian's consent, which the field_entries CHECK constraint already guarantees whenever a child is included.)
-//   3. No personal information leaves this file: no consent names, no student, no staff names, no device, no GPS reading
+//   3. No personal information leaves this file: no consent names, no student, no staff names, no device, no single GPS reading
 //      of the phone. Entry NOTES are left out too: they are free text written in the field and can contain a name
 //      ("Guardian paid half"), and approving an entry checks that it is accurate, not that its notes are fit to publish.
 //      If SR&C wants a public sentence per entry later, it should be a separate, reviewed "public caption" field.
 //
-// A "site" is a row in `locations` (a town or village) that has latitude and longitude. An entry's place is its own
-// location_id when the phone sent one, otherwise its project's location. Sites with no coordinates are left off.
+// A "site" (a pin) is a row in `locations` (a town or village) with AT LEAST ONE APPROVED ENTRY. A project typed into the admin
+// with no approved work does not make a pin: the map is proof of work done, not a plan. An entry's place is its own
+// location_id, otherwise its project's location. Entries whose project has no place have no town to name, so they are left off.
+//
+// WHERE THE PIN GOES: the town's saved position (staff set it in /admin/projects) when there is one. Otherwise, for a place first
+// added from a phone, the AVERAGE of its approved entries' phone GPS readings, using only readings accurate to GPS_MAX_ERROR_M,
+// rounded to 2 decimal places (about 1 km) so the pin marks the village, never a house. A single entry's GPS is never sent out.
 // =====================================================================================================
 const { PILLARS } = require('./content');
 
@@ -40,6 +45,8 @@ const metricLabel = (code) => METRIC_LABEL[code] || code.replace(/_/g, ' ').repl
 
 const RECENT_PER_SITE = 3;      // entries shown in a site's panel (each with up to PHOTOS_PER_ENTRY photos)
 const PHOTOS_PER_ENTRY = 2;
+const GPS_MAX_ERROR_M = 500;   // a phone reading less accurate than this is not used to place a pin
+const GPS_DECIMALS = 2;        // 0.01 degree is about 1.1 km: enough to find the village, not the household
 
 // One condition, written once, used by every query below: what "may be shown publicly" means.
 const APPROVED = "fe.field_entry_review_status = 'approved'";
@@ -49,35 +56,49 @@ const PHOTO_OK = `${APPROVED} AND fe.field_entry_consent_recorded AND (NOT fe.fi
 const photoUrl = (photoId) => `/where-we-work/photos/${photoId}`;
 
 /**
- * Everything the map page needs, in one object. Four small queries; there are a handful of sites, so no paging.
+ * Everything the map page needs, in one object. Five small queries; there are a handful of sites, so no paging.
  * @param {import('pg').Pool} pool
  */
 async function getMapData(pool) {
-  // Sites: every location with coordinates that has an approved entry or an active/completed project there.
-  // (A "planned" project with no approved work yet is not shown: the map is proof of work done, not a plan.)
-  const sitesQ = pool.query(`
-    WITH entry_place AS (
-      SELECT fe.field_entry_id, fe.field_entry_date, p.pillar_code, coalesce(fe.location_id, p.location_id) AS location_id
+  // Every approved entry with the place it counts toward. Used by the site and project queries below.
+  const OK = `
+    ok AS (
+      SELECT fe.field_entry_id, fe.field_entry_date, fe.field_entry_reviewed_at, fe.field_entry_latitude, fe.field_entry_longitude,
+             fe.field_entry_gps_accuracy_m, p.project_name, p.pillar_code, p.project_status,
+             coalesce(fe.location_id, p.location_id) AS location_id
         FROM field_entries fe JOIN projects p ON p.project_id = fe.project_id
-       WHERE ${APPROVED})
-    SELECT l.location_id, l.location_town, l.location_province,
-           l.location_latitude::float8 AS lat, l.location_longitude::float8 AS lng,
-           (SELECT count(*)::int FROM entry_place e WHERE e.location_id = l.location_id) AS entry_count,
-           (SELECT max(e.field_entry_date) FROM entry_place e WHERE e.location_id = l.location_id) AS latest_entry
-      FROM locations l
-     WHERE l.location_latitude IS NOT NULL AND l.location_longitude IS NOT NULL
-       AND (EXISTS (SELECT 1 FROM entry_place e WHERE e.location_id = l.location_id)
-            OR EXISTS (SELECT 1 FROM projects p WHERE p.location_id = l.location_id AND p.project_status IN ('active', 'completed')))
-     ORDER BY l.location_province, l.location_town`);
+       WHERE ${APPROVED})`;
 
-  // What SR&C does at each site: its projects (active and completed, plus any project with approved entries there).
+  // Sites: places with approved entries and a position (the town's saved one, else the rounded average of good phone readings).
+  const sitesQ = pool.query(`
+    WITH ${OK},
+    gps AS (
+      SELECT location_id, round(avg(field_entry_latitude), ${GPS_DECIMALS}) AS lat, round(avg(field_entry_longitude), ${GPS_DECIMALS}) AS lng
+        FROM ok
+       WHERE field_entry_latitude IS NOT NULL AND field_entry_longitude IS NOT NULL
+         AND field_entry_gps_accuracy_m IS NOT NULL AND field_entry_gps_accuracy_m <= ${GPS_MAX_ERROR_M}
+       GROUP BY location_id),
+    sites AS (
+      SELECT l.location_id, l.location_town, l.location_province,
+             CASE WHEN l.location_latitude IS NOT NULL AND l.location_longitude IS NOT NULL THEN l.location_latitude  ELSE g.lat END AS lat,
+             CASE WHEN l.location_latitude IS NOT NULL AND l.location_longitude IS NOT NULL THEN l.location_longitude ELSE g.lng END AS lng,
+             count(*)::int AS entry_count, max(ok.field_entry_date) AS latest_entry
+        FROM ok JOIN locations l ON l.location_id = ok.location_id
+        LEFT JOIN gps g ON g.location_id = l.location_id
+       GROUP BY l.location_id, g.lat, g.lng)
+    SELECT location_id, location_town, location_province, lat::float8 AS lat, lng::float8 AS lng, entry_count, latest_entry
+      FROM sites WHERE lat IS NOT NULL AND lng IS NOT NULL
+     ORDER BY location_province, location_town`);
+
+  // What SR&C does at each site: only the projects with approved work there.
   const projectsQ = pool.query(`
-    SELECT p.project_name, p.pillar_code, p.project_status, p.location_id
-      FROM projects p WHERE p.project_status IN ('active', 'completed')
-    UNION
-    SELECT p.project_name, p.pillar_code, p.project_status, coalesce(fe.location_id, p.location_id)
-      FROM projects p JOIN field_entries fe ON fe.project_id = p.project_id WHERE ${APPROVED}
-    ORDER BY 1`);
+    WITH ${OK}
+    SELECT DISTINCT project_name, pillar_code, project_status, location_id FROM ok WHERE location_id IS NOT NULL ORDER BY 1`);
+
+  // "As of": the latest approval behind these numbers. (Rows approved before approval times were kept fall back to their entry date.)
+  // With no approved entries at all, the moment this was calculated.
+  const asOfQ = pool.query(`
+    SELECT coalesce(max(fe.field_entry_reviewed_at), max(fe.field_entry_date)::timestamptz) AS as_of FROM field_entries fe WHERE ${APPROVED}`);
 
   // Totals per site and metric, over approved entries only.
   const metricsQ = pool.query(`
@@ -105,7 +126,8 @@ async function getMapData(pool) {
      WHERE r.n <= ${RECENT_PER_SITE}
      ORDER BY r.location_id, r.n`);
 
-  const [sites, projects, metrics, recent] = await Promise.all([sitesQ, projectsQ, metricsQ, recentQ]);
+  const [sites, projects, metrics, recent, asOfRow] = await Promise.all([sitesQ, projectsQ, metricsQ, recentQ, asOfQ]);
+  const asOf = asOfRow.rows[0].as_of;
 
   const out = sites.rows.map((s) => {
     const siteProjects = projects.rows.filter((p) => p.location_id === s.location_id);
@@ -137,8 +159,9 @@ async function getMapData(pool) {
   });
 
   return {
-    // "As of" is when these counts were calculated. They change the moment a reviewer approves another entry.
-    asOf: new Date().toISOString(),
+    // "As of" is the latest approval behind these counts; they change the moment a reviewer approves another entry.
+    asOf: (asOf || new Date()).toISOString(),
+    calculatedAt: new Date().toISOString(),
     source: 'Approved SR&C field entries',
     pillars: Object.values(PILLAR_INFO),
     sites: out,
