@@ -16,8 +16,9 @@ test('with no places at all, the home page leaves out the map and Where We Work 
   const where = (await browser(app.base).get('/where-we-work')).text;
   assert.ok(where.includes('data-map-root'), 'Where We Work has the map layout');
   assert.ok(where.includes('id="map"'), 'Where We Work has the map element the script draws into');
-  assert.ok(where.includes('data-no-places'), 'Where We Work explains that there are no places yet');
-  assert.match(plainText(where), /no (places|projects)[^.]*yet/i);
+  assert.ok(where.includes('data-no-places'), 'Where We Work identifies the empty map state');
+  assert.match(plainText(where), /planned pilots & upcoming rollouts/i);
+  assert.match(plainText(where), /pilot plan below outlines the next steps/i);
   assert.match(where, /leaflet\.js/, 'Where We Work loads the map library');
 });
 

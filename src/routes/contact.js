@@ -9,8 +9,9 @@
 //   POST /get-involved          receive the form (the order of the steps below matters; docs/inquiry-and-email.md explains each)
 //   GET  /get-involved/form     just the form card (step 1, or ?path=... step 2), which get-involved.js swaps in without a new page
 //   GET  /get-involved/thanks   what a visitor sees afterwards (the form answers with a redirect, so a refresh never sends it twice)
-//   /contact, /contact/thanks   the page's old address: 301 (GET) or 308 (POST, which keeps the form body) to the new one,
-//                               so old links, bookmarks and a form left open across the rename keep working
+//   GET /contact               the dedicated page for general questions and contact information
+//   POST /contact              submit that page's general inquiry form, then return to /contact/thanks
+//   /contact/thanks            thank-you page for a question sent from Contact
 //
 // The file keeps its old name (contact.js) so the many links to it from docs/ stay right; the page itself is "Get Involved".
 // There is deliberately NO donation here: SR&C told us visitors who want to give or partner go through this inquiry form and the CRM.
@@ -95,9 +96,7 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
     });
   };
 
-  // ---- the old address ----
-  // 301 for GET: a permanent move, so search engines and bookmarks update. The query string (?from=, ?type=) is carried over.
-  const query = (req) => { const i = req.originalUrl.indexOf('?'); return i === -1 ? '' : req.originalUrl.slice(i); };
+  // ---- Contact page ----
   router.get('/contact', (req, res) => contactPage(req, res));
   router.get('/contact/thanks', (req, res) => res.set('Cache-Control', 'no-store').render('contact-thanks', { title: 'Thank You' }));
 
