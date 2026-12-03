@@ -114,6 +114,27 @@
   </div>
 </section>
 
+<%# Who to contact. Names and addresses come from CONTACT_PEOPLE in src/lib/content.js, so changing them there updates this page. %>
+<section class="section tight" aria-labelledby="who-h">
+  <div class="container">
+    <div class="section-head">
+      <h2 id="who-h">Who to Contact</h2>
+      <p class="section-lead">The form above reaches the whole team. If you would rather write directly, these are the people to ask. Until SR&amp;C names its own staff here, the student team that built this site answers for all three areas.</p>
+    </div>
+    <div class="about-grid">
+      <% contacts.forEach((c) => { %>
+        <article class="card about-card" data-contact-area>
+          <h3><%= c.area %></h3>
+          <p><%= c.blurb %></p>
+          <% if (c.name) { %>
+            <p><strong><%= c.name %></strong><% if (c.title) { %>, <%= c.title %><% } %><% if (c.email) { %><br><a href="mailto:<%= c.email %>" data-contact-email><%= c.email %></a><% } %></p>
+          <% } %>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
 <section class="section tight" aria-labelledby="done-h">
   <div class="container">
     <h2 id="done-h">What Support Has Done So Far</h2>
