@@ -45,6 +45,11 @@ async function getDashboardMetrics(pool, user) {
 // =====================================================================================================
 const REVIEW_GOAL_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const FIELD_PILLAR_LABELS = [
+  ['education', 'Education'],
+  ['basic_human_needs', 'Clean Water & Shelter'],
+  ['job_creation', 'Small-Business Job Creation'],
+];
 
 /**
  * @param {import('pg').Pool} pool
@@ -73,11 +78,13 @@ async function getReviewBacklog(pool, { now = new Date() } = {}) {
 
 /** Where the waiting entries are: by pillar (every pillar, even at zero, so "nothing waiting" shows) and by place (the busiest five). */
 async function getWaitingBreakdown(pool) {
-  const { rows: byPillar } = await pool.query(
-    `SELECT pl.pillar_name AS label, count(e.field_entry_id)::int AS n
+  const { rows: pillarCounts } = await pool.query(
+    `SELECT pl.pillar_code AS code, count(e.field_entry_id)::int AS n
        FROM pillars pl LEFT JOIN projects p ON p.pillar_code = pl.pillar_code
        LEFT JOIN field_entries e ON e.project_id = p.project_id AND e.field_entry_review_status = 'pending'
-      GROUP BY pl.pillar_name ORDER BY pl.pillar_name`);
+      GROUP BY pl.pillar_code`);
+  const countsByCode = new Map(pillarCounts.map((row) => [row.code, Number(row.n)]));
+  const byPillar = FIELD_PILLAR_LABELS.map(([code, label]) => ({ label, n: countsByCode.get(code) || 0 }));
   // The entry's own place if the phone sent one, otherwise the project's place.
   const { rows: byPlace } = await pool.query(
     `SELECT coalesce(l.location_town || ', ' || l.location_province, 'No place recorded') AS label, count(*)::int AS n

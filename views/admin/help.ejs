@@ -1,0 +1,52 @@
+<%# ===================================================================================================
+   views/admin/help.ejs: the staff Help page (/admin/help): a narrated how-to video of the staff site, with its transcript.
+   Every signed-in role can open it (a viewer learns the same screens, even if some buttons are not theirs to press).
+
+   Decisions, for WCAG 2.2 AA and for slow connections:
+   - The video never plays on its own (no autoplay) and preload="none": nothing but the small poster image downloads until Play is pressed.
+   - Captions are on by default (<track default>); the narration is also printed below as a transcript, by chapter, so no one has to
+     watch to learn a step. "Jump to" buttons (public/js/help-video.js) start the video at a chapter; without JavaScript they stay hidden.
+   - The file list and transcript come from src/lib/help-video.js. data-help-video and data-chapters mark the parts the tests check.
+   Locals: video ({ src, captions, poster }), chapters ([{ title, start, text }]), clock (seconds -> "1:15").
+   =================================================================================================== %>
+<%- include('../partials/admin-header') %>
+
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <span>Help</span></nav>
+    <h1>Help</h1>
+    <p class="lead">A two-minute guide to the staff site, one task at a time. Captions are on. Prefer reading? The full transcript is below the video.</p>
+  </div>
+</section>
+
+<section class="section tight" aria-labelledby="video-h">
+  <div class="container">
+    <h2 id="video-h" class="sr-only">How-To Video</h2>
+    <figure class="help-video" data-help-video="admin-howto">
+      <video id="howto-video" controls preload="none" playsinline width="1280" height="720" poster="<%= asset(video.poster) %>" aria-describedby="video-note">
+        <source src="<%= asset(video.src) %>" type="video/mp4">
+        <track kind="captions" srclang="en" label="English" src="<%= asset(video.captions) %>" default>
+        <p>Your browser cannot play this video. <a href="<%= asset(video.src) %>">Download the video</a>, or read the transcript below.</p>
+      </video>
+      <figcaption id="video-note" class="hint">Using the SR&amp;C staff site, about two minutes, with narration and captions. The screens show demo data only. Narration voice by ElevenLabs.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section tight" aria-labelledby="transcript-h">
+  <div class="container">
+    <h2 id="transcript-h">Transcript</h2>
+    <ol class="help-chapters" data-chapters="<%= chapters.length %>">
+      <% chapters.forEach((c) => { %>
+        <li>
+          <h3 class="help-chapter-title"><%= c.title %> <span class="crm-sub">(<%= clock(c.start) %>)</span></h3>
+          <p><%= c.text %></p>
+          <button class="btn btn-secondary btn-sm" type="button" data-seek="<%= c.start %>" aria-controls="howto-video" hidden>Play From <%= clock(c.start) %><span class="sr-only">: <%= c.title %></span></button>
+        </li>
+      <% }) %>
+    </ol>
+  </div>
+</section>
+
+<script src="<%= asset('/js/help-video.js') %>" defer></script>
+<%- include('../partials/admin-footer') %>

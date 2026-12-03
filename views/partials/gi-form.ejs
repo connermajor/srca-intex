@@ -54,9 +54,9 @@
       </div>
     <% } else { %>
       <%# ---- Step 2: only the chosen path's questions. ---- %>
-      <form id="inquiry-form" class="card form-card wide gi-card" data-step="2" data-path="<%= chosenPath.code %>" method="post" action="/get-involved#error-summary" novalidate>
-        <p class="gi-step">Step 2 of 2 <span aria-hidden="true">&middot;</span> <span class="gi-chosen"><span class="way-icon"><%- icon(chosenPath.icon, 16) %></span> <%= chosenPath.label %></span>
-          <a class="gi-change" href="<%= step1Href %>" data-path="">Change<span class="sr-only"> how you would like to help</span></a></p>
+      <form id="inquiry-form" class="card form-card wide gi-card" data-step="2" data-path="<%= chosenPath.code %>" method="post" action="<%= typeof formAction !== 'undefined' ? formAction : '/get-involved#error-summary' %>" novalidate>
+        <p class="gi-step"><%= typeof formStepText !== 'undefined' ? formStepText : 'Step 2 of 2' %> <span aria-hidden="true">&middot;</span> <span class="gi-chosen"><span class="way-icon"><%- icon(chosenPath.icon, 16) %></span> <%= chosenPath.label %></span>
+          <% if (typeof formAction === 'undefined') { %><a class="gi-change" href="<%= step1Href %>" data-path="">Change<span class="sr-only"> how you would like to help</span></a><% } %></p>
         <h2 id="form-h" tabindex="-1"><%= chosenPath.heading %></h2>
         <p class="hint gi-required-note">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
 
@@ -168,7 +168,7 @@
           <% if (errors.consent_to_contact) { %><p class="error-text" id="f-consent-error"><%= errors.consent_to_contact %></p><% } %>
         </div>
 
-        <p class="gi-actions"><button class="btn btn-primary" type="submit">Send</button> <a class="text-link" href="<%= step1Href %>" data-path="">Back to step 1</a></p>
+        <p class="gi-actions"><button class="btn btn-primary" type="submit">Send</button> <% if (typeof formAction === 'undefined') { %><a class="text-link" href="<%= step1Href %>" data-path="">Back to step 1</a><% } %></p>
       </form>
     <% } %>
 </div>

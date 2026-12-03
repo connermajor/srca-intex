@@ -1,23 +1,36 @@
 <%# =====================================================================================================
-   views/where-we-work.ejs: the map of SR&C's field sites. The tool itself is views/partials/map-tool.ejs (also on the home page).
-   Variables: map (from src/lib/map-data.js getMapData), mapJson (the same, as safe JSON for public/js/map.js),
-              businesses (active, paused or completed businesses with approved field entries), fieldPhotos (SR&C's field photo gallery)
+   views/where-we-work.ejs: the map of SR&C's field sites, combined with business profiles and the field photo gallery.
+   Variables: map and mapJson (from src/lib/map-data.js), businesses, jobsFirst and pilots (from src/lib/businesses.js and content.js),
+              fieldPhotos (SR&C's field photo gallery)
    =================================================================================================== %>
 <%- include('partials/header') %>
-<section class="page-head">
-  <div class="container">
-    <p class="eyebrow">Our Work</p>
-    <h1>Where We Work</h1>
-    <p class="lead">Explore the impact map, projects, and SR&amp;C businesses. Public project and business updates come from field entries that a second staff member has reviewed.</p>
+<section class="hero hero-home hero-banner-section where-hero-section" aria-labelledby="where-hero-h">
+  <figure class="hero-banner">
+    <img class="hero-banner-img" src="/img/work/coastal-village-800.jpg" alt="Houses and a long wooden jetty along the shore, seen from the water, with forest behind" width="800" height="600" fetchpriority="high">
+    <div class="hero-banner-shade" aria-hidden="true"></div>
+  </figure>
+  <div class="container hero-banner-container">
+    <div class="hero-copy hero-banner-copy">
+      <p class="eyebrow">Our Work <span aria-hidden="true">·</span> Solomon Islands</p>
+      <h1 id="where-hero-h">Where We <em>Work</em></h1>
+      <p class="lead">Explore the places, projects and local businesses behind SR&amp;C’s work. Field updates come from reports reviewed by a second staff member.</p>
+      <div class="hero-actions">
+        <a class="btn btn-sun btn-lg" href="#places-heading">Explore the Map</a>
+        <a class="btn btn-ghost btn-lg" href="#businesses-h">See Local Businesses <%- icon('arrow', 16) %></a>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="section tight map-section" aria-labelledby="places-heading">
+<section class="section tight map-section where-map-section" aria-labelledby="places-heading">
   <div class="container">
-    <%- include('partials/map-tool', { map, mapJson, level: 2 }) %>
+    <div class="where-map-shell">
+      <%- include('partials/map-tool', { map, mapJson, level: 2 }) %>
+    </div>
   </div>
 </section>
-<section class="section tight" aria-labelledby="field-gallery-h">
+<%- include('partials/businesses-section') %>
+<section class="section tight where-gallery-section" aria-labelledby="field-gallery-h">
   <div class="container">
     <div class="section-head">
       <p class="eyebrow">In the Solomon Islands</p>
@@ -27,12 +40,24 @@
     <ul class="field-gallery" role="list">
       <% fieldPhotos.forEach((ph) => { %>
         <li><figure>
-          <img src="/img/work/<%= ph.slug %>-480.jpg" srcset="/img/work/<%= ph.slug %>-480.jpg 480w, /img/work/<%= ph.slug %>-800.jpg 800w"
-            sizes="(max-width: 1100px) 50vw, 290px" alt="<%= ph.alt %>" width="800" height="600" loading="lazy" decoding="async">
+          <button class="where-gallery-photo-button" type="button" data-gallery-photo data-full="/img/work/<%= ph.slug %>-800.jpg"
+            data-alt="<%= ph.alt %>" data-caption="<%= ph.caption %>" aria-label="Open photo: <%= ph.caption %>">
+            <img src="/img/work/<%= ph.slug %>-480.jpg" srcset="/img/work/<%= ph.slug %>-480.jpg 480w, /img/work/<%= ph.slug %>-800.jpg 800w"
+              sizes="(max-width: 1100px) 50vw, 290px" alt="" width="800" height="600" loading="lazy" decoding="async">
+          </button>
           <figcaption><%= ph.caption %></figcaption>
         </figure></li>
       <% }) %>
     </ul>
   </div>
 </section>
+<dialog class="photo-lightbox" id="results-lightbox" aria-label="Photos from the field">
+  <button class="photo-lightbox-close" type="button" data-lightbox-close aria-label="Close photo viewer">&times;</button>
+  <button class="photo-lightbox-arrow photo-lightbox-prev" type="button" data-lightbox-prev aria-label="Previous photo"><%- icon('arrow', 22) %></button>
+  <figure class="photo-lightbox-figure">
+    <img class="photo-lightbox-image" alt="">
+    <figcaption class="photo-lightbox-caption" aria-live="polite"></figcaption>
+  </figure>
+  <button class="photo-lightbox-arrow photo-lightbox-next" type="button" data-lightbox-next aria-label="Next photo"><%- icon('arrow', 22) %></button>
+</dialog>
 <%- include('partials/footer') %>

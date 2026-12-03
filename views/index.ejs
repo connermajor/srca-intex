@@ -35,7 +35,7 @@
       'clean-water-and-shelter': { src: '/img/pillar-education.jpg', alt: 'Children in the Solomon Islands' },
       jobs: { src: '/img/pillar-jobs.jpg', alt: 'Two SR&C field officers standing together' },
     }; %>
-    <% pillars.forEach((p, index) => { const pillarPhoto = pillarPhotos[p.slug]; const pillarTitle = p.slug === 'clean-water-and-shelter' ? 'Basic Needs' : p.title; %>
+    <% pillars.forEach((p, index) => { const pillarPhoto = pillarPhotos[p.slug]; const pillarTitle = p.title; %>
       <article class="home-pillar-card" aria-labelledby="home-pillar-<%= p.slug %>">
         <div class="home-pillar-content">
           <div class="home-pillar-topline">
@@ -99,18 +99,5 @@
   </figure>
   <button class="photo-lightbox-arrow photo-lightbox-next" type="button" data-lightbox-next aria-label="Next photo"><%- icon('arrow', 22) %></button>
 </dialog>
-
-<%# The map section always shows (empty until the first reviewed place), so the interactive map is never missing from the home page. %>
-<section class="section section-tint map-section" aria-labelledby="map-h">
-  <div class="container">
-    <div class="section-head">
-      <p class="eyebrow">Our Work</p>
-      <h2 id="map-h">See the Work Where It Happens</h2>
-      <p class="section-lead">Every place on this map comes from field entries our staff recorded on site and a second person reviewed. Open a place for its numbers and photos.</p>
-    </div>
-    <%- include('partials/map-tool', { map, mapJson, level: 3 }) %>
-    <p class="map-more"><a class="text-link" href="/our-work">See projects and the full map <%- icon('arrow', 16) %></a></p>
-  </div>
-</section>
 
 <%- include('partials/footer') %>

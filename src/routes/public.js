@@ -8,8 +8,8 @@
 //   /where-we-work    the map of field sites, built from APPROVED field entries (src/lib/map-data.js)
 //   /api/map          the same map data as JSON
 //   /where-we-work/photos/:id   one consented field photo (checked on every request)
-// Still to come (they need the database design): Get Involved and the inquiry form, Contact, Our Businesses and
-// the University Project Board. Each page is its own template in views/, with its words in src/lib/content.js.
+// The Contact and Get Involved pages share the inquiry flow. Our Businesses is part of Where We Work; the old path redirects there.
+// Each page is its own template in views/, with its words in src/lib/content.js.
 // =====================================================================================================
 const express = require('express');
 const fs = require('node:fs');
@@ -23,7 +23,7 @@ const { getMapData, getPublicPhotoKey } = require('../lib/map-data');
 const { createPhotoStore, isJpeg } = require('../lib/photo-store');
 
 /** The map data plus the same data as JSON for public/js/map.js. "<" is escaped so no text in the data can ever close
- *  the <script> block it is written into. Used by the home page and /where-we-work (views/partials/map-tool.ejs). */
+ *  the <script> block it is written into. Used by /where-we-work (views/partials/map-tool.ejs). */
 async function mapLocals(pool) {
   const map = await getMapData(pool);
   return { map, mapJson: JSON.stringify(map).replace(/</g, '\\u003c') };
@@ -63,7 +63,6 @@ function publicRoutes(pool, deps = {}) {
       ...(req.query.signedout === '1' && !res.locals.flash ? { flash: { type: 'success', message: 'You have been signed out.' } } : {}),
       results: await getHeadlineResults(pool),
       pillars: await livePillars(pool),      // built-in text, with anything staff have published laid over it
-      ...(await mapLocals(pool)),           // the "Where We Work" map section, after the three pillars
     });
   });
 
@@ -120,16 +119,8 @@ function publicRoutes(pool, deps = {}) {
     });
   });
 
-  // Our Businesses: one profile per SR&C business. Every figure comes from APPROVED field entries (src/lib/businesses.js), each with its own date. Until staff add a
-  // business and field staff record results, the page honestly shows only SR&C's pilot plan, written from the client's own briefing.
-  router.get('/our-businesses', async (req, res) => {
-    res.render('our-businesses', {
-      title: 'Our Businesses',
-      description: 'The small businesses Solomon Rise & Care starts and owns, so local people can hold a job first and run a business of their own later.',
-      businesses: await getBusinesses(pool),
-      jobsFirst: JOBS_FIRST, pilots: PILOTS,
-    });
-  });
+  // Keep the old address working, but the businesses now live in Where We Work.
+  router.get('/our-businesses', (req, res) => res.redirect(301, '/where-we-work#businesses-h'));
 
   router.get('/accountability', (req, res) => res.redirect(302, '/#results-h'));
 
@@ -140,8 +131,10 @@ function publicRoutes(pool, deps = {}) {
   router.get('/where-we-work', async (req, res) => {
     res.render('where-we-work', {
       title: 'Where We Work',
-      description: 'A map of the villages and towns in the Solomon Islands where SR&C works, with results counted from reviewed field entries.',
+      description: 'Explore SR&C field sites, community projects, local businesses and photos from the Solomon Islands.',
       ...(await mapLocals(pool)),
+      businesses: await getBusinesses(pool),
+      jobsFirst: JOBS_FIRST, pilots: PILOTS,
       fieldPhotos: FIELD_PHOTOS,
     });
   });

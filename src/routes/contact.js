@@ -9,8 +9,9 @@
 //   POST /get-involved          receive the form (the order of the steps below matters; docs/inquiry-and-email.md explains each)
 //   GET  /get-involved/form     just the form card (step 1, or ?path=... step 2), which get-involved.js swaps in without a new page
 //   GET  /get-involved/thanks   what a visitor sees afterwards (the form answers with a redirect, so a refresh never sends it twice)
-//   /contact, /contact/thanks   the page's old address: 301 (GET) or 308 (POST, which keeps the form body) to the new one,
-//                               so old links, bookmarks and a form left open across the rename keep working
+//   GET /contact               the dedicated page for general questions and contact information
+//   POST /contact              submit that page's general inquiry form, then return to /contact/thanks
+//   /contact/thanks            thank-you page for a question sent from Contact
 //
 // The file keeps its old name (contact.js) so the many links to it from docs/ stay right; the page itself is "Get Involved".
 // There is deliberately NO donation here: SR&C told us visitors who want to give or partner go through this inquiry form and the CRM.
@@ -33,7 +34,7 @@ const { saveInquiry } = require('../lib/crm');
 const { suggestForNewInquiry } = require('../lib/crm-triage');
 const { autoReply, staffNotification } = require('../lib/email-templates');
 const { audit } = require('../lib/audit');
-const { WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug } = require('../lib/content');
+const { WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug, CONTACT_PEOPLE, MESSENGER_URL } = require('../lib/content');
 const { photo } = require('../lib/photos');
 const { getHeadlineResults } = require('../lib/results');
 
@@ -87,13 +88,22 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter, triage
     });
   };
 
-  // ---- the old address ----
-  // 301 for GET: a permanent move, so search engines and bookmarks update. The query string (?from=, ?type=) is carried over.
-  const query = (req) => { const i = req.originalUrl.indexOf('?'); return i === -1 ? '' : req.originalUrl.slice(i); };
-  router.get('/contact', (req, res) => res.redirect(301, PAGE + query(req)));
-  router.get('/contact/thanks', (req, res) => res.redirect(301, THANKS));
-  // 308, not 301, for the form: browsers turn a 301 POST into a GET and drop what was typed; a 308 re-sends the same POST.
-  router.post('/contact', (req, res) => res.redirect(308, PAGE));
+  const contactPage = async (req, res, state = {}, status = 200) => {
+    res.set('Cache-Control', 'no-store');
+    return res.status(status).render('contact-us', {
+      title: 'Contact',
+      description: 'Contact Solomon Rise & Care Association, find the right team contact, or send a question.',
+      people: CONTACT_PEOPLE,
+      messengerUrl: MESSENGER_URL,
+      ...formLocals(req, { ...state, path: pathByCode('question') }),
+      formAction: '/contact#error-summary',
+      formStepText: 'Contact SR&C',
+    });
+  };
+
+  // ---- Contact page ----
+  router.get('/contact', (req, res) => contactPage(req, res));
+  router.get('/contact/thanks', (req, res) => res.set('Cache-Control', 'no-store').render('contact-thanks', { title: 'Thank You' }));
 
   router.get(PAGE, (req, res) => page(req, res));
 
@@ -107,16 +117,20 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter, triage
     res.set('Cache-Control', 'no-store').render('contact-thanks', { title: 'Thank You' });
   });
 
-  router.post(PAGE, async (req, res) => {
+  const submitInquiry = async (req, res, fromContact = false) => {
     // The path (step 1's button) becomes the involvement and any preset answers before anything else looks at the form.
-    const { path, body } = applyPath(req.body || {});
+    const submitted = req.body || {};
+    if (fromContact) { submitted.path = 'question'; submitted.involvement = 'question'; }
+    const { path, body } = applyPath(submitted);
+    const renderPage = fromContact ? contactPage : page;
+    const thanksPath = fromContact ? '/contact/thanks' : THANKS;
 
     // 1) Spam first. A bot gets the same friendly "thank you" and nothing is saved, so it cannot learn what gave it away.
     const spam = checkSpam(body, secret);
-    if (!spam.ok && spam.reason !== 'expired') return res.redirect(303, THANKS);
+    if (!spam.ok && spam.reason !== 'expired') return res.redirect(303, thanksPath);
     if (!spam.ok) {                                                    // a real person who left the page open for a day: ask them to send it again
       const { values } = validateInquiry(body);
-      return page(req, res, { values, path, notice: 'This page was open for a long time. Please check your message and send it again.' });
+      return renderPage(req, res, { values, path, notice: 'This page was open for a long time. Please check your message and send it again.' });
     }
 
     // 2) A limit per address, kept in memory only. Each attempt counts, so a person correcting a mistake still has several tries.
@@ -124,14 +138,14 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter, triage
     if (limiter.blocked(key)) {
       const { values } = validateInquiry(body);
       res.set('Retry-After', '3600');
-      return page(req, res, { values, path, source_page: values.source_page, notice: 'Too many messages were sent from this connection in the last hour. Please try again later.' }, 429);
+      return renderPage(req, res, { values, path, source_page: values.source_page, notice: 'Too many messages were sent from this connection in the last hour. Please try again later.' }, 429);
     }
     limiter.fail(key);
 
     // 3) Check everything again on the server (the browser's checks and hiding are a convenience, never the protection).
     //    Which questions are required depends on the first answer; answers to the other types' questions are ignored.
     const { values, errors } = validateInquiry(body);
-    if (Object.keys(errors).length) return page(req, res, { values, errors, path, source_page: values.source_page }, 422);
+    if (Object.keys(errors).length) return renderPage(req, res, { values, errors, path, source_page: values.source_page }, 422);
 
     // 4 and 5) Save. One transaction: the contact (matched by email, never duplicated, its type from the first answer), the inquiry,
     //          its choices and the consent record.
@@ -151,8 +165,11 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter, triage
     await sendEmails({ values, contactId, inquiryId });
 
     // 7) Answer with a redirect, so pressing refresh never sends the form a second time.
-    return res.redirect(303, THANKS);
-  });
+    return res.redirect(303, thanksPath);
+  };
+
+  router.post('/contact', (req, res) => submitInquiry(req, res, true));
+  router.post(PAGE, (req, res) => submitInquiry(req, res));
 
   /** The type shown to staff: the detailed inquiry type where it says more ("Institutional Funder", "University"), else the plain choice. */
   const staffTypeLabel = (values) => {

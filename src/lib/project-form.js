@@ -7,7 +7,7 @@
 //
 //   validateProject(body)  ->  { values, errors }   values.place is null, or { town, province, latitude, longitude } (position may be null)
 // =====================================================================================================
-const PILLAR_OPTIONS = [['education', 'Education'], ['basic_human_needs', 'Clean Water and Shelter'], ['job_creation', 'Job Creation']];
+const PILLAR_OPTIONS = [['education', 'Education'], ['basic_human_needs', 'Clean Water & Shelter'], ['job_creation', 'Small-Business Job Creation']];
 const STATUS_OPTIONS = [['planned', 'Planned'], ['active', 'Active'], ['paused', 'Paused'], ['completed', 'Completed']];
 const LIMITS = { name: 160, town: 80, province: 80, description: 400 };
 const { checkPublicText } = require('./public-text');

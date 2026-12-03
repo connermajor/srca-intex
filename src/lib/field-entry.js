@@ -106,7 +106,7 @@ function validateEntry(body, now = new Date()) {
 /**
  * A project or business added from the field app. Deliberately small: a name, a pillar, and optionally the town and province.
  * No map position and no status: new ones are always "planned" and office staff finish them in the admin Projects screen.
- * (A Job Creation project is what the app calls a business.)
+ * (A Small-Business Job Creation project is what the app calls a business.)
  */
 function validateNewProject(body) {
   if (!isObject(body)) return bad('Send the project as a JSON object.');

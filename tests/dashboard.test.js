@@ -59,7 +59,7 @@ test('the headline counts only pending entries, measures the goal and the oldest
   assert.equal(b.asOf, NOW);
 
   const where = await getWaitingBreakdown(app.pool);
-  assert.deepEqual(Object.fromEntries(where.byPillar.map((r) => [r.label, r.n])), { 'Clean Water and Shelter': 1, Education: 2, 'Job Creation': 0 },
+  assert.deepEqual(Object.fromEntries(where.byPillar.map((r) => [r.label, r.n])), { 'Clean Water & Shelter': 1, Education: 2, 'Small-Business Job Creation': 0 },
     'every pillar is listed, even at zero');
   assert.deepEqual(where.byPlace.map((r) => [r.label, r.n]), [['Tetere, Guadalcanal', 2], ['No place recorded', 1]]);
 });

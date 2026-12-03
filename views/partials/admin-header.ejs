@@ -32,6 +32,8 @@
     ...(user.role === 'admin' ? [
       { href: '/admin/users', label: 'Users & Audit', iconName: 'users', on: inGroup(groups.team), group: true },
     ] : []),
+    // Last, for every role: the how-to video (views/admin/help.ejs). The video's closing line tells staff to look for it here.
+    { href: '/admin/help', label: 'Help', iconName: 'book', on: here('/admin/help') },
   ];
   // The sub-tabs for the group this page is in (none on pages that stand alone).
   const subnav = Object.values(groups).find((g) => g.tabs.length && inGroup(g));
