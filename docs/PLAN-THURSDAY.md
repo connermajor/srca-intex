@@ -42,7 +42,7 @@ About **72%** of the official checklist was done on Wednesday night; more has la
 ## Conner: AWS, Backend and Submission (about 14 to 16 hours, with his AI assistant)
 
 - [x] **Backup restore test:** done 2026-12-03. Restored `srca-db` to a new copy, five tables matched the original, copy deleted; screenshots saved (result in the handoff, runbook and Q&A, #67).
-- [ ] **Email setup** (SES, SPF, DKIM, DMARC): script, DNS checker and click-by-click guide are merged (#60, #61, `docs/is404/email-setup-guide.md`); the SES domain exists and a production-access request is in. **Waiting on the six DNS records at Squarespace (Heber).** Then: check, test, headers screenshot, deploy with `-EmailFrom`.
+- [x] **Email setup** (SES, SPF, DKIM, DMARC): done 2026-12-03. Heber added the six DNS records; SES verified the domain; a test message passed SPF, DKIM and DMARC (`docs/is404/evidence/email-headers.png`); email is live in the site (`-EmailFrom`). The auto-reply reaches only SES-verified addresses until AWS lifts the sandbox; the logo in emails is fixed in #74.
 - [x] **Assigned-staff email** (from the brief): a new owner is emailed when a contact is assigned to them, and a new inquiry from someone with an owner goes to that owner (#70).
 - [x] **IS 404 PDF items:** done 2026-12-03. The saved configuration, the CloudShell output, the screenshots and every blank are filled from the real evidence, and the final 14-page PDF is built (`docs/is404/handoff.pdf`).
 - [x] **Site management:** built as **Page Text** (#53), merged and live. Staff edit the three pillar pages with drafts, publishing and version history.

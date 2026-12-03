@@ -34,7 +34,7 @@ Do **not** add the café or the farm as Active businesses: they are plans, not r
 - [ ] You are signed in to the admin site in one browser window (so there is no password typing on stage), with the authenticator app open on your phone.
 - [ ] Phone: on cellular, at least 50% battery, field app icon on the Home Screen, signed in, airplane mode **off**.
 - [ ] Two **prepared** entries are NOT yet recorded; you will record them live. Have photos ready in the phone's camera roll (skip photos if short on time).
-- [ ] A tab with the Gmail "Show original" screenshot of SPF, DKIM and DMARC passing (only if email was set up), and a tab with `docs/is404/evidence/https-check.png`.
+- [ ] A tab with the email proof: `docs/is404/evidence/email-headers.png` (the receiving mail server's SPF, DKIM and DMARC all passing, cropped to just the message details) and `docs/is404/evidence/https-check.png`.
 - [ ] Optional insurance: a 60-second screen recording of Demo 2 on the phone, saved on the laptop.
 - [ ] Home page open in a second tab, showing "Recorded in the Field" at its starting number. Write the number down.
 
@@ -46,7 +46,7 @@ Do **not** add the café or the farm as Active businesses: they are plans, not r
 | Click **Our Businesses**. | "SR&C is planning a café and a farm. We show the plan and no invented numbers; a profile appears when a real business is opened and its figures are recorded." |
 | Click **Get Involved → Give**. Fill the prepared example (a made-up name, a real inbox you own, "Individual donor", a short message, tick the consent box) and send. | "Three paths, each ending at one form with the type already filled in. Spam traps and consent are built in." |
 | Resize the window to phone width, or show it on the phone. | "Same site, mobile first." |
-Do **not** promise "the confirmation email arrives": unless the DNS records were added, email goes to a log. Say: "The auto-reply is built; sending from our own domain is the last step and depends on the domain's DNS."
+**Email is live** (SPF, DKIM and DMARC pass on the real domain). Use **your verified address** as the demo visitor: while the SES account is in the **sandbox**, the automatic reply is only delivered to addresses verified in Amazon SES (the form still saves and the audit log records `inquiry_email_failed` for any other address). The staff notice goes to the address set at deploy time, or to an existing contact's owner. Say so plainly: "Real visitors get the reply once AWS approves our production-access request." The first message from a brand-new domain may land in Junk; say that too.
 
 ## Demo 2: A field worker with no signal (2.5 minutes, phone, then laptop)
 1. On the phone, show the home screen icon and open the app. Turn **airplane mode on**. Say: "No signal, like outside Honiara."
