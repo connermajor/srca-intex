@@ -3,34 +3,36 @@
 *Team: Sharon, Carlos, Heber, Conner. Client: Solomon Rise & Care Association (SR&C). INTEX Fall 2026.*
 
 <!-- draft-only:start -->
+> **Fastest way to fill the blanks:** run `bash infra/cloudshell-evidence.sh 2>&1 | tee evidence.txt` in AWS CloudShell (us-west-2). It prints the health checks, the saved configuration (checked for secrets), the subnet and VPC output, the database facts, the servers and the log and budget checks, each in a labeled section. Paste each section where this file says `[FILL ...]`. The screenshot of the Databases list page is the one item it cannot do.
+>
 > **How to use this file.** It is pre-written from our design. Every item in **red `[FILL ...]`** can only be completed from the real deployed environment (a URL, a pasted output, a screenshot, a check we ran). Do not guess: run the thing, paste the result. Build the PDF with `node docs/is404/build-handoff-pdf.mjs` (add `--final` for the version you submit: it refuses to build while any `[FILL` is left, or if it spots something that looks like a password or key). **Never put a password, access key, or secret value in this document.** Resource names, IDs, and ARNs are not secrets. Review the saved configuration text before you paste it.
 <!-- draft-only:end -->
 
 | | |
 |---|---|
-| **Website address** | [FILL: https://your-custom-hostname] |
-| **Elastic Beanstalk environment** | [FILL: srca-env, application srca] |
+| **Website address** | https://www.solomonrise-care.org |
+| **Elastic Beanstalk environment** | `srca-intex-prod`, application `srca-intex` |
 | **AWS Region** | us-west-2 (Oregon), across two Availability Zones |
-| **Database** | RDS for PostgreSQL, `srca-db` [FILL: confirm engine and version] |
-| **Date this was written** | [FILL: date] |
+| **Database** | RDS for PostgreSQL, `srca-db`, class db.t4g.micro, Availability Zone us-west-2b [FILL: engine version, printed by the evidence script] |
+| **Date this was written** | 2026-12-03 |
 
 ## 1. The Live Website
 
-**URL:** [FILL: https://your-custom-hostname]
+**URL:** https://www.solomonrise-care.org
 
 It uses a custom hostname (not the default AWS address) and HTTPS, and plain `http://` redirects to `https://`. Quick proof, run from any computer:
 
 ```bash
-curl -i https://YOUR-HOSTNAME/health/live      # expect: HTTP/2 200  {"status":"live"}
-curl -i http://YOUR-HOSTNAME/health/live       # expect: 301 with a Location: https://... header
-curl -i https://YOUR-HOSTNAME/health/ready     # expect: HTTP/2 200  {"status":"ready"}
+curl -i https://www.solomonrise-care.org/health/live      # expect: HTTP/2 200  {"status":"live"}
+curl -i http://www.solomonrise-care.org/health/live       # expect: 301 with a Location: https://... header
+curl -i https://www.solomonrise-care.org/health/ready     # expect: HTTP/2 200  {"status":"ready"}
 ```
 
 [FILL: paste the three results here]
 
 ## 2. Elastic Beanstalk Saved Configuration (Full Text)
 
-How it was produced: Elastic Beanstalk, application `srca`, **Saved configurations**, save the running environment as `srca-final`; then read the file from the Beanstalk S3 bucket (`elasticbeanstalk-us-west-2-<account-id>`, folder `resources/templates/srca/`) in CloudShell or the S3 console.
+How it was produced: Elastic Beanstalk, application `srca-intex`, **Saved configurations**, save the running environment as `srca-final`; then read the file from the Beanstalk S3 bucket (`elasticbeanstalk-us-west-2-<account-id>`, folder `resources/templates/srca-intex/`) in CloudShell or the S3 console.
 
 **Before pasting:** names, ARNs, subnet and security-group IDs are fine. If you see anything that looks like a password, key, or token, stop and fix the environment (secrets must be Secrets Manager references, never plain text).
 
@@ -40,10 +42,10 @@ How it was produced: Elastic Beanstalk, application `srca`, **Saved configuratio
 
 ## 3. CloudShell Output
 
-Run in AWS CloudShell, in the Region of our environment. Replace the VPC ID with the ID of `srca-vpc` (it is also in the CloudFormation stack's **Outputs**). Paste the **complete** output of each.
+Run in AWS CloudShell, in the Region of our environment. The VPC ID below is the one in our CloudFormation stack's **Outputs**. Paste the **complete** output of each.
 
 ```bash
-VPC_ID="vpc-REPLACE_ME"
+VPC_ID="vpc-079a0b57a40e665ff"
 
 aws ec2 describe-subnets   --filters "Name=vpc-id,Values=$VPC_ID"   --query "Subnets[*].{Name:Tags[?Key=='Name']|[0].Value,SubnetId:SubnetId,AZ:AvailabilityZone,CIDR:CidrBlock,State:State}"   --output table
 
@@ -61,7 +63,7 @@ The Amazon RDS **Databases** page, showing the table with the columns **DB ident
 
 ![The RDS Databases page](evidence/rds-databases.png)
 
-[FILL: add `docs/is404/evidence/rds-databases.png`. Crop out anything you do not need.]
+[FILL: take this screenshot of the Databases LIST page (not the page for the single database) and save it as `docs/is404/evidence/rds-databases.png`. Crop out anything you do not need.]
 
 ## 5. A Merged Pull Request From a Feature Branch Into `main`
 
@@ -95,17 +97,17 @@ The site runs on AWS behind a load balancer that is ready to use two data-center
 
 - **Two Availability Zones:** the load balancer and the environment's networking cover two zones (public subnets in different zones), so the environment can run web servers in both and keep serving if one zone fails.
 - **Health checks:** the load balancer checks `/health/live` and only sends visitors to healthy servers; `/health/ready` also proves the database is reachable.
-- **Rolling deployments with health checks:** a bad release is stopped before it replaces healthy servers, and the previous version can be redeployed.
+- **Rolling deployments with health checks:** new versions are put on one server at a time (`DeploymentPolicy` is `Rolling`, batch size 1), so the other server keeps serving while the first is replaced; a release whose health check fails is stopped, and the previous version can be redeployed.
 - **Backups and a tested restore:** automated daily database backups kept 7 days; one restore was performed and compared before launch [FILL: date and result].
 - **Offline-first field app:** staff in places with no signal keep recording on their phones, and entries sync later without loss or duplication, so a short outage or a bad connection does not lose data.
-- **Monitoring:** enhanced health reporting, logs streamed to CloudWatch (7 days), and a budget alert that emails when spending drifts.
+- **Monitoring:** enhanced health reporting, logs streamed to CloudWatch (kept 7 days), and a budget alert that emails when spending drifts. [FILL: confirm both on the day: the log group `/aws/elasticbeanstalk/srca-intex-prod/...` exists, and the budget `srca-monthly` exists. The evidence script prints both.]
 - **Honest limit:** the database is a **single instance** with no automatic failover. A zone failure affecting it would mean restoring from backup. Multi-AZ (a standby in the second zone) is the upgrade and costs roughly double the database line.
 
 ### 6.4 Scalability Features
 
-- **Auto Scaling:** the environment runs between 1 and 2 servers today; raising the maximum is one setting. The load balancer spreads visitors across them.
+- **Auto Scaling:** the environment runs exactly 2 servers today, one in each zone (minimum 2, maximum 2); raising the maximum is one setting. The load balancer spreads visitors across them.
 - **Stateless web servers:** sessions live in PostgreSQL and photos live in S3, never on a server's disk, so any server can answer any request and servers can be added or replaced freely.
-- **Small, cacheable pages:** the pages are 12 to 89 KB and the field app is 43 KB, so each server can serve many visitors; the field app does most of its work on the phone.
+- **Small pages where it matters:** the field app is about 49 KB, measured in a real browser on every code change, and most public pages are 12 to 250 KB. The home page is the exception at about 2.7 MB because of its photos. The brief's 1 MB limit applies to the in-country field app, which is far under it. The field app does most of its work on the phone.
 - **Database growth path:** storage can grow, the instance can be moved to a bigger class, and Aurora Serverless is an alternative if traffic becomes unpredictable.
 - **Photos:** S3 scales without any change, and photos are shrunk to about 150 KB before upload.
 - **Next steps if SR&C grows:** a content delivery network for faster pages in the Pacific, a read replica, and a Multi-AZ database.
@@ -114,7 +116,7 @@ The site runs on AWS behind a load balancer that is ready to use two data-center
 
 ![Architecture: Availability Zones, subnets, Elastic Beanstalk load balancer and servers, and the database](architecture.png)
 
-Solid boxes run from day one. Dashed boxes are added when load grows or are an optional upgrade. Subnet ranges match the CloudFormation template `infra/srca-network.yaml`. [FILL: check that the diagram matches the environment as built (instance count, instance type, database class); regenerate with `node docs/is404/build-architecture.mjs` if anything differs.]
+Solid boxes run from day one. Dashed boxes are added when load grows or are an optional upgrade. Subnet ranges match the CloudFormation template `infra/srca-network.yaml`. The diagram was checked against the deployment scripts on 2026-12-03 (two t3.micro servers, one per zone, a db.t4g.micro database). The zone letters A and B are generic labels: the database is in `us-west-2b`. [FILL: after running `infra/cloudshell-evidence.sh`, confirm section E shows two running servers in two different zones, and section D matches the database box.]
 
 ### 6.6 How a Request Travels: From the Public Internet to the Database
 
@@ -165,7 +167,9 @@ DELETE FROM users WHERE false;       -- works (a normal write permission)
 DROP TABLE users;                    -- must FAIL with: must be owner of table users
 ```
 
-[FILL: paste the output of the commands above, including the expected permission error.]
+The proof was run from a CloudShell inside our VPC by `infra/cloudshell-db-setup.sh` on 2026-12-01. It connects as `srca_app_role` and shows, in this order: the normal write works (`DELETE 0`), dropping a table fails (`ERROR: must be owner of table users`), creating a table fails (`ERROR: permission denied for schema public`), and the script prints `RESULT: PASS`.
+
+![The website's database account can read and write rows but cannot drop or create tables](evidence/db-setup-result.png)
 
 ### 6.9 Why This Region
 
@@ -186,7 +190,7 @@ We host in **us-west-2 (Oregon)** across **two Availability Zones.** AWS has no 
 | CloudWatch logs and metrics | short retention | $1 | $4 |
 | Route 53 and domain | 1 hosted zone ($0.50), domain about $13 a year | $1 | $2 |
 | SES email | a few hundred messages ($0.10 per 1,000) | $0 | $1 |
-| AI service | none in the current build | $0 | $0 |
+| AI inquiry helper (optional) | Amazon Bedrock, about 1,000 input and 200 output tokens per inquiry; off until a model is configured, then [FILL: price for the chosen model x inquiries a month] | $0 | [FILL: $__] |
 | **Total** | | **about $64** | **about $80** |
 
 **Measured, not only calculated:** AWS Cost Explorer showed about $1.10 of gross usage in the first part of the environment's life, dominated by the database, the load balancer, the public addresses and the servers, which matches the table.
@@ -199,11 +203,13 @@ We host in **us-west-2 (Oregon)** across **two Availability Zones.** AWS has no 
 
 ### 6.11 Known Limits (Honest List)
 
-[FILL: finalize on Thursday from the Trello board. Start from these, and delete or add:]
 - The database is a single instance (no automatic failover); recovery is from a backup.
 - The login attempt limiter counts per server, so with two servers an attacker gets about twice the attempts.
 - Entries waiting on a phone are protected by the phone's screen lock, not by extra encryption from our app.
 - Editing the same record on two phones, and the screen to choose between versions, is not built yet.
+- The AI inquiry helper only suggests; a person approves everything. Until a Bedrock model is configured it uses plain keyword rules, and its accuracy on real visitor messages has not been measured (`docs/ai/ai-services.md`).
+- Email: until Amazon SES is set up with the domain's records, messages are written to the server log instead of being sent.
+- The public home page is about 2.7 MB because of its photos. Only the in-country field app has the 1 MB limit.
 - [FILL: anything else found while testing]
 
 ## 7. Extra Credit: Infrastructure as Code
