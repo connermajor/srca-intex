@@ -3,23 +3,41 @@
    "app": a dark sidebar with the staff sections instead of the public site's header, and a light workspace for the
    content. On a phone the sidebar becomes a top bar with a Menu button. Pages include this, their content, then
    partials/admin-footer.ejs. Variables: title (required).
+   Projects, Field Review and Organizations share one sidebar tab with sub-tabs, and so do Users and the Audit Log.
    Buttons for Users and the Audit Log exist in the page only for admins (the server checks again on every request).
    =================================================================================================== %>
 <%
   const here = (prefix, exact) => (exact ? path === prefix || path === prefix + '/' : path === prefix || path.startsWith(prefix + '/'));
+  const reviewLabel = 'Field Review' + (locals.pendingReview ? ` (${locals.pendingReview})` : '');
+  // Sections that belong together share one sidebar tab, and the pages inside it get a row of sub-tabs (below). Each page keeps its
+  // own URL, so links, bookmarks and the role checks on each route are unchanged: this is only how the menu is drawn.
+  const groups = {
+    projects: { label: 'Projects', tabs: [
+      { href: '/admin/projects', label: 'Projects' },
+      { href: '/admin/review', label: reviewLabel },
+      { href: '/admin/partner_orgs', label: 'Organizations' },
+    ] },
+    team: { label: 'Users and audit log', tabs: user.role === 'admin' ? [
+      { href: '/admin/users', label: 'Users' },
+      { href: '/admin/audit', label: 'Audit Log' },
+    ] : [] },
+  };
+  const inGroup = (g) => g.tabs.some((t) => here(t.href));
   const navItems = [
     { href: '/admin', label: 'Dashboard', iconName: 'home', on: here('/admin', true) },
-    { href: '/admin/metrics', label: 'Metrics', iconName: 'chart', on: here('/admin/metrics') },
+    { href: '/admin/insights', label: 'Insights', iconName: 'chart', on: here('/admin/insights') },
     { href: '/admin/crm', label: 'CRM', iconName: 'heart', on: here('/admin/crm') },
-    { href: '/admin/projects', label: 'Projects', iconName: 'compass', on: here('/admin/projects') },
+    { href: '/admin/projects', label: 'Projects', count: locals.pendingReview, countNote: 'field entries to review', iconName: 'compass', on: inGroup(groups.projects), group: true },
     { href: '/admin/page-text', label: 'Page Text', iconName: 'pencil', on: here('/admin/page-text') },
-    { href: '/admin/review', label: 'Field Review' + (locals.pendingReview ? ` (${locals.pendingReview})` : ''), iconName: 'check', on: here('/admin/review') },
-    { href: '/admin/partner_orgs', label: 'Organizations', iconName: 'building', on: here('/admin/partner_orgs') },
     ...(user.role === 'admin' ? [
-      { href: '/admin/users', label: 'Users', iconName: 'users', on: here('/admin/users') },
-      { href: '/admin/audit', label: 'Audit Log', iconName: 'clipboard', on: here('/admin/audit') },
+      { href: '/admin/users', label: 'Users & Audit', iconName: 'users', on: inGroup(groups.team), group: true },
     ] : []),
   ];
+  // The sub-tabs for the group this page is in (none on pages that stand alone).
+  const subnav = Object.values(groups).find((g) => g.tabs.length && inGroup(g));
+  // Only one link per screen says "this page" (aria-current="page"): the sub-tab when there is one, otherwise the sidebar tab.
+  // A sidebar tab that holds sub-tabs, or a page deeper inside a section (a contact, an entry), is marked "true" (the current section).
+  const current = (on, href, group) => (on ? (!group && path === href ? 'aria-current="page"' : 'aria-current="true"') : '');
   const roleLabel = { admin: 'Admin', editor: 'Editor', viewer: 'Viewer' }[user.role] || user.role;
 %>
 <!doctype html>
@@ -60,7 +78,7 @@
         <nav class="admin-nav" aria-label="Staff">
           <ul>
             <% navItems.forEach((item) => { %>
-              <li><a href="<%= item.href %>" <%- item.on ? 'aria-current="page"' : '' %>><%- icon(item.iconName, 18) %> <%= item.label %></a></li>
+              <li><a href="<%= item.href %>" <%- current(item.on, item.href, item.group) %>><%- icon(item.iconName, 18) %> <%= item.label %><% if (item.count) { %> <span class="nav-count"><%= item.count %><span class="sr-only"> <%= item.countNote %></span></span><% } %></a></li>
             <% }) %>
           </ul>
         </nav>
@@ -83,3 +101,12 @@
         </div>
       <% } %>
       <main id="main">
+        <% if (subnav) { %>
+          <div class="container">
+            <nav class="admin-subnav" aria-label="<%= subnav.label %>">
+              <% subnav.tabs.forEach((t) => { %>
+                <a href="<%= t.href %>" <%- current(here(t.href), t.href, false) %>><%= t.label %></a>
+              <% }) %>
+            </nav>
+          </div>
+        <% } %>

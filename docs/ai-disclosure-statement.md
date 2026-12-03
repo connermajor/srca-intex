@@ -48,7 +48,7 @@ These are the areas where AI produced a first draft that a person then reviewed.
 **Heber** (from his own 27 log entries) [CONFIRM: Heber]
 - Restyled the public and admin site: the design system, the colors, the home page, and the wording of "How We Work" and Job Creation.
 - Built the 2NF and 3NF tabs of the design sheet from his own 1NF, then the 3NF migration, sample data, the data-model notes and the ERD generator.
-- Built the Where We Work map (with a full-screen mode and project cards), the lite CRM (stages, owners, tags, timeline, consent history, audited CSV export), the staff layout, the staff dashboard and Metrics page with trend charts, and the AI suggestion panel in the CRM.
+- Built the Where We Work map (with a full-screen mode and project cards), the lite CRM (stages, owners, tags, timeline, consent history, audited CSV export), the staff layout, the staff dashboard and Insights page (impact, supporters and trend charts), and the AI suggestion panel in the CRM.
 - Added "Meet the Family", the field photos and the reorganized sections to the About page, and turned Contact into the Get Involved page with a form that changes with the kind of supporter.
 - Set up the custom domain in the AWS and Squarespace consoles: the certificate, the DNS records, the HTTPS listener and the redirect.
 

@@ -215,7 +215,20 @@ h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; letter-spaci
 .admin-nav a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; border-radius: var(--radius-sm);
   color: var(--color-on-dark-muted); text-decoration: none; font-weight: 500; }
 .admin-nav a:hover { background: var(--color-night-2); color: var(--on-dark); }
-.admin-nav a[aria-current="page"] { background: var(--on-dark); color: var(--night); font-weight: 700; box-shadow: inset 4px 0 0 var(--sun); }
+.admin-nav a[aria-current] { background: var(--on-dark); color: var(--night); font-weight: 700; box-shadow: inset 4px 0 0 var(--sun); }
+.nav-count { margin-left: auto; min-width: 24px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--sun); color: var(--night);
+  font-size: 0.8rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+/* Sub-tabs for sections that share one sidebar tab (Projects / Field Review / Organizations; Users / Audit Log). */
+.admin-subnav { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 24px; border-bottom: 1px solid var(--line); }
+.admin-subnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; margin-bottom: -1px; color: var(--ink-2);
+  text-decoration: none; font-weight: 600; border-bottom: 3px solid transparent; }
+.admin-subnav a:hover { color: var(--ocean); border-bottom-color: var(--line); }
+.admin-subnav a[aria-current] { color: var(--night); border-bottom-color: var(--ocean); }
+@media (max-width: 600px) {
+  /* One row on a phone: the tabs scroll sideways instead of wrapping (each is a link, so the keyboard reaches all of them). */
+  .admin-subnav { flex-wrap: nowrap; overflow-x: auto; gap: 0; margin-top: 12px; scrollbar-width: none; }
+  .admin-subnav a { padding: 8px 12px; white-space: nowrap; }
+}
 .admin-side-bottom { margin-top: auto; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.16); display: grid; gap: 12px; }
 .admin-public-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; color: var(--on-dark); font-size: 0.9rem; }
 .admin-public-link:hover { color: var(--sun); }
@@ -985,12 +998,24 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
 .dash-facts.counts dd { font-family: var(--font-head); font-size: 1.6rem; font-weight: 400; text-align: right; }
 .dash-panel-link { margin-top: auto; padding-top: var(--space-2); font-weight: 600; }
 .bar-list { list-style: none; padding: 0; display: grid; gap: 8px; }
-.bar-list li { display: grid; grid-template-columns: minmax(0, 1fr) 3ch; gap: 2px 12px; align-items: baseline; }
+.bar-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(3ch, auto); gap: 2px 12px; align-items: baseline; }
 .bar-list .bar-num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bar-track { grid-column: 1 / -1; width: 100%; height: 8px; display: block; }
 .bar-bg { fill: var(--color-primary-soft); }
 .bar-fill { fill: var(--ocean); }
 .bar-fill.green { fill: var(--color-secondary); }
+.bar-list .bar-detail { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--text-small); }
+/* The Insights page: jump links to its sections, three-across panels on a wide screen, and the contact-type line. */
+.insight-section { padding-top: var(--space-5) !important; }
+.insight-section .dash-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.insight-section .as-of { margin-top: var(--space-4); }
+.jump-links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: var(--space-4); font-weight: 600; }
+.jump-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.type-counts { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--ink-2); }
+.type-counts strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.kpi-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1180px) { .insight-section .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .insight-section .dash-grid, .kpi-row.three { grid-template-columns: 1fr; } }
 .activity-list { list-style: none; padding: 0; display: grid; gap: 10px; }
 .activity-list li { padding-left: 12px; border-left: 3px solid var(--line); }
 .activity-list li.is-warn { border-left-color: var(--err-ink); }
@@ -1020,6 +1045,45 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
 .overview-facts { list-style: none; padding: 0; display: grid; gap: 4px; font-size: 0.95rem; }
 .overview-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: auto; padding-top: var(--space-2); }
 @media (max-width: 640px) { .overview-lead { grid-column: auto; } }
+/* "Needs You Today": a checklist. An open item has an empty box (red when past its goal); a finished one has a checked box and folds into "Done". */
+.todo-box { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-top: 4px; border: 2px solid var(--ocean); border-radius: 6px; background: var(--surface); }
+.todo-item.is-late .todo-box { border-color: var(--err-ink); }
+.todo-box.is-checked { border-color: var(--ok-ink); background: var(--ok-ink); color: #fff; }
+.todo-clear { display: flex; align-items: center; gap: 12px; color: var(--ok-ink); font-weight: 600; }
+.todo-done { border-top: 1px solid var(--line); padding-top: var(--space-3); }
+.todo-done summary { cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; color: var(--ok-ink); font-weight: 700; }
+.todo-done summary::-webkit-details-marker { display: none; }
+.todo-done summary::before { content: ""; width: 8px; height: 8px; margin: 0 12px 0 6px; border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: rotate(-45deg); transition: transform 0.15s ease; }
+.todo-done[open] summary::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .todo-done summary::before { transition: none; } }
+.todo-done .todo-item { padding: 8px 0; }
+.todo-done .todo-what { color: var(--ink-2); }
+.todo-card { display: grid; gap: var(--space-4); border-left: 6px solid var(--ocean); }
+.todo-list { list-style: none; padding: 0; margin: 0; display: grid; }
+.todo-item { display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.todo-item:first-child { border-top: 0; }
+.todo-text { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.todo-what { font-size: 1.02rem; }
+.todo-what .badge { margin-left: 6px; }
+.todo-count { font-family: var(--font-head); font-size: 1.5rem; font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; }
+.todo-why { color: var(--ink-3); font-size: var(--text-small); }
+.todo-go { flex: none; }
+.dash-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.glance-item { display: grid; gap: 2px; padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.glance-item:first-of-type { border-top: 0; padding-top: 0; }
+.glance-item .stat-value { margin-top: 0; }
+.dash-split .follow-list li { display: grid; grid-template-columns: 9ch minmax(0, 1fr) auto; align-items: start; }
+.dash-split .follow-list .follow-what { min-width: 0; }
+.dash-split .follow-late { display: block; }
+@media (max-width: 860px) { .dash-split { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .dash-split .follow-list li { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .todo-item { flex-wrap: wrap; align-items: flex-start; }
+  .todo-text { flex-basis: calc(100% - 38px); }
+  .todo-go { margin-left: 38px; }
+}
+
 
 /* ---------- Metrics page trends (views/admin/metrics.ejs, src/lib/charts.js) ----------
    Two series colors only: the brand blue, and a lighter brand green (#2E8B4F) that passes the colorblind-separation and 3:1 contrast

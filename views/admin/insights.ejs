@@ -1,15 +1,18 @@
 <%# ===================================================================================================
-   views/admin/metrics.ejs: the Metrics page (/admin/metrics), linked from the sidebar and from the Dashboard.
+   views/admin/insights.ejs: the Insights page (/admin/insights; it was called Metrics, and /admin/metrics redirects here).
 
-   Order is by "what should I do today": the headline metric first (field entries waiting for review, with its goal, last week's figure,
-   an "as of" time and the button that starts the work), then small panels that each link to where that work happens. The Dashboard
-   (views/admin/dashboard.ejs) is the overview of the whole admin area and only repeats the headline number. Why this metric: docs/is401/staff-dashboard.md.
+   Five sections, each with a jump link at the top:
+     Today        the headline metric (field entries waiting for review), with its goal, last week's figure, an "as of" time and the
+                  button that starts the work. Why this metric: docs/is401/staff-dashboard.md.
+     Impact       what the APPROVED work adds up to: people served and entries by pillar and province, and how the projects stand.
+     Supporters   the CRM as a picture: where contacts are in the relationship, what new inquiries ask about, how fast staff reply, giving.
+     Trends       the same numbers week by week (src/lib/metrics.js getHistory), as SVG charts from src/lib/charts.js.
+     Field Work   the operational panels: where the waiting entries are, whether the field app is syncing, people waiting on a reply.
+   The period switch (8, 12 or 26 weeks) applies to Supporters and Trends. Impact is "so far", because results accumulate.
 
-   Charts are small inline SVG bars. Every bar is decorative (aria-hidden) and its number is printed as text beside it, so a screen reader or a
-   printout gets the same information. No chart library: the admin site stays light.
-
-   Trends: the "How It Is Going" section draws the same numbers week by week (src/lib/metrics.js getHistory) as SVG charts from
-   src/lib/charts.js. Each chart has a "Show the numbers" table under it, so nothing is read from a line or a color alone.
+   Charts are inline SVG. Every bar is decorative (aria-hidden) and its number is printed as text beside it, and each trend chart has a
+   "Show the numbers" table, so nothing is read from a line or a color alone. No chart library, no inline styles (the CSP forbids them).
+   Account security and the newest audit lines are admin-only, so they are on the Audit Log page, not here.
    =================================================================================================== %>
 <%- include('../partials/admin-header') %>
 <%
@@ -23,23 +26,23 @@
   // "Up 3 from 5 at this time last week": a direction in words, never only an arrow or a color.
   const changeText = (change, before, ago) => change === 0 ? `Same as ${ago} (${before})` : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} from ${before} ${ago}`;
   const dayName = (key) => new Date(key + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-  const ACTIONS = { login: 'Signed in', login_failed: 'Failed sign-in', logout: 'Signed out', field_entry_approve: 'Approved a field entry',
-    field_entry_reject: 'Rejected a field entry', field_entry_reopen: 'Reopened a field entry' };
   const weekLabel = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   const H = history.points;
   const labels = H.map((p) => weekLabel(p.ends));
   const days = (n) => (n === null ? 'No decisions' : `${n} ${n === 1 ? 'day' : 'days'}`);
-  const actionName = (a) => ACTIONS[a] || a.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 %>
 
 <section class="page-head">
   <div class="container">
-    <h1>Metrics</h1>
-    <p class="lead">The numbers that say what needs doing, each calculated live and linked to where you act on it.</p>
-    <nav class="range-switch" aria-label="Trend range">
-      <span class="range-switch-label">Trends over</span>
+    <h1>Insights</h1>
+    <p class="lead">What the work adds up to, who is behind it, and what needs doing today. Calculated live from approved field entries and the CRM.</p>
+    <nav class="jump-links" aria-label="On this page">
+      <a href="#today-h">Today</a><a href="#impact-h">Impact</a><a href="#supporters-h">Supporters</a><a href="#trends-h">Trends</a><a href="#field-h">Field Work</a>
+    </nav>
+    <nav class="range-switch" aria-label="Period">
+      <span class="range-switch-label">Period</span>
       <% history.options.forEach((w) => { %>
-        <a class="range-chip<%= w === history.weeks ? ' is-on' : '' %>" href="/admin/metrics?weeks=<%= w %>#trends-h"<% if (w === history.weeks) { %> aria-current="true"<% } %>><%= w === 26 ? '6 months' : w + ' weeks' %></a>
+        <a class="range-chip<%= w === history.weeks ? ' is-on' : '' %>" href="/admin/insights?weeks=<%= w %>#supporters-h"<% if (w === history.weeks) { %> aria-current="true"<% } %>><%= w === 26 ? '6 months' : w + ' weeks' %></a>
       <% }) %>
     </nav>
   </div>
@@ -85,11 +88,154 @@
   </div>
 </section>
 
-<%# ---- TRENDS: the same numbers, week by week ------------------------------------------------------------------------------ %>
-<section class="section tight trends-section" aria-labelledby="trends-h">
+<%# ---- IMPACT: what the approved work adds up to, so far ---------------------------------------------------------------------- %>
+<% const I = insights; const fmt = (n) => Number(n).toLocaleString('en-US'); const usd = (n) => '$' + fmt(n); %>
+<section class="section tight insight-section" aria-labelledby="impact-h">
   <div class="container">
     <div class="trends-head">
-      <h2 id="trends-h" class="trends-title">How It Is Going</h2>
+      <h2 id="impact-h" class="trends-title">Impact</h2>
+      <p class="muted">Approved field entries only, the same rule as the public results. Pending and rejected entries never count here.</p>
+    </div>
+    <% const activeProjects = I.projects.reduce((t, r) => t + r.active, 0); const allProjects = I.projects.reduce((t, r) => t + r.planned + r.active + r.paused + r.completed, 0); %>
+    <ul class="kpi-row" aria-label="Impact so far">
+      <li class="kpi"><span class="kpi-label">People served</span><span class="kpi-value" data-people-served="<%= I.impact.totalPeople %>"><%= fmt(I.impact.totalPeople) %></span>
+        <span class="kpi-note">From approved entries that report people served</span></li>
+      <li class="kpi"><span class="kpi-label">Approved entries</span><span class="kpi-value" data-approved-entries="<%= I.impact.totalEntries %>"><%= fmt(I.impact.totalEntries) %></span>
+        <span class="kpi-note">Visits, people served, business numbers and stories</span></li>
+      <li class="kpi"><span class="kpi-label">Provinces reached</span><span class="kpi-value"><%= I.impact.byProvince.filter((r) => r.label !== 'No place recorded').length %></span>
+        <span class="kpi-note">With at least one approved entry</span></li>
+      <li class="kpi"><span class="kpi-label">Active projects</span><span class="kpi-value"><%= activeProjects %><small> of <%= allProjects %></small></span>
+        <span class="kpi-note"><a href="/admin/projects">See every project</a></span></li>
+    </ul>
+
+    <div class="dash-grid">
+      <article class="card dash-panel" aria-labelledby="impact-pillar-h">
+        <h3 class="dash-panel-title" id="impact-pillar-h">By Pillar</h3>
+        <% const peopleMax = Math.max(0, ...I.impact.byPillar.map((r) => r.people)); %>
+        <ul class="bar-list" aria-labelledby="impact-pillar-h">
+          <% I.impact.byPillar.forEach((r) => { %>
+            <li><span class="bar-label"><%= r.label %></span><span class="bar-num"><%= fmt(r.people) %></span><%- bar(pct(r.people, peopleMax), 'green') %>
+              <span class="bar-detail"><%= plural(r.entries, 'approved entry', 'approved entries') %> in <%= plural(r.places, 'place') %><% if (r.students) { %>; <%= fmt(r.students) %> students registered<% } %></span></li>
+          <% }) %>
+        </ul>
+        <p class="dash-note">The number is people served. Education entries count students registered instead, shown under the bar.</p>
+      </article>
+
+      <article class="card dash-panel" aria-labelledby="impact-place-h">
+        <h3 class="dash-panel-title" id="impact-place-h">By Province</h3>
+        <% if (!I.impact.byProvince.length) { %>
+          <p class="muted">Nothing approved yet.</p>
+        <% } else { %>
+          <% const provMax = Math.max(...I.impact.byProvince.map((r) => r.entries)); %>
+          <ul class="bar-list" aria-labelledby="impact-place-h">
+            <% I.impact.byProvince.forEach((r) => { %>
+              <li><span class="bar-label"><%= r.label %></span><span class="bar-num"><%= r.entries %></span><%- bar(pct(r.entries, provMax)) %>
+                <span class="bar-detail"><%= fmt(r.people) %> people served</span></li>
+            <% }) %>
+          </ul>
+          <p class="dash-note">Approved entries per province (the six busiest). <a href="/where-we-work">See the public map</a></p>
+        <% } %>
+      </article>
+
+      <article class="card dash-panel" aria-labelledby="projects-h">
+        <h3 class="dash-panel-title" id="projects-h">Projects by Pillar</h3>
+        <% const projMax = Math.max(0, ...I.projects.map((r) => r.active)); %>
+        <ul class="bar-list" aria-labelledby="projects-h">
+          <% I.projects.forEach((r) => { %>
+            <li><span class="bar-label"><%= r.label %></span><span class="bar-num"><%= r.active %> active</span><%- bar(pct(r.active, projMax)) %>
+              <span class="bar-detail"><%= r.planned %> planned, <%= r.paused %> paused, <%= r.completed %> completed</span></li>
+          <% }) %>
+        </ul>
+        <p class="dash-panel-link"><a href="/admin/projects">Open Projects</a></p>
+      </article>
+    </div>
+    <p class="as-of">As of <%= when(I.asOf) %>.</p>
+  </div>
+</section>
+
+<%# ---- SUPPORTERS: the CRM as a picture, for the chosen period ---------------------------------------------------------------- %>
+<section class="section tight insight-section" aria-labelledby="supporters-h">
+  <div class="container">
+    <div class="trends-head">
+      <h2 id="supporters-h" class="trends-title">Supporters</h2>
+      <p class="muted">Inquiries and giving from the last <%= I.weeks === 26 ? 'six months' : I.weeks + ' weeks' %>. The relationship stages count every contact in the CRM.</p>
+    </div>
+    <ul class="kpi-row" aria-label="Supporters in the period">
+      <li class="kpi"><span class="kpi-label">Inquiries received</span><span class="kpi-value" data-inquiries="<%= I.inquiries.received %>"><%= I.inquiries.received %></span>
+        <span class="kpi-note"><%= I.inquiries.answered %> answered so far</span></li>
+      <li class="kpi"><span class="kpi-label">Typical time to reply</span>
+        <span class="kpi-value"><%= I.inquiries.medianReplyDays === null ? '–' : I.inquiries.medianReplyDays %><% if (I.inquiries.medianReplyDays !== null) { %><small> <%= I.inquiries.medianReplyDays === 1 ? "day" : "days" %></small><% } %></span>
+        <span class="kpi-note"><%= I.inquiries.medianReplyDays === null ? 'No replies recorded yet' : 'Median, for inquiries answered. The goal is 5 business days.' %></span></li>
+      <li class="kpi"><span class="kpi-label">Given</span><span class="kpi-value" data-given-usd="<%= I.giving.totalUsd %>"><%= usd(I.giving.totalUsd) %></span>
+        <span class="kpi-note"><%= I.giving.gifts ? `${plural(I.giving.gifts, 'gift')} from ${plural(I.giving.orgs, 'organization')}` : 'No gifts recorded in this period' %></span></li>
+      <li class="kpi"><span class="kpi-label">Partners and donors</span>
+        <span class="kpi-value"><%= (I.supporters.stages.find((s) => s.code === 'partner_donor') || { n: 0 }).n %><small> of <%= I.supporters.total %></small></span>
+        <span class="kpi-note">Contacts at the Partner or Donor stage</span></li>
+    </ul>
+
+    <div class="dash-grid">
+      <article class="card dash-panel" aria-labelledby="pipeline-h">
+        <h3 class="dash-panel-title" id="pipeline-h">Relationship Stages</h3>
+        <% const stageMax = Math.max(0, ...I.supporters.stages.map((r) => r.n)); %>
+        <ol class="bar-list" aria-labelledby="pipeline-h">
+          <% I.supporters.stages.forEach((r) => { %>
+            <li><span class="bar-label"><a href="/admin/crm?stage=<%= r.code %>"><%= names.stage[r.code] || r.code %></a></span><span class="bar-num"><%= r.n %></span><%- bar(pct(r.n, stageMax)) %></li>
+          <% }) %>
+        </ol>
+        <h4 class="dash-sub" id="types-h">By type</h4>
+        <p class="type-counts">
+          <% I.supporters.types.forEach((r, i) => { %><span><strong><%= r.n %></strong> <%= (names.type[r.code] || r.code).toLowerCase() %><%= r.n === 1 ? '' : 's' %></span><% }) %>
+        </p>
+        <p class="dash-panel-link"><a href="/admin/crm">Open CRM</a></p>
+      </article>
+
+      <article class="card dash-panel" aria-labelledby="asks-h">
+        <h3 class="dash-panel-title" id="asks-h">What Inquiries Ask About</h3>
+        <h4 class="dash-sub" id="ask-pillar-h">Pillar of interest</h4>
+        <% const askMax = Math.max(0, ...I.inquiries.byPillar.map((r) => r.n)); %>
+        <ul class="bar-list" aria-labelledby="ask-pillar-h">
+          <% I.inquiries.byPillar.forEach((r) => { %>
+            <li><span class="bar-label"><%= r.label %></span><span class="bar-num"><%= r.n %></span><%- bar(pct(r.n, askMax), 'green') %></li>
+          <% }) %>
+        </ul>
+        <h4 class="dash-sub" id="ask-help-h">Help offered</h4>
+        <% if (!I.inquiries.bySupport.length) { %>
+          <p class="muted">No offers of help in this period.</p>
+        <% } else { %>
+          <% const helpMax = Math.max(...I.inquiries.bySupport.map((r) => r.n)); %>
+          <ul class="bar-list" aria-labelledby="ask-help-h">
+            <% I.inquiries.bySupport.forEach((r) => { %>
+              <li><span class="bar-label"><%= names.support[r.code] || r.code %></span><span class="bar-num"><%= r.n %></span><%- bar(pct(r.n, helpMax), 'green') %></li>
+            <% }) %>
+          </ul>
+        <% } %>
+        <p class="dash-note">An inquiry can name more than one pillar, so these can add up to more than the inquiries received.</p>
+      </article>
+
+      <article class="card dash-panel" aria-labelledby="giving-h">
+        <h3 class="dash-panel-title" id="giving-h">Where Gifts Go</h3>
+        <% if (!I.giving.byPillar.length) { %>
+          <p class="muted">No gifts recorded in this period.</p>
+        <% } else { %>
+          <% const giveMax = Math.max(...I.giving.byPillar.map((r) => r.usd)); %>
+          <ul class="bar-list" aria-labelledby="giving-h">
+            <% I.giving.byPillar.forEach((r) => { %>
+              <li><span class="bar-label"><%= r.label %></span><span class="bar-num"><%= usd(r.usd) %></span><%- bar(pct(r.usd, giveMax)) %></li>
+            <% }) %>
+          </ul>
+          <p class="dash-note">By the pillar of the project a gift was designated to. In US dollars.</p>
+        <% } %>
+        <p class="dash-panel-link"><a href="/admin/partner_orgs">Open Organizations</a></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<%# ---- TRENDS: the same numbers, week by week ------------------------------------------------------------------------------ %>
+<section class="section tight insight-section" aria-labelledby="trends-h">
+  <div class="container">
+    <div class="trends-head">
+      <h2 id="trends-h" class="trends-title">Trends</h2>
       <p class="muted">The last <%= history.weeks === 26 ? 'six months' : history.weeks + ' weeks' %>, one point per week. Each week ends at the same time of day as this page (UTC). Point at a week to see its numbers.</p>
     </div>
 
@@ -110,7 +256,7 @@
       </li>
       <li class="kpi">
         <span class="kpi-label">Typical time to a decision</span>
-        <span class="kpi-value"><%= t.typicalDays === null ? '–' : t.typicalDays %><% if (t.typicalDays !== null) { %><small> days</small><% } %></span>
+        <span class="kpi-value"><%= t.typicalDays === null ? '–' : t.typicalDays %><% if (t.typicalDays !== null) { %><small> <%= t.typicalDays === 1 ? "day" : "days" %></small><% } %></span>
         <span class="kpi-note">
           <% if (t.typicalDays === null) { %>Nothing decided yet
           <% } else if (t.typicalDays <= history.goalDays) { %><span class="badge stage-partner_donor">Within goal</span> of <%= history.goalDays %> days
@@ -212,15 +358,19 @@
   </div>
 </section>
 
-<%# ---- SUPPORTING PANELS --------------------------------------------------------------------------------------------------- %>
-<section class="section tight dash-panels-section" aria-label="Supporting panels">
+<%# ---- FIELD WORK: the operational panels, each linking to where that work happens ------------------------------------------ %>
+<section class="section tight insight-section" aria-labelledby="field-h">
   <div class="container">
+    <div class="trends-head">
+      <h2 id="field-h" class="trends-title">Field Work</h2>
+      <p class="muted">Where the waiting entries are, whether phones are reaching the server, and who is waiting on a reply.</p>
+    </div>
     <div class="dash-grid">
 
       <%# Where the waiting entries are, so a reviewer who knows one pillar or one province can take those. %>
       <article class="card dash-panel" aria-labelledby="where-h">
-        <h2 class="dash-panel-title" id="where-h">Where the Waiting Entries Are</h2>
-        <h3 class="dash-sub" id="pillar-h">By pillar</h3>
+        <h3 class="dash-panel-title" id="where-h">Where the Waiting Entries Are</h3>
+        <h4 class="dash-sub" id="pillar-h">By pillar</h4>
         <ul class="bar-list" aria-labelledby="pillar-h">
           <% const pillarMax = Math.max(0, ...waiting.byPillar.map((r) => r.n)); %>
           <% waiting.byPillar.forEach((r) => { %>
@@ -228,7 +378,7 @@
               <%- bar(pct(r.n, pillarMax)) %></li>
           <% }) %>
         </ul>
-        <h3 class="dash-sub" id="place-h">By place (busiest five)</h3>
+        <h4 class="dash-sub" id="place-h">By place (busiest five)</h4>
         <% if (!waiting.byPlace.length) { %>
           <p class="muted">Nothing is waiting.</p>
         <% } else { %>
@@ -245,7 +395,7 @@
 
       <%# Is the field app reaching the server? A quiet week can mean a phone with no signal, not a quiet field team. %>
       <article class="card dash-panel" aria-labelledby="sync-h">
-        <h2 class="dash-panel-title" id="sync-h">Field App Sync</h2>
+        <h3 class="dash-panel-title" id="sync-h">Field App Sync</h3>
         <p class="dash-big"><%= sync.received %> <span>received in the last 7 days</span></p>
         <p class="dash-note"><%= changeText(sync.change, sync.previous, 'the 7 days before') %>.
           <%= plural(sync.photos, 'photo') %> with them.</p>
@@ -266,7 +416,7 @@
 
       <%# The lite CRM: people waiting on SR&amp;C. Everyone signed in sees it (viewers can read the CRM). %>
       <article class="card dash-panel" aria-labelledby="crm-h">
-        <h2 class="dash-panel-title" id="crm-h">People Waiting on Us</h2>
+        <h3 class="dash-panel-title" id="crm-h">People Waiting on Us</h3>
         <dl class="dash-facts counts">
           <div><dt><a href="/admin/crm?overdue=1">Inquiries past the 5-business-day goal</a></dt><dd class="<%= crm.overdue ? 'due-now' : '' %>"><%= crm.overdue %></dd></div>
           <div><dt>Inquiries waiting for a reply</dt><dd><%= crm.new_inquiries %></dd></div>
@@ -276,39 +426,6 @@
         <p class="dash-panel-link"><a href="/admin/crm">Open CRM</a> (<%= plural(crm.contacts, 'contact') %>)</p>
       </article>
 
-      <%# Admins only: are the staff accounts protected, and is anyone trying passwords? %>
-      <% if (metrics.admin) { %>
-        <article class="card dash-panel" aria-labelledby="security-h">
-          <h2 class="dash-panel-title" id="security-h">Account Security</h2>
-          <dl class="dash-facts counts">
-            <div><dt>Staff with two-step sign-in on</dt><dd><%= metrics.admin.twoStepOn %> of <%= metrics.admin.staff %></dd></div>
-            <div><dt>Sign-ins in the last 7 days</dt><dd><%= metrics.admin.signIns %></dd></div>
-            <div><dt>Failed sign-ins in the last 7 days</dt><dd class="<%= metrics.admin.failedSignIns ? 'due-now' : '' %>"><%= metrics.admin.failedSignIns %></dd></div>
-          </dl>
-          <p class="dash-note"><%= metrics.admin.twoStepOn === metrics.admin.staff ? 'Everyone is protected.' : 'The rest turn it on at their next sign-in.' %></p>
-          <p class="dash-panel-link"><a href="/admin/users">Manage Users</a></p>
-        </article>
-      <% } %>
-
-      <%# Admins only: the newest audit-log lines, so an unexpected export or failed sign-in is noticed the same day. %>
-      <% if (activity) { %>
-        <article class="card dash-panel" aria-labelledby="activity-h">
-          <h2 class="dash-panel-title" id="activity-h">Recent Activity</h2>
-          <% if (!activity.length) { %>
-            <p class="muted">Nothing recorded yet.</p>
-          <% } else { %>
-            <ol class="activity-list" aria-labelledby="activity-h">
-              <% activity.forEach((a) => { %>
-                <li class="<%= a.action === 'login_failed' ? 'is-warn' : '' %>">
-                  <span class="activity-what"><%= actionName(a.action) %><% if (a.detail && a.detail.toLowerCase() !== actionName(a.action).toLowerCase()) { %>: <%= clip(a.detail, 70) %><% } %></span>
-                  <span class="crm-sub"><%= a.actor_email || 'Someone not signed in' %>, <%= when(a.created_at) %></span>
-                </li>
-              <% }) %>
-            </ol>
-          <% } %>
-          <p class="dash-panel-link"><a href="/admin/audit">Open the Audit Log</a></p>
-        </article>
-      <% } %>
     </div>
   </div>
 </section>
