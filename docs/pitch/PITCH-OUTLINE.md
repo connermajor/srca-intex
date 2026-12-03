@@ -76,7 +76,7 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 - Sign in with a password and a code from the phone (two-step)
 - [FILL: review queue: approve an entry; the public number changes and shows today's date]
-- [FILL: the CRM: an inquiry arrives, the AI suggests a category and drafts a reply, a person edits the draft and copies it into their own email; nothing is sent from the CRM]
+- [FILL: the CRM: an inquiry arrives, the keyword rules suggest a type, pillar, owner and priority and a template draft reply (the screen names the engine), a person edits the draft and copies it into their own email; nothing is sent from the CRM]
 - The audit log shows who did what
 
 **Say:** Show the staff experience is simple (faculty asked for simplicity). Sign in. Approve one field entry and refresh the public home page: the number moves. Open the CRM, show an inquiry, the suggested category and drafted reply, edit one sentence, then copy it into your own email and set the status to Responded (the CRM never sends it for you: say so, it is a safety feature). Open the audit log and show your own actions in it. Heber can say how a staff member with no developer help does this (admin guide). [FILL] items depend on features still being built; cut any that are not finished and say so.
@@ -106,8 +106,9 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 - Sorts new inquiries by type and pillar; drafts a first reply
 - A human reads and approves every output before it reaches anyone
 - No names of people served and no photos are sent to the AI service
-- Service: Amazon Bedrock inside our own AWS account, called with the servers' role (no key to leak). It only suggests; a person approves. Accuracy: [FILL: __ of 30 correct on the model run, plus __ of __ on messages teammates wrote]. Monthly cost: [FILL: $__]
-- When the AI is off or down, the CRM falls back to plain keyword rules and names the engine on screen. The public form never calls the AI, so visitors are never affected. Tested by simulating failures
+- Built for Amazon Bedrock inside our own AWS account (no key to leak). On 2026-12-03 AWS refused every model for our account (a 403 error), so today it runs on plain keyword rules, at $0. A person approves every suggestion
+- Accuracy on our 30 test inquiries, keyword rules only: type 30 of 30, pillar 24 of 30, priority 29 of 30. We wrote those messages ourselves, so it is not proof for real visitors. SR&C can switch a model on later with one setting
+- This is the "AI unavailable" behavior the brief asks us to document, running for real: the CRM names the engine on screen, and the public form never calls the AI, so visitors are never affected
 
 **Say:** The brief requires: human approval, no beneficiary personal information or non-consented photos to the AI, documentation of the service, data it receives, monthly cost, behavior when it is unavailable, and an accuracy test on at least 30 inquiries. Say each in plain words. If the AI features are not finished, say so and show the design instead; do not imply it works.
 
@@ -122,7 +123,7 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 | Load balancer, two servers, public addresses | $48 to $54 |
 | Database (small, single instance, 7-day backups) | $14 |
 | Photos, secrets, logs, domain, email | $3 to $9 |
-| AI service (optional) | [FILL: $__ after the model run] |
+| AI service (not enabled) | $0 today |
 | Total, running all month | About $64 to $80 (likeliest $67), from the AWS price list read on 2026-12-02. The project week costs about $10 to $15 |
 
 **Say:** Give the range and say what drives it. Say SR&C owns every account and the domain, and that we chose the cheaper database option (and why: no pause delay in a demo). Say plainly that for this week it is running only a few days, so the real spend is a fraction of this. Name the three biggest levers and what each would cost to change. Prices are approximate and must be re-checked in the AWS Pricing Calculator before presenting.

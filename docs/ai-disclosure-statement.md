@@ -13,7 +13,7 @@ We used AI tools, mainly Claude (Anthropic) through Claude Code, as a pair-progr
 | Tool | Who used it | For what |
 |---|---|---|
 | Claude (Anthropic), through Claude Code on a laptop | Conner | Planning, code, tests, documentation, the logo files, the pitch skeleton, checks (details below) |
-| Amazon Bedrock (a Claude model), called from our own AWS account | Part of the product, not a tool a teammate uses | Suggesting an inquiry's type, pillar, owner and priority, and drafting a reply for staff to edit. Off until a model is switched on; keyword rules are used until then |
+| Amazon Bedrock (a Claude model), called from our own AWS account | Part of the product, not a tool a teammate uses | Suggesting an inquiry's type, pillar, owner and priority, and drafting a reply for staff to edit. Not running today: AWS refused model access for our account, so keyword rules are used (see section 8) |
 | [FILL: tool] | [FILL: person] | [FILL: what for] |
 
 The repository's `AI-DISCLOSURE.md` is the running log: one line per meaningful use, with what the AI did and what we did ourselves.
@@ -96,16 +96,16 @@ We keep this list because the brief asks us to "make sure it handles edge cases 
 
 ## 8. AI Inside the Product
 
-The brief asks for AI features that save staff time, and requires the following. Built: inquiry triage and a drafted reply. Not built, by choice: donor updates and newsletters. Three answers still need real numbers after the model is switched on and tested (marked below).
+The brief asks for AI features that save staff time, and requires the following. Built: inquiry triage and a drafted reply. Not built, by choice: donor updates and newsletters. **Not running on a real model today:** AWS would not let our account use one. On 2026-12-03 we tried Claude Haiku 5.5 on Amazon Bedrock; both the console Playground and the command line returned a 403 error ("not available for this account... contact AWS Sales"), and the other low-cost models we tried were refused as well. We could not change that from our side, so the helper runs on plain keyword rules, which is also the behavior the brief asks us to document for when the AI service is unavailable. We chose not to bolt on a different AI service before the deadline: it would send visitors' messages outside our AWS account and needs a paid key and a privacy decision that belong to SR&C. How SR&C switches a model on later is in `docs/ai/ai-services.md`.
 
 | Requirement from the brief | Our answer |
 |---|---|
-| Which AI service is used | Amazon Bedrock inside our own AWS account, called with the web servers' AWS role (no API key to leak). Model: [FILL: model name, once it is switched on] |
+| Which AI service is used | Amazon Bedrock inside our own AWS account, called with the web servers' AWS role (no API key to leak). **Designed for** a Claude model on Bedrock, **not enabled** (AWS refused access). Today: our own keyword rules |
 | What data it receives | Only the visitor's message, with email addresses, links and phone numbers blanked out first, plus up to three short answers from the form. Never the person's name, email or phone, never photos, nothing about the people SR&C serves. A name the visitor types inside their own message is not removed (`docs/ai/ai-services.md`) |
-| Monthly cost | About 1,000 input and 200 output tokens per inquiry, so a few cents at a few dozen inquiries a month. [FILL: the exact price of the chosen model] |
+| Monthly cost | About 1,000 input and 200 output tokens per inquiry, so a few cents at a few dozen inquiries a month. **$0 today**, because no model is enabled. |
 | What the feature does when the service is unavailable | Staff still get a suggestion, from plain keyword rules, and the screen names which engine made it. The public form never calls the AI, so visitors are never affected. We tested this by simulating failures |
 | A human approves everything before it reaches anyone outside SR&C | The CRM screen shows the suggestion and staff Accept it or change it, and every accept or override is logged. The drafted reply sits in an editable box marked "Never sent from here"; nothing in the code sends it. Staff copy it into their own email. The model's answer is also checked against fixed lists, so a message that says "ignore your instructions" cannot make it return anything else |
-| Accuracy on at least 30 real or realistic inquiries | The keyword fallback gets the inquiry type right on 30 of 30 of our own test messages, but one person wrote both the messages and the keywords, so that is not evidence about real visitors. The model: [FILL: __ of 30, plus __ of __ on messages teammates wrote, and what the mistakes were] |
+| Accuracy on at least 30 real or realistic inquiries | The keyword fallback gets the inquiry type right on 30 of 30 of our own test messages, but one person wrote both the messages and the keywords, so that is not evidence about real visitors. The model: **not run**, because AWS refused access. The keyword rules' full result on our 30 messages: inquiry type 30 of 30, pillar 24 of 30, priority 29 of 30, all three correct for 23 of 30. The misses were the pillar on messages that mention two pillars or none, and one priority we scored differently. We did not get messages written by teammates in time, so we do not claim these numbers for real visitors. |
 
 ## 9. Each Person's Statement
 
