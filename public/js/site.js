@@ -18,6 +18,38 @@
     });
   });
 
+  // Public page section menus: hover/focus opens on desktop; the labeled Sections button toggles on touch screens.
+  var sectionMenuButtons = Array.prototype.slice.call(document.querySelectorAll('.nav-dropdown-toggle'));
+  var closeSectionMenus = function (except) {
+    sectionMenuButtons.forEach(function (button) {
+      var item = button.closest('.nav-item');
+      if (item !== except) {
+        item.classList.remove('is-open');
+        button.setAttribute('aria-expanded', 'false');
+      }
+    });
+  };
+  sectionMenuButtons.forEach(function (button) {
+    button.addEventListener('click', function (event) {
+      event.stopPropagation();
+      var item = button.closest('.nav-item');
+      var open = !item.classList.contains('is-open');
+      closeSectionMenus(item);
+      item.classList.toggle('is-open', open);
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('.site-nav')) closeSectionMenus();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      closeSectionMenus();
+      var focusedToggle = document.activeElement;
+      if (focusedToggle && focusedToggle.classList.contains('nav-dropdown-toggle')) focusedToggle.focus();
+    }
+  });
+
   // Hide the sticky header while moving down the page; bring it back on upward scroll.
   var siteHeader = document.querySelector('.site-header');
   var siteNav = document.getElementById('site-nav');     // the menu inside the header: it must stay visible while it is open
@@ -78,18 +110,21 @@
   if (countTargets.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     var numberFormat = new Intl.NumberFormat('en-US');
     var animateCount = function (element) {
+      if (element.getAttribute('data-countup-state') === 'started' || element.getAttribute('data-countup-state') === 'complete') return;
+      element.setAttribute('data-countup-state', 'started');
       var target = Number(element.getAttribute('data-countup'));
       var suffix = element.getAttribute('data-count-plus') === 'true' ? '+' : '';
       var duration = 1500;
       var startTime = null;
-      element.textContent = '0' + suffix;
+      element.textContent = '0';
       var tick = function (now) {
         if (startTime === null) startTime = now;
         var progress = Math.min((now - startTime) / duration, 1);
         var eased = 1 - Math.pow(1 - progress, 3);
         var value = progress === 1 ? target : Math.floor(target * eased);
-        element.textContent = numberFormat.format(value) + suffix;
+        element.textContent = numberFormat.format(value) + (progress === 1 ? suffix : '');
         if (progress < 1) window.requestAnimationFrame(tick);
+        else element.setAttribute('data-countup-state', 'complete');
       };
       window.requestAnimationFrame(tick);
     };
@@ -101,14 +136,14 @@
             animateCount(entry.target);
           }
         });
-      }, { threshold: 0.45 });
+      }, { threshold: 0.2, rootMargin: '0px 0px -8% 0px' });
       countTargets.forEach(function (element) { countObserver.observe(element); });
     } else {
       countTargets.forEach(animateCount);
     }
   }
 
-  // Homepage work photos open in a keyboard-accessible, full-size viewer.
+  // Work photos open in a keyboard-accessible, full-size viewer.
   var lightbox = document.getElementById('results-lightbox');
   var galleryPhotos = Array.prototype.slice.call(document.querySelectorAll('[data-gallery-photo]'));
   if (lightbox && galleryPhotos.length && typeof lightbox.showModal === 'function') {

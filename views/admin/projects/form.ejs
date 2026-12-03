@@ -27,7 +27,7 @@
       <%- include('../crm/field', { id: 'f-name', name: 'project_name', label: 'Project Name', type: 'text', required: true, value: v('project_name'), max: 160, error: errors.project_name,
           hint: 'The name field staff will see in the app, for example "Tetere School Fees" or "Honiara Cafe".' }) %>
       <%- include('../crm/field', { id: 'f-pillar', name: 'pillar_code', label: 'Pillar', type: 'select', required: true, value: v('pillar_code'), options: PILLAR_OPTIONS, empty: 'Choose one', error: errors.pillar_code,
-          hint: 'SR&C\'s own businesses (the cafe, the farm) are Job Creation projects. The app lists them as businesses.' }) %>
+          hint: 'SR&C\'s own businesses (the cafe, the farm) are Small-Business Job Creation projects. The app lists them as businesses.' }) %>
       <%- include('../crm/field', { id: 'f-status', name: 'project_status', label: 'Status', type: 'select', required: true, value: v('project_status'), options: STATUS_OPTIONS, error: errors.project_status,
           hint: 'Planned, Active and Paused projects appear in the field app. Completed ones do not.' }) %>
       <%- include('../crm/field', { id: 'f-start', name: 'project_start_date', label: 'Start Date (Optional)', type: 'text', value: v('project_start_date'), max: 10, error: errors.project_start_date, hint: 'Year-month-day, for example 2026-12-01.' }) %>

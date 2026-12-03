@@ -41,11 +41,42 @@
       </button>
 
       <nav id="site-nav" class="site-nav" aria-label="Main">
-        <a href="/" <%- path === '/' ? 'aria-current="page"' : '' %>>Home</a>
-        <a href="/about" <%- path.startsWith('/about') ? 'aria-current="page"' : '' %>>About</a>
-        <a href="/where-we-work" <%- path.startsWith('/where-we-work') || path.startsWith('/our-work') ? 'aria-current="page"' : '' %>>Where We Work</a>
-        <a href="/our-businesses" <%- path.startsWith('/our-businesses') ? 'aria-current="page"' : '' %>>Our Businesses</a>
-        <a href="/get-involved" <%- path.startsWith('/get-involved') ? 'aria-current="page"' : '' %>>Get Involved</a>
+        <div class="nav-item">
+          <a href="/" <%- path === '/' ? 'aria-current="page"' : '' %>>Home</a>
+          <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="home-sections" aria-label="Show Home sections"><span>Sections</span></button>
+          <div class="nav-dropdown" id="home-sections" aria-label="Home sections">
+            <a href="/#hero-h">Welcome</a><a href="/#home-pillars-h">Our Focus</a><a href="/#results-h">Our Results</a>
+          </div>
+        </div>
+        <div class="nav-item">
+          <a href="/about" <%- path.startsWith('/about') ? 'aria-current="page"' : '' %>>About</a>
+          <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="about-sections" aria-label="Show About sections"><span>Sections</span></button>
+          <div class="nav-dropdown" id="about-sections" aria-label="About sections">
+            <a href="/about#about-title">Our Mission</a><a href="/about#how-h">How We Work</a><a href="/about#founders-h">Meet the Family</a><a href="/about#who-we-are-h">Who We Are</a><a href="/about#governance-h">Governance &amp; Reports</a>
+          </div>
+        </div>
+        <div class="nav-item">
+          <a href="/where-we-work" <%- path.startsWith('/where-we-work') || path.startsWith('/our-work') ? 'aria-current="page"' : '' %>>Where We Work</a>
+          <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="work-sections" aria-label="Show Where We Work sections"><span>Sections</span></button>
+          <div class="nav-dropdown" id="work-sections" aria-label="Where We Work sections">
+            <a href="/where-we-work#places-heading">Project Map</a><a href="/where-we-work#businesses-h">Local Businesses</a><a href="/where-we-work#field-gallery-h">Photos from the Field</a>
+          </div>
+        </div>
+        <div class="nav-item">
+          <a href="/get-involved" <%- path.startsWith('/get-involved') ? 'aria-current="page"' : '' %>>Get Involved</a>
+          <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="involved-sections" aria-label="Show Get Involved sections"><span>Sections</span></button>
+          <div class="nav-dropdown" id="involved-sections" aria-label="Get Involved sections">
+            <a href="/get-involved#ways-h">Ways to Help</a><a href="/get-involved#pathways-section">Donors, Universities &amp; Businesses</a><a href="/get-involved#next-h">What Happens Next</a><a href="/get-involved#done-h">Results So Far</a><a href="/get-involved#trust-h">Our Commitments</a>
+          </div>
+        </div>
+        <%# The slash avoids a stale browser cache of the old permanent /contact redirect. %>
+        <div class="nav-item">
+          <a href="/contact/" <%- path.startsWith('/contact') ? 'aria-current="page"' : '' %>>Contact</a>
+          <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="contact-sections" aria-label="Show Contact sections"><span>Sections</span></button>
+          <div class="nav-dropdown" id="contact-sections" aria-label="Contact sections">
+            <a href="/contact/#contact-form-h">Send Us a Message</a><a href="/contact/#contact-options-h">Who to Contact</a>
+          </div>
+        </div>
       </nav>
     </div>
   </header>

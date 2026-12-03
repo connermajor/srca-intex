@@ -2,10 +2,13 @@
 <div class="stat-grid">
   <% stats.forEach((s) => { %>
     <div class="stat">
-      <p class="stat-value" data-countup="<%= s.value %>" data-count-plus="<%= s.plus ? 'true' : 'false' %>" aria-label="<%= s.value.toLocaleString('en-US') %><%= s.plus ? '+' : '' %>"><%= s.value.toLocaleString('en-US') %><%= s.plus ? '+' : '' %></p>
+      <p class="stat-value" aria-label="<%= s.value.toLocaleString('en-US') %><%= s.plus ? '+' : '' %>">
+        <span class="stat-value-fallback"><%= s.value.toLocaleString('en-US') %><%= s.plus ? '+' : '' %></span>
+        <span class="stat-value-count" data-countup="<%= s.value %>" data-count-plus="<%= s.plus ? 'true' : 'false' %>" aria-hidden="true">0</span>
+      </p>
       <p class="stat-label"><%= s.label %></p>
       <p class="stat-detail"><%= s.detail %></p>
     </div>
   <% }) %>
 </div>
-<p class="asof" data-baseline-as-of="<%= results.asOf %>">As of <%= results.asOfLabel %>. Source: <%= results.source %>.</p>
+<p class="asof stats-source-note" data-baseline-as-of="<%= results.asOf %>">These are SR&amp;C’s official reported program totals. As of <%= results.asOfLabel %>. Source: <%= results.source %>.</p>

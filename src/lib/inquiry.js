@@ -17,7 +17,7 @@ const crypto = require('node:crypto');
 // [stored code, label shown to people]. Codes are what the database stores; labels are what people read.
 const INQUIRY_TYPES = [['donor', 'Individual Donor'], ['funder', 'Institutional Funder'], ['university', 'University'],
   ['business', 'Business'], ['volunteer_mentor', 'Volunteer or Mentor'], ['other', 'Other']];
-const PILLARS = [['education', 'Education'], ['basic_human_needs', 'Clean Water and Shelter'], ['job_creation', 'Job Creation']];
+const PILLARS = [['education', 'Education'], ['basic_human_needs', 'Clean Water & Shelter'], ['job_creation', 'Small-Business Job Creation']];
 const SUPPORT_TYPES = [['funding', 'Funding'], ['student_projects', 'Student Projects'], ['mentoring', 'Mentoring'],
   ['expertise', 'Expertise'], ['in_kind', 'In-Kind Support']];
 const GIVING_RANGES = [['under_500', 'Under $500'], ['500_2500', '$500 to $2,500'], ['2500_10000', '$2,500 to $10,000'],
