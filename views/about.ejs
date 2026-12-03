@@ -13,10 +13,12 @@
       <div class="about-hero-photo about-carousel" data-about-carousel role="region" aria-roledescription="carousel" aria-label="SR&C in the Solomon Islands">
         <div class="about-carousel-stage">
           <% aboutPhotos.forEach((item, index) => { %>
-            <figure class="about-carousel-slide<%= index === 0 ? ' is-active' : '' %>" data-slide role="group" aria-roledescription="slide" aria-label="<%= index + 1 %> of <%= aboutPhotos.length %>" <%= index === 0 ? '' : 'hidden' %>>
+            <div class="about-carousel-slide<%= index === 0 ? ' is-active' : '' %>" data-slide role="group" aria-roledescription="slide" aria-label="<%= index + 1 %> of <%= aboutPhotos.length %>" <%= index === 0 ? '' : 'hidden' %>>
+              <figure>
               <img src="<%= item.src %>" alt="<%= item.alt %>" width="1200" height="900" <%= index === 0 ? 'fetchpriority="high"' : 'loading="lazy"' %>>
               <figcaption><%= item.caption %></figcaption>
-            </figure>
+              </figure>
+            </div>
           <% }); %>
         </div>
         <button class="about-carousel-arrow about-carousel-prev" type="button" data-prev aria-label="Previous photo">‹</button>
