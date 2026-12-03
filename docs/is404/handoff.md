@@ -13,7 +13,7 @@
 | **Website address** | https://www.solomonrise-care.org |
 | **Elastic Beanstalk environment** | `srca-intex-prod`, application `srca-intex` |
 | **AWS Region** | us-west-2 (Oregon), across two Availability Zones |
-| **Database** | RDS for PostgreSQL, `srca-db`, class db.t4g.micro, Availability Zone us-west-2b [FILL: engine version, printed by the evidence script] |
+| **Database** | RDS for PostgreSQL, `srca-db`, class db.t4g.micro, Availability Zone us-west-2b; PostgreSQL 18.3, a single instance (no standby), private (not publicly accessible), encrypted, with 7-day automated backups |
 | **Date this was written** | 2026-12-03 |
 
 ## 1. The Live Website
@@ -28,7 +28,51 @@ curl -i http://www.solomonrise-care.org/health/live       # expect: 301 with a L
 curl -i https://www.solomonrise-care.org/health/ready     # expect: HTTP/2 200  {"status":"ready"}
 ```
 
-[FILL: paste the three results here]
+Results from AWS CloudShell on 2026-12-03 (09:25 UTC), outside any company network. The security headers are shown on the first response; the third is shortened to its status and body.
+
+```text
+$ curl -sS -i --max-time 20 https://www.solomonrise-care.org/health/live
+HTTP/2 200 
+date: Thu, 03 Dec 2026 09:25:24 GMT
+content-type: application/json; charset=utf-8
+content-length: 17
+server: nginx
+content-security-policy: default-src 'self';script-src 'self';style-src 'self';font-src 'self';img-src 'self' data: blob: https://images.unsplash.com https://tile.openstreetmap.org;connect-src 'self';form-action 'self';frame-ancestors 'none';base-uri 'self';object-src 'none'
+cross-origin-opener-policy: same-origin
+cross-origin-resource-policy: same-origin
+origin-agent-cluster: ?1
+referrer-policy: no-referrer
+strict-transport-security: max-age=31536000; includeSubDomains
+x-content-type-options: nosniff
+x-dns-prefetch-control: off
+x-download-options: noopen
+x-frame-options: SAMEORIGIN
+x-permitted-cross-domain-policies: none
+x-xss-protection: 0
+etag: W/"11-oM4ub/mmEIwBlYTbXJnDIjZC0yg"
+
+{"status":"live"}
+
+$ curl -sS -i --max-time 20 http://www.solomonrise-care.org/health/live
+HTTP/1.1 301 Moved Permanently
+Server: awselb/2.0
+Date: Thu, 03 Dec 2026 09:25:24 GMT
+Content-Type: text/html
+Content-Length: 134
+Connection: keep-alive
+Location: https://www.solomonrise-care.org:443/health/live
+...
+
+$ curl -sS -i --max-time 20 https://www.solomonrise-care.org/health/ready
+HTTP/2 200 
+date: Thu, 03 Dec 2026 09:25:24 GMT
+content-type: application/json; charset=utf-8
+{"status":"ready"}
+```
+
+The certificate and the redirect were also checked separately from CloudShell:
+
+![HTTPS 200, HTTP 301 and the Amazon certificate, from AWS CloudShell](evidence/https-check.png)
 
 ## 2. Elastic Beanstalk Saved Configuration (Full Text)
 
@@ -37,8 +81,78 @@ How it was produced: Elastic Beanstalk, application `srca-intex`, **Saved config
 **Before pasting:** names, ARNs, subnet and security-group IDs are fine. If you see anything that looks like a password, key, or token, stop and fix the environment (secrets must be Secrets Manager references, never plain text).
 
 ```yaml
-[FILL: paste the full text of the saved configuration file]
+EnvironmentConfigurationMetadata:
+  DateCreated: '1796289927000'
+  DateModified: '1796289927000'
+Platform:
+  PlatformArn: arn:aws:elasticbeanstalk:us-west-2::platform/Node.js 22 running on
+    64bit Amazon Linux 2023/6.12.4
+OptionSettings:
+  aws:elasticbeanstalk:command:
+    BatchSize: '1'
+    BatchSizeType: Fixed
+    DeploymentPolicy: Rolling
+  aws:ec2:instances:
+    InstanceTypes: t3.micro
+  aws:elasticbeanstalk:application:environment:
+    EMAIL_TRANSPORT: console
+    AWS_REGION: us-west-2
+    DATABASE_NAME: srca
+    DATABASE_TLS_MODE: verify-full
+    DATABASE_HOST: srca-db.c5qi0mogmz19.us-west-2.rds.amazonaws.com
+    DATABASE_PORT: '5432'
+    PHOTO_BUCKET: srca-photos-065340792708-us-west-2
+    NODE_ENV: production
+    DATABASE_INIT: 'off'
+    MFA_REQUIRED: true
+    SITE_URL: https://www.solomonrise-care.org
+  aws:elasticbeanstalk:cloudwatch:logs:
+    RetentionInDays: '7'
+    StreamLogs: true
+  aws:elasticbeanstalk:environment:
+    ServiceRole: aws-elasticbeanstalk-service-role
+    EnvironmentType: LoadBalanced
+    LoadBalancerType: application
+  aws:elasticbeanstalk:healthreporting:system:
+    SystemType: enhanced
+  aws:ec2:vpc:
+    Subnets: subnet-0009a9ba62ea0936b,subnet-0a8feb035f2cd547f
+    VPCId: vpc-079a0b57a40e665ff
+    ELBSubnets: subnet-0009a9ba62ea0936b,subnet-0a8feb035f2cd547f
+    ELBScheme: public
+    AssociatePublicIpAddress: true
+  aws:elbv2:listener:443:
+    ListenerEnabled: true
+    SSLPolicy: ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
+    SSLCertificateArns: arn:aws:acm:us-west-2:065340792708:certificate/53687c1a-87a7-484d-8f0e-d12c41d1aa77
+    DefaultProcess: default
+    Protocol: HTTPS
+  aws:autoscaling:launchconfiguration:
+    SecurityGroups: sg-014bc1e815f6850ef
+    DisableIMDSv1: true
+    IamInstanceProfile: srca-eb-ec2-profile
+  aws:elasticbeanstalk:application:environmentsecrets:
+    ADMIN_PASSWORD: arn:aws:secretsmanager:us-west-2:065340792708:secret:srca/app/settings-yYmCZj:ADMIN_PASSWORD
+    SESSION_SECRET: arn:aws:secretsmanager:us-west-2:065340792708:secret:srca/app/settings-yYmCZj:SESSION_SECRET
+    ADMIN_EMAIL: arn:aws:secretsmanager:us-west-2:065340792708:secret:srca/app/settings-yYmCZj:ADMIN_EMAIL
+    MFA_ENCRYPTION_KEY: arn:aws:secretsmanager:us-west-2:065340792708:secret:srca/app/settings-yYmCZj:MFA_ENCRYPTION_KEY
+    DATABASE_USER: arn:aws:secretsmanager:us-west-2:065340792708:secret:srca/database/app-role-Vg9o1X:username
+    DATABASE_PASSWORD: arn:aws:secretsmanager:us-west-2:065340792708:secret:srca/database/app-role-Vg9o1X:password
+  aws:elasticbeanstalk:environment:process:default:
+    HealthCheckPath: /health/live
+  aws:autoscaling:asg:
+    MinSize: '2'
+    MaxSize: '2'
+EnvironmentTier:
+  Type: Standard
+  Name: WebServer
+AWSConfigurationTemplateVersion: 1.1.0.0
+Tags:
+  Course: IS404
+  Application: SRCA
 ```
+
+Saved as `srca-final` on 2026-12-03. Every secret is a Secrets Manager reference (an ARN), never a value.
 
 ## 3. CloudShell Output
 
@@ -55,7 +169,31 @@ aws ec2 describe-vpcs \
   --output json
 ```
 
-[FILL: paste the output of both commands. Expected: four subnets (two public, two private) in two Availability Zones, and a VPC with the range 10.20.0.0/16, which does not overlap the labs' 10.10.0.0/16.]
+Output, 2026-12-03:
+
+```text
+--------------------------------------------------------------------------------------------------
+|                                         DescribeSubnets                                        |
++------------+----------------+-----------------------+------------+-----------------------------+
+|     AZ     |     CIDR       |         Name          |   State    |          SubnetId           |
++------------+----------------+-----------------------+------------+-----------------------------+
+|  us-west-2b|  10.20.1.0/24  |  srca-subnet-public2  |  available |  subnet-0a8feb035f2cd547f   |
+|  us-west-2a|  10.20.0.0/24  |  srca-subnet-public1  |  available |  subnet-0009a9ba62ea0936b   |
+|  us-west-2b|  10.20.11.0/24 |  srca-subnet-private2 |  available |  subnet-0b8a06f323651833e   |
+|  us-west-2a|  10.20.10.0/24 |  srca-subnet-private1 |  available |  subnet-00fcc2b36dc973fc1   |
++------------+----------------+-----------------------+------------+-----------------------------+
+
+{
+    "VpcId": "vpc-079a0b57a40e665ff",
+    "IsDefault": false,
+    "PrimaryIPv4": "10.20.0.0/16",
+    "AssociatedIPv4CIDRs": [
+        "10.20.0.0/16"
+    ]
+}
+```
+
+Four subnets (two public, two private) in two Availability Zones, and a VPC with the range 10.20.0.0/16, which does not overlap the labs' 10.10.0.0/16.
 
 ## 4. Database Console Screenshot
 
@@ -63,7 +201,7 @@ The Amazon RDS **Databases** page, showing the table with the columns **DB ident
 
 ![The RDS Databases page](evidence/rds-databases.png)
 
-The list above was taken on 2026-12-03 after the restore test copy was deleted. It also shows two older rows (`cougarcalc-aurora`) left over from the IS 404 labs. [FILL: optional: retake once `cougarcalc-aurora` shows Stopped, and crop out the account menu if you do not want the account number in the PDF.]
+The list above was taken on 2026-12-03 after the restore test copy was deleted. It also shows two older rows (`cougarcalc-aurora`) left over from the IS 404 labs. Those two rows are being stopped.
 
 ## 5. A Merged Pull Request From a Feature Branch Into `main`
 
@@ -77,7 +215,7 @@ Every change to `main` went through a reviewed pull request from a feature branc
 
 ### 6.1 Why SR&C Can Trust This Solution
 
-The site runs on AWS behind a load balancer that is ready to use two data-center zones, with a private database that only our application can reach and that is backed up every day (with a restore we tested before launch). Every sign-in and change by staff is recorded, staff accounts need a code from their phone as well as a password, and the people shown in photos are protected by consent rules built into the software. It was built with automated tests on every change, and it comes with a staff guide and a technical runbook so SR&C's own people can run it. [FILL: confirm each claim is still true on submission day; delete any that are not.]
+The site runs on AWS behind a load balancer that is ready to use two data-center zones, with a private database that only our application can reach and that is backed up every day (with a restore we tested before launch). Every sign-in and change by staff is recorded, staff accounts need a code from their phone as well as a password, and the people shown in photos are protected by consent rules built into the software. It was built with automated tests on every change, and it comes with a staff guide and a technical runbook so SR&C's own people can run it.
 
 ### 6.2 Security Features
 
@@ -87,7 +225,7 @@ The site runs on AWS behind a load balancer that is ready to use two data-center
 - **Least-privilege database access:** the application connects as `srca_app_role`, which can read and write rows but cannot create, change, or drop tables (details in 6.8).
 - **No secrets in code:** passwords and keys live in AWS Secrets Manager and reach the app as environment properties; nothing secret is in the repository (checked by a scan of the code and its full history).
 - **Encrypted at rest:** the database and the photo storage are encrypted. The photo bucket **blocks all public access**; photos are only reachable through the app, which checks consent and approval.
-- **Scoped server permissions:** the web servers' IAM role may read only the named secrets, write only the `photos/` part of the bucket, and send email only from the verified identity.
+- **Scoped server permissions:** the web servers' IAM role may read only the named secrets, write only the `photos/` part of the bucket, and send email only from a verified identity, and run Anthropic models on Amazon Bedrock (nothing else; no model management).
 - **No remote login to servers:** no SSH port is open; administrators use AWS Systems Manager Session Manager (browser shell). The instance metadata service version 1 is disabled.
 - **Staff access control:** password plus authenticator-app code, three roles (admin, editor, viewer) re-checked from the database on every request, an audit log of sign-ins and changes, and login rate limiting.
 - **Web protections:** strict content security policy, a secret token on every form (CSRF), parameterized SQL only, escaped output, and checked uploads.
@@ -104,7 +242,7 @@ The site runs on AWS behind a load balancer that is ready to use two data-center
 
   ![The Databases list while the restored copy existed: both Available](evidence/restore-databases.png)
 - **Offline-first field app:** staff in places with no signal keep recording on their phones, and entries sync later without loss or duplication, so a short outage or a bad connection does not lose data.
-- **Monitoring:** enhanced health reporting, logs streamed to CloudWatch (kept 7 days), and a budget alert that emails when spending drifts. [FILL: confirm both on the day: the log group `/aws/elasticbeanstalk/srca-intex-prod/...` exists, and the budget `srca-monthly` exists. The evidence script prints both.]
+- **Monitoring:** enhanced health reporting, logs streamed to CloudWatch (kept 7 days), and a budget alert that emails when spending drifts. Checked 2026-12-03: seven CloudWatch log groups under `/aws/elasticbeanstalk/srca-intex-prod/` exist with 7-day retention, and the budget `srca-project-cap` ($100 a month, with alerts at $25, $50, $75 and $90) exists.
 - **Honest limit:** the database is a **single instance** with no automatic failover. A zone failure affecting it would mean restoring from backup. Multi-AZ (a standby in the second zone) is the upgrade and costs roughly double the database line.
 
 ### 6.4 Scalability Features
@@ -120,7 +258,7 @@ The site runs on AWS behind a load balancer that is ready to use two data-center
 
 ![Architecture: Availability Zones, subnets, Elastic Beanstalk load balancer and servers, and the database](architecture.png)
 
-Solid boxes run from day one. Dashed boxes are added when load grows or are an optional upgrade. Subnet ranges match the CloudFormation template `infra/srca-network.yaml`. The diagram was checked against the deployment scripts on 2026-12-03 (two t3.micro servers, one per zone, a db.t4g.micro database). The zone letters A and B are generic labels: the database is in `us-west-2b`. [FILL: after running `infra/cloudshell-evidence.sh`, confirm section E shows two running servers in two different zones, and section D matches the database box.]
+Solid boxes run from day one. Dashed boxes are added when load grows or are an optional upgrade. Subnet ranges match the CloudFormation template `infra/srca-network.yaml`. The diagram was checked against the deployment scripts on 2026-12-03 (two t3.micro servers, one per zone, a db.t4g.micro database). The zone letters A and B are generic labels: the database is in `us-west-2b`. Checked 2026-12-03 with `infra/cloudshell-evidence.sh`: two running `t3.micro` servers, one in `us-west-2a` and one in `us-west-2b`; the database is a single `db.t4g.micro` PostgreSQL 18.3 instance in `us-west-2b`.
 
 ### 6.6 How a Request Travels: From the Public Internet to the Database
 
@@ -194,7 +332,7 @@ We host in **us-west-2 (Oregon)** across **two Availability Zones.** AWS has no 
 | CloudWatch logs and metrics | short retention | $1 | $4 |
 | Route 53 and domain | 1 hosted zone ($0.50), domain about $13 a year | $1 | $2 |
 | SES email | a few hundred messages ($0.10 per 1,000) | $0 | $1 |
-| AI inquiry helper (optional) | Amazon Bedrock, about 1,000 input and 200 output tokens per inquiry; off until a model is configured, then [FILL: price for the chosen model x inquiries a month] | $0 | [FILL: $__] |
+| AI inquiry helper (optional) | Amazon Bedrock, about 1,000 input and 200 output tokens per inquiry; not enabled today: AWS has not made any model available to our account, so the helper uses keyword rules and costs nothing. If a model is enabled later, the cost is roughly the tokens above per inquiry at that model's price | $0 | $0 today |
 | **Total** | | **about $64** | **about $80** |
 
 **Measured, not only calculated:** AWS Cost Explorer showed about $1.10 of gross usage in the first part of the environment's life, dominated by the database, the load balancer, the public addresses and the servers, which matches the table.
@@ -214,13 +352,12 @@ We host in **us-west-2 (Oregon)** across **two Availability Zones.** AWS has no 
 - The AI inquiry helper only suggests; a person approves everything. Until a Bedrock model is configured it uses plain keyword rules, and its accuracy on real visitor messages has not been measured (`docs/ai/ai-services.md`).
 - Email: until Amazon SES is set up with the domain's records, messages are written to the server log instead of being sent.
 - The public home page is about 2.7 MB because of its photos. Only the in-country field app has the 1 MB limit.
-- [FILL: anything else found while testing]
+- AWS has not enabled any Bedrock model for our account (every model we tried was refused), so the AI inquiry helper runs on its keyword rules. The code, permission and switch are in place and tested; a model would be turned on by setting one environment property.
+- Our own company's network filter blocks the new domain from some corporate networks (it is a new, uncategorized site). Visitors on other networks reach it normally; this was seen when testing from a company laptop.
 
 ## 7. Extra Credit: Infrastructure as Code
 
 The foundational VPC components can be recreated in the customer's own AWS account from a CloudFormation template: `infra/srca-network.yaml` in the repository. It creates the VPC, two public and two private subnets across two Availability Zones, route tables, an internet gateway, an S3 endpoint, three security groups, and the database subnet group. (It does not create the database or the Beanstalk environment, which the brief says is not required.) The template passes `cfn-lint`, and automated tests guard its address-range rules.
-
-[FILL: screenshot of the CloudFormation stack `srca-network` in state CREATE_COMPLETE, with its Events or Resources tab: `docs/is404/evidence/cloudformation-stack.png`]
 
 ![The CloudFormation stack reached CREATE_COMPLETE](evidence/cloudformation-stack.png)
 
