@@ -143,7 +143,7 @@ function adminRoutes(pool, deps = {}) {
   });
 
   // ---- the lite CRM (its own screens; registered before ":table" so "crm" is never looked up as a table) ----------------
-  router.use('/crm', crmRoutes(pool, { triage: deps.triage }));
+  router.use('/crm', crmRoutes(pool, { triage: deps.triage, mailer: deps.mailer, siteUrl: deps.siteUrl }));
   // ---- the field review queue: approve or reject what the field app sent (also before ":table") ------------------------------
   router.use('/review', reviewRoutes(pool, { photoStore: deps.photoStore }));
   // ---- the projects the field app records against, and their places (also before ":table") ---------------------------------------

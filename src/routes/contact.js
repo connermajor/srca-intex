@@ -157,8 +157,10 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
         message: composeMessage(values), replyToEmail: env.EMAIL_REPLY_TO, logoUrl }) });
     } catch (err) { await failed('the reply to the visitor', err); }
     try {
-      // Who is told: an address set for this (INQUIRY_NOTIFY_EMAIL), otherwise every admin. A person, not a mailbox nobody reads.
-      const recipients = env.INQUIRY_NOTIFY_EMAIL ? env.INQUIRY_NOTIFY_EMAIL.split(',').map((e) => e.trim()).filter(Boolean)
+      // Who is told. The brief: "notify the assigned staff member". If this person is already a contact WITH an owner, that owner is told (and only them). Otherwise: an address
+      // set for this (INQUIRY_NOTIFY_EMAIL), else every admin. A person, not a mailbox nobody reads.
+      const { rows: [owner] } = await pool.query('SELECT u.user_email FROM contacts c JOIN users u ON u.user_id = c.contact_owner_id WHERE c.contact_id = $1', [contactId]);
+      const recipients = owner ? [owner.user_email] : env.INQUIRY_NOTIFY_EMAIL ? env.INQUIRY_NOTIFY_EMAIL.split(',').map((e) => e.trim()).filter(Boolean)
         : (await pool.query("SELECT user_email FROM users WHERE user_role = 'admin' ORDER BY user_id")).rows.map((r) => r.user_email);
       if (!recipients.length) throw new Error('nobody to notify');
       const label = (list, items) => items.map((c) => labelOf(list, c)).join(', ');
