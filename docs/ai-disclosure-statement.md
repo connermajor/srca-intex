@@ -13,7 +13,7 @@ We used AI tools, mainly Claude (Anthropic) through Claude Code, as a pair-progr
 | Tool | Who used it | For what |
 |---|---|---|
 | Claude (Anthropic), through Claude Code on a laptop | Conner | Planning, code, tests, documentation, the logo files, the pitch skeleton, checks (details below) |
-| [FILL: tool] | [FILL: person] | [FILL: what for] |
+| Amazon Bedrock (a Claude model), called from our own AWS account | Part of the product, not a tool a teammate uses | Suggesting an inquiry's type, pillar, owner and priority, and drafting a reply for staff to edit. Off until a model is switched on; keyword rules are used until then |
 | [FILL: tool] | [FILL: person] | [FILL: what for] |
 
 The repository's `AI-DISCLOSURE.md` is the running log: one line per meaningful use, with what the AI did and what we did ourselves.
@@ -30,9 +30,11 @@ These are the areas where AI produced a first draft that a person then reviewed.
 - Adapted the starter application from our earlier IS 403 project and removed that project's content.
 - Wrote the first version of: the offline field app (saving on the phone, photo shrinking, safe resending), staff login with three roles, two-step verification with recovery codes, the audit log, the staff dashboard numbers and the exchange-rate lookup (our external API call), the inquiry-form rules and spam checks, the five-business-day calculation, the safe CSV export, and the mail sender and email templates.
 - Wrote the public pages' structure and styling.
+- Wrote the server side of the field app (saving entries and photos exactly once), the review queue where a second person approves entries, the projects screen, the results calculated from approved entries, and the "Page Text" feature where staff edit page words with drafts, publishing and version history.
+- Wrote the AI inquiry helper (suggests a type, pillar, owner and priority and drafts a reply; falls back to plain keyword rules when the AI is off or down) and its 30 labeled test inquiries.
 
 **Tests and quality checks**
-- Wrote the automated tests (61 end-to-end and unit tests, a real-browser airplane-mode test, and automated accessibility and page-size checks) and ran dependency, secret, and speed audits.
+- Wrote the automated tests (more than 230 end-to-end and unit tests, a real-browser airplane-mode test, and automated accessibility and page-size checks) and ran dependency, secret, and speed audits.
 
 **Documentation and design**
 - Wrote the AWS setup guide, the build-vs-buy comparison, the threat model, the privacy policy draft, the admin guide, the runbook, the faculty-notes summary, the IS 404 handoff template, and this statement's draft.
@@ -40,6 +42,7 @@ These are the areas where AI produced a first draft that a person then reviewed.
 
 **Infrastructure as code**
 - Wrote the CloudFormation template for the network. (A person must deploy it; AI never ran anything in AWS.)
+- Wrote the PowerShell scripts a person runs to set up roles, the bucket and secrets, the database, the web servers, the spending alarm and email (Amazon SES), a script that collects the evidence for the IS 404 handoff, and a script that builds the code zip for IS 403 after scanning it for secrets. A person ran every one of them.
 
 [FILL: each teammate adds the AI-assisted work they did, for example "Heber used ___ to draft ___".]
 
@@ -56,7 +59,7 @@ These are the areas where AI produced a first draft that a person then reviewed.
 
 ## 5. How We Checked the AI's Work
 
-- **Automated tests run on every change** (61 tests, plus real-browser checks for the offline field app and for accessibility on every page). A change cannot be merged with failing checks.
+- **Automated tests run on every change** (more than 230 tests, plus real-browser checks for the offline field app and for accessibility on every page). A change cannot be merged with failing checks.
 - **Known-answer checks.** The one-time-code generator for two-step sign-in is checked against the official test values published with the standard (RFC 6238), not against itself.
 - **Fresh-clone test.** We downloaded the repository from GitHub into an empty folder and followed our own setup guide, twice.
 - **Reading the code.** We read the pull requests. The PR checklist asks reviewers to confirm they understand all of the code, including anything an AI wrote.
@@ -76,6 +79,13 @@ We keep this list because the brief asks us to "make sure it handles edge cases 
 | A merge dropped a line from a test file, which broke it | Running the tests after the merge |
 | A drafted test was stricter than reality (it flagged harmless text) | Reading why the test failed instead of silencing it |
 | A sample address in a form field (`/ok/../../etc`) was accepted by our own rules | A test of hostile inputs |
+| A database query for the editable page text used one value as two different types, so the first save would have failed | Our own tests against a real database, before it shipped |
+| Our IS 404 handoff said we ran one server, had rolling deploys and CloudWatch logs, had a tested restore, and had no AI service; none of that matched what was deployed | Going through the document line by line against the deployment scripts. We fixed the text and the script, and left the restore as a blank until it is really done |
+| The deploy script set email to "log only" on every deploy, so an ordinary redeploy would have switched real email back off | Reasoning about the redeploy path, then a test written to fail if it happened |
+| Our email guide told us to add a DMARC record, but the domain already had one, and two would have broken it | Looking up the domain's live DNS instead of trusting the guide |
+| The first 30/30 score for the keyword fallback looked like good accuracy, but one person wrote both the test messages and the keywords | Asking who wrote what. We do not call it accuracy and we are adding messages written by other teammates |
+| A sentence in our AI documentation said the contact form warns visitors not to include private details, but it did not | Checking the page template before publishing the claim; the sentence became a to-do |
+| The code-zip tool refused to build because it treated Amazon's public certificate file as a secret, and its own test file looked like a private key | Running it on the real repository, not only on test data |
 | [FILL: anything else you caught, in your own work] | [FILL] |
 
 ## 7. Safeguards About Data and Credentials
@@ -86,16 +96,16 @@ We keep this list because the brief asks us to "make sure it handles edge cases 
 
 ## 8. AI Inside the Product
 
-The brief asks for AI features that save staff time, and requires the following. [FILL: complete when the AI features are built; if they are not built, say so plainly.]
+The brief asks for AI features that save staff time, and requires the following. Built: inquiry triage and a drafted reply. Not built, by choice: donor updates and newsletters. Three answers still need real numbers after the model is switched on and tested (marked below).
 
 | Requirement from the brief | Our answer |
 |---|---|
-| Which AI service is used | [FILL: service and model] |
-| What data it receives | [FILL: for example, only the text of an inquiry; never names of people served; never photos] |
-| Monthly cost | [FILL: $__] |
-| What the feature does when the service is unavailable | [FILL: for example, inquiries are saved and staff handle them by hand] |
-| A human approves everything before it reaches anyone outside SR&C | [FILL: how it is enforced in the screens] |
-| Accuracy on at least 30 real or realistic inquiries | [FILL: __ of __ correct, and what the mistakes were] |
+| Which AI service is used | Amazon Bedrock inside our own AWS account, called with the web servers' AWS role (no API key to leak). Model: [FILL: model name, once it is switched on] |
+| What data it receives | Only the visitor's message, with email addresses, links and phone numbers blanked out first, plus up to three short answers from the form. Never the person's name, email or phone, never photos, nothing about the people SR&C serves. A name the visitor types inside their own message is not removed (`docs/ai/ai-services.md`) |
+| Monthly cost | About 1,000 input and 200 output tokens per inquiry, so a few cents at a few dozen inquiries a month. [FILL: the exact price of the chosen model] |
+| What the feature does when the service is unavailable | Staff still get a suggestion, from plain keyword rules, and the screen names which engine made it. The public form never calls the AI, so visitors are never affected. We tested this by simulating failures |
+| A human approves everything before it reaches anyone outside SR&C | The CRM screen shows the suggestion and staff Accept it or change it, and every accept or override is logged. The drafted reply sits in an editable box marked "Never sent from here"; nothing in the code sends it. Staff copy it into their own email. The model's answer is also checked against fixed lists, so a message that says "ignore your instructions" cannot make it return anything else |
+| Accuracy on at least 30 real or realistic inquiries | The keyword fallback gets the inquiry type right on 30 of 30 of our own test messages, but one person wrote both the messages and the keywords, so that is not evidence about real visitors. The model: [FILL: __ of 30, plus __ of __ on messages teammates wrote, and what the mistakes were] |
 
 ## 9. Each Person's Statement
 
@@ -107,7 +117,7 @@ Each teammate writes a short paragraph in their own words. Honest and specific b
 
 **Heber:** [FILL]
 
-**Conner:** [FILL: draft to edit: "I used Claude Code as an assistant for planning, code, tests, and documentation. I set the direction, chose the stack and the hosting setup, reviewed and approved the pull requests, ran the AWS steps myself, and kept all credentials away from the AI. I can explain any part of the system. The AI was wrong several times (see section 6) and our tests and checks caught it."]
+**Conner:** I used Claude Code as an assistant for planning, code, tests, documentation, the AWS setup scripts and the pitch. I set the direction, chose the stack and the hosting setup, reviewed and approved the pull requests, ran every AWS step myself, and kept all credentials away from the AI. The AI wrote most first drafts of the field app's server side, the review queue, the AI inquiry helper, the editable page text, the email setup and the handoff documents; I read and tested what it produced and I can explain any part of the system. The AI was wrong several times (see section 6), and several of those were caught by our own tests, by checking the live system, or by asking who had written what. [FILL: Conner, read this paragraph and change anything that is not true for you or not in your own words, then delete this marker.]
 
 ## 10. Our Commitment
 
