@@ -20,6 +20,7 @@
 
   // Hide the sticky header while moving down the page; bring it back on upward scroll.
   var siteHeader = document.querySelector('.site-header');
+  var siteNav = document.getElementById('site-nav');     // the menu inside the header: it must stay visible while it is open
   if (siteHeader) {
     var previousScrollY = window.scrollY;
     var headerTicking = false;
@@ -27,7 +28,7 @@
       var currentScrollY = window.scrollY;
       var movingDown = currentScrollY > previousScrollY + 5;
       var movingUp = currentScrollY < previousScrollY - 5;
-      var menuOpen = nav && nav.classList.contains('is-open');
+      var menuOpen = siteNav && siteNav.classList.contains('is-open');
       if (currentScrollY < 100 || movingUp || menuOpen) {
         siteHeader.classList.remove('header-hidden');
       } else if (movingDown) {
