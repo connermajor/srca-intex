@@ -150,3 +150,13 @@ test('hostile text is shown as text', { skip }, async () => {
   const list = (await admin.get('/admin/projects')).text;
   assert.doesNotMatch(list, /<script>alert\(1\)/); assert.doesNotMatch(list, /<img src=x/); assert.match(list, /&lt;script&gt;alert\(1\)/);
 });
+
+test('the project NAME in the list opens its edit form for editors and admins (no sideways scrolling on a phone); viewers get plain text', { skip }, async () => {
+  const id = await idOf('Tetere School Fees');
+  const asEditor = (await editor.get('/admin/projects')).text;
+  assert.ok(asEditor.includes(`data-edit-link="${id}"`) && asEditor.includes(`href="/admin/projects/${id}/edit"`), 'the name is a link to the edit form');
+  assert.equal((await editor.get(`/admin/projects/${id}/edit`)).status, 200);
+  const asViewer = (await viewer.get('/admin/projects')).text;
+  assert.ok(!asViewer.includes('data-edit-link') && !asViewer.includes(`/admin/projects/${id}/edit`), 'a viewer is offered no edit link');
+  assert.equal((await viewer.get(`/admin/projects/${id}/edit`)).status, 403, 'and the server still refuses them');
+});
