@@ -20,6 +20,8 @@
 .PARAMETER BundlePath  The zip to deploy. Default: the newest dist/srca-intex-*.zip.
 .PARAMETER SiteUrl     The site's public address, passed to the site as SITE_URL (used in its emails). Default: https://www.solomonrise-care.org
 .PARAMETER TriageModelId  The Amazon Bedrock model (or inference profile) id the AI inquiry helper uses, passed to the site as TRIAGE_MODEL_ID. Leave it out and the helper uses its plain keyword rules; a deploy without it never removes a value set earlier. See docs/ai/ai-services.md.
+.PARAMETER AnthropicApi  Turn on the AI inquiry helper through the Anthropic API: the site gets ANTHROPIC_API_KEY from the ANTHROPIC_API_KEY field
+               of the srca/app/settings secret (add that field in Secrets Manager FIRST, or the servers cannot start). Leave it out and nothing changes.
 .PARAMETER EmailFrom       Turns real email ON: the From address, for example "SR&C <no-reply@solomonrise-care.org>" (the domain must be verified in Amazon SES; run aws-50-ses.ps1 first). Without it a NEW environment sends nothing (messages are written to the server log) and a RUNNING one keeps whatever it had.
 .PARAMETER EmailReplyTo     Where replies to our automatic emails go (a mailbox a person reads).
 .PARAMETER NotifyEmail      Who is told when a new inquiry arrives; several addresses separated by commas. Without it, every admin is told.
@@ -31,7 +33,7 @@
 #>
 [CmdletBinding()]
 param([string]$Region = 'us-west-2', [string]$AwsProfile, [string]$AppName = 'srca-intex', [string]$EnvName = 'srca-intex-prod',
-      [string]$InstanceType = 't3.micro', [string]$BundlePath, [string]$SiteUrl = 'https://www.solomonrise-care.org', [string]$TriageModelId, [string]$EmailFrom, [string]$EmailReplyTo, [string]$NotifyEmail, [int]$PollSeconds = 20, [int]$MaxWaitMinutes = 30,
+      [string]$InstanceType = 't3.micro', [string]$BundlePath, [string]$SiteUrl = 'https://www.solomonrise-care.org', [string]$TriageModelId, [string]$EmailFrom, [string]$EmailReplyTo, [string]$NotifyEmail, [switch]$AnthropicApi, [int]$PollSeconds = 20, [int]$MaxWaitMinutes = 30,
       [switch]$CheckOnly, [switch]$Delete, [switch]$Yes)
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
@@ -125,6 +127,8 @@ $secretRefs = [ordered]@{
   SESSION_SECRET = "$($res.appSettingsSecretArn):SESSION_SECRET"; MFA_ENCRYPTION_KEY = "$($res.appSettingsSecretArn):MFA_ENCRYPTION_KEY"
   ADMIN_EMAIL = "$($res.appSettingsSecretArn):ADMIN_EMAIL"; ADMIN_PASSWORD = "$($res.appSettingsSecretArn):ADMIN_PASSWORD"
 }
+# Only when asked: the Anthropic API key, read by Beanstalk from the same secret as the site's other keys (never written here).
+if ($AnthropicApi) { $secretRefs['ANTHROPIC_API_KEY'] = "$($res.appSettingsSecretArn):ANTHROPIC_API_KEY" }
 function Opt([string]$Namespace, [string]$Name, [string]$Value) { return [ordered]@{ Namespace = $Namespace; OptionName = $Name; Value = $Value } }
 $options = @(
   (Opt 'aws:elasticbeanstalk:environment' 'EnvironmentType' 'LoadBalanced'),

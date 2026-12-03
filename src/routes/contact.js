@@ -30,6 +30,7 @@ const {
   labelOf, validateInquiry, answerLines, composeMessage, issueFormToken, checkSpam, HONEYPOT_FIELD, TOKEN_FIELD,
 } = require('../lib/inquiry');
 const { saveInquiry } = require('../lib/crm');
+const { suggestForNewInquiry } = require('../lib/crm-triage');
 const { autoReply, staffNotification } = require('../lib/email-templates');
 const { audit } = require('../lib/audit');
 const { WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug } = require('../lib/content');
@@ -42,7 +43,11 @@ const LISTS = { INVOLVEMENT_TYPES, PILLARS, SUPPORT_TYPES, GIVING_RANGES, GIVING
 const PAGE = '/get-involved';
 const THANKS = '/get-involved/thanks';
 
-function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
+/**
+ * @param triage  the AI triage helper (createApp passes src/lib/triage.js bound to its env; tests pass a fake). Optional: without it the
+ *                suggestion is made later, when staff first open the contact in the CRM.
+ */
+function contactRoutes(pool, { env = process.env, mailer = null, limiter, triage = null }) {
   const router = express.Router();
   const secret = env.SESSION_SECRET || 'development-only';
   const siteUrl = (env.SITE_URL || '').replace(/\/+$/, '');          // used in emails only; never taken from the visitor's request
@@ -132,6 +137,15 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
     //          its choices and the consent record.
     const { contactId, inquiryId, created } = await saveInquiry(pool, values);
     await audit(pool, ANONYMOUS, 'inquiry_received', `inquiry ${inquiryId}, contact ${contactId}${created ? ' (new)' : ''}`);
+
+    // 5b) AI triage, started now but NOT awaited: the visitor never waits on the AI (it can take up to 8 seconds, or be down).
+    //     It only STORES a suggestion for staff to accept or change; nothing about the inquiry changes. If this instance stops first,
+    //     or the call fails, the CRM contact page makes the suggestion when it is opened. The rate limit above also caps AI calls.
+    if (triage) {
+      suggestForNewInquiry(pool, triage, inquiryId)
+        .then((source) => source && audit(pool, ANONYMOUS, 'ai_triage_suggested', `inquiry ${inquiryId}, engine ${source}`))
+        .catch((err) => console.error(`[triage] inquiry ${inquiryId}: ${err.message}`));
+    }
 
     // 6) Two emails. The inquiry is already safely saved, so an email problem is recorded for staff and never shown to the visitor.
     await sendEmails({ values, contactId, inquiryId });

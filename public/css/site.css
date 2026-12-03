@@ -624,6 +624,21 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .triage-draft-view { white-space: pre-wrap; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; margin: 0 0 8px; }
 .triage-refresh { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; }
 .triage-refresh .crm-sub { margin: 0; }
+/* Decided: a solid green box with what is now on the inquiry, so Accept visibly did something; the form folds under "Change this decision". */
+.badge-ok { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-line); }
+.triage-panel.is-decided { border-style: solid; border-color: var(--ok-line); background: var(--ok-bg); }
+.triage-decision.is-done { padding: 10px 12px; background: var(--surface); border: 1px solid var(--ok-line); border-radius: var(--radius-sm); color: var(--ok-ink); }
+.triage-decision.is-done p { margin: 0; }
+.triage-decision.is-done p + p { margin-top: 4px; }
+.triage-saved { margin: 10px 0 0; display: flex; align-items: center; gap: 6px; scroll-margin-top: 96px; }
+.triage-change { margin-top: 12px; }
+.triage-change > summary { cursor: pointer; font-weight: 700; }
+.triage-change .triage-form { border-top-color: var(--ok-line); }
+/* The AI triage numbers on the CRM list: closed by default so the list stays first. */
+.triage-stats { margin: 0 0 16px; padding: 12px 16px; }
+.triage-stats summary { cursor: pointer; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.triage-stats .crm-sub { display: block; font-weight: 400; }
+.triage-stats .hint { margin: 10px 0 0; }
 @media (max-width: 860px) { .triage-dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .triage-fields { grid-template-columns: 1fr; } }
 .inquiry-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 10px; }

@@ -190,6 +190,34 @@ describe('CRM end to end', { skip: !process.env.TEST_DATABASE_URL && 'set TEST_D
     assert.equal((await admin.get('/admin/crm/abc')).status, 404);
   });
 
+  test('INQUIRY SAVE: the status and assignee save, Responded stamps the time once, and forged values change nothing', async () => {
+    const editor = await signIn('editor');
+    const ada = (await ctx.pool.query("SELECT contact_id FROM contacts WHERE contact_email = 'ada@example.com'")).rows[0].contact_id;
+    const { inquiry_id: qid } = (await ctx.pool.query('SELECT inquiry_id FROM inquiries WHERE contact_id = $1 ORDER BY inquiry_id LIMIT 1', [ada])).rows[0];
+    await ctx.pool.query("UPDATE inquiries SET inquiry_status = 'new', inquiry_responded_at = NULL, inquiry_submitted_at = now() - interval '30 days' WHERE inquiry_id = $1", [qid]);
+    const page = `/admin/crm/${ada}`;
+    const post = `/admin/crm/${ada}/inquiries/${qid}`;
+    const row = async () => (await ctx.pool.query('SELECT inquiry_status, inquiry_assigned_to, inquiry_responded_at FROM inquiries WHERE inquiry_id = $1', [qid])).rows[0];
+
+    await editor.get(page);
+    for (const bad of [{ inquiry_status: 'deleted', inquiry_assigned_to: '' }, { inquiry_status: 'responded', inquiry_assigned_to: '999999' }]) {
+      assert.equal((await editor.submit(page, post, bad)).status, 302);
+      assert.equal((await row()).inquiry_status, 'new', `${JSON.stringify(bad)} changes nothing`);
+    }
+
+    // In progress first (no stamp), then Responded (stamped once; a later save keeps the first time).
+    assert.equal((await editor.submit(page, post, { inquiry_status: 'in_progress', inquiry_assigned_to: String(people.editor.id) })).status, 302);
+    let r = await row();
+    assert.equal(r.inquiry_status, 'in_progress'); assert.equal(r.inquiry_assigned_to, people.editor.id); assert.equal(r.inquiry_responded_at, null);
+    assert.equal((await editor.submit(page, post, { inquiry_status: 'responded', inquiry_assigned_to: '' })).status, 302);
+    r = await row();
+    assert.equal(r.inquiry_status, 'responded'); assert.equal(r.inquiry_assigned_to, null); assert.ok(r.inquiry_responded_at, 'Responded is stamped');
+    const stamped = r.inquiry_responded_at.getTime();
+    await editor.submit(page, post, { inquiry_status: 'responded', inquiry_assigned_to: '' });
+    assert.equal((await row()).inquiry_responded_at.getTime(), stamped, 'the first reply time is kept');
+    assert.ok((await auditRows('crm_inquiry_updated')).some((a) => a.detail.startsWith(`inquiry ${qid} `) && /status in_progress to responded/.test(a.detail)), 'audited');
+  });
+
   test('EXPORT: admins get a safe CSV of the filtered list, and every export is in the audit log', async () => {
     const admin = await signIn('admin');
     await ctx.pool.query("UPDATE contacts SET contact_job_title = '=HYPERLINK(\"http://evil.example\")' WHERE contact_email = 'grace@example.com'");

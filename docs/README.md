@@ -17,7 +17,7 @@
 | [STAFF-SIGNOFF-TEST.md](STAFF-SIGNOFF-TEST.md) | **The brief's sign-off test, for a non-developer stand-in:** setup, the three tasks (publish an update, approve an entry, export the CRM), what to write down, and how to report it honestly |
 | [DEMO-RUN-SHEET.md](DEMO-RUN-SHEET.md) | **Friday's live demo, click by click:** the data to enter on the live site, a pre-flight checklist, the three demos with what to say, and what to do if something breaks |
 | [SUBMISSION.md](SUBMISSION.md) | **Thursday's hand-in:** the six things to submit, where each file is and how it is made, and a last-minute checklist |
-| [ai/ai-services.md](ai/ai-services.md) | **The AI inquiry helper:** service (Amazon Bedrock), exactly what data is sent, cost, behavior when down, the 30-inquiry accuracy test, how to turn it on, and the one function the CRM screen calls |
+| [ai/ai-services.md](ai/ai-services.md) | **The AI inquiry helper:** service (the Anthropic API, with Amazon Bedrock as an alternative), exactly what data is sent, cost, behavior when down, the 30-inquiry accuracy test, how to turn it on, and the one function the CRM screen calls |
 | [ai-disclosure-statement.md](ai-disclosure-statement.md) | Draft of the AI disclosure statement due Thursday, built from the log. Each teammate completes their own parts |
 | [admin-guide.md](admin-guide.md) | **For SR&C staff:** signing in, two-step verification, adding people, roles, lost phones, the audit log |
 | [runbook.md](runbook.md) | **For the technical maintainer:** health checks, deploying, database changes, secrets, restores, email problems |
