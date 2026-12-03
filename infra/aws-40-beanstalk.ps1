@@ -20,6 +20,9 @@
 .PARAMETER BundlePath  The zip to deploy. Default: the newest dist/srca-intex-*.zip.
 .PARAMETER SiteUrl     The site's public address, passed to the site as SITE_URL (used in its emails). Default: https://www.solomonrise-care.org
 .PARAMETER TriageModelId  The Amazon Bedrock model (or inference profile) id the AI inquiry helper uses, passed to the site as TRIAGE_MODEL_ID. Leave it out and the helper uses its plain keyword rules; a deploy without it never removes a value set earlier. See docs/ai/ai-services.md.
+.PARAMETER EmailFrom       Turns real email ON: the From address, for example "SR&C <no-reply@solomonrise-care.org>" (the domain must be verified in Amazon SES; run aws-50-ses.ps1 first). Without it a NEW environment sends nothing (messages are written to the server log) and a RUNNING one keeps whatever it had.
+.PARAMETER EmailReplyTo     Where replies to our automatic emails go (a mailbox a person reads).
+.PARAMETER NotifyEmail      Who is told when a new inquiry arrives; several addresses separated by commas. Without it, every admin is told.
 .PARAMETER Yes         Skip the "are you sure" question for creating.
 .EXAMPLE
   npm run bundle
@@ -28,7 +31,7 @@
 #>
 [CmdletBinding()]
 param([string]$Region = 'us-west-2', [string]$AwsProfile, [string]$AppName = 'srca-intex', [string]$EnvName = 'srca-intex-prod',
-      [string]$InstanceType = 't3.micro', [string]$BundlePath, [string]$SiteUrl = 'https://www.solomonrise-care.org', [string]$TriageModelId, [int]$PollSeconds = 20, [int]$MaxWaitMinutes = 30,
+      [string]$InstanceType = 't3.micro', [string]$BundlePath, [string]$SiteUrl = 'https://www.solomonrise-care.org', [string]$TriageModelId, [string]$EmailFrom, [string]$EmailReplyTo, [string]$NotifyEmail, [int]$PollSeconds = 20, [int]$MaxWaitMinutes = 30,
       [switch]$CheckOnly, [switch]$Delete, [switch]$Yes)
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
@@ -101,7 +104,19 @@ Say ("  " + $zipName + ' (' + [math]::Round((Get-Item -LiteralPath $BundlePath).
 # The settings. Plain ones first, then the ones that point at Secrets Manager (an ARN, with ":KEY" to pick one field of the secret).
 $plain = [ordered]@{
   NODE_ENV = 'production'; DATABASE_HOST = $res.dbEndpoint; DATABASE_PORT = '5432'; DATABASE_NAME = 'srca'; DATABASE_TLS_MODE = 'verify-full'
-  DATABASE_INIT = 'off'; MFA_REQUIRED = 'true'; EMAIL_TRANSPORT = 'console'; AWS_REGION = $Region; PHOTO_BUCKET = $res.photoBucket; SITE_URL = $SiteUrl.TrimEnd('/')
+  DATABASE_INIT = 'off'; MFA_REQUIRED = 'true'; AWS_REGION = $Region; PHOTO_BUCKET = $res.photoBucket; SITE_URL = $SiteUrl.TrimEnd('/')
+}
+# Email. Only an explicit -EmailFrom turns real email on. A NEW environment starts on 'console' (nothing is sent). A RUNNING one is left alone unless asked: a deploy
+# without these flags must never switch real email back off.
+$mailAddress = '^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$'
+if ($EmailFrom) {
+  if ($EmailFrom -notmatch '^(?:[^\r\n<>]{1,100} )?<[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+>$' -and $EmailFrom -notmatch $mailAddress) { Fail "-EmailFrom '$EmailFrom' is not a valid address. Use  you@example.org  or  `"SR&C <no-reply@example.org>`"." }
+  $plain['EMAIL_TRANSPORT'] = 'ses'; $plain['EMAIL_FROM'] = $EmailFrom.Trim()
+} elseif (-not $existingEnv) { $plain['EMAIL_TRANSPORT'] = 'console' }
+if ($EmailReplyTo) { if ($EmailReplyTo -notmatch $mailAddress) { Fail "-EmailReplyTo '$EmailReplyTo' is not a valid address." }; $plain['EMAIL_REPLY_TO'] = $EmailReplyTo.Trim() }
+if ($NotifyEmail) {
+  foreach ($a in ($NotifyEmail -split ',')) { if ($a.Trim() -notmatch $mailAddress) { Fail "-NotifyEmail has '$($a.Trim())', which is not a valid address." } }
+  $plain['INQUIRY_NOTIFY_EMAIL'] = (($NotifyEmail -split ',' | ForEach-Object { $_.Trim() }) -join ',')
 }
 # Only when asked: with no value, the AI helper stays off (keyword rules). Omitting it on a later deploy leaves an earlier value alone.
 if ($TriageModelId) { $plain['TRIAGE_MODEL_ID'] = $TriageModelId.Trim() }
