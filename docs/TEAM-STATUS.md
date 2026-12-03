@@ -125,13 +125,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 
 ## Carlos
 
-**Working on now:** _(add a line)_
-
-**Done and merged**
-- [ ] _(add yours)_
-
-**Still to do**
-- [ ] _(add yours)_
+Carlos is no longer working on the project. His IS 401 duties (Trello burndown and time tracking, Scrum Master) need an owner: see the Thursday checklist below.
 
 ---
 
@@ -142,5 +136,5 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 - [ ] IS 403: zipped code
 - [ ] IS 404: handoff PDF built with `node docs/is404/build-handoff-pdf.mjs --final`
 - [ ] AI disclosure statement: each person completes their own parts
-- [ ] IS 401: Thursday PNG, matrix part 2, total time worked
+- [ ] IS 401: Thursday PNG, matrix part 2, total time worked, **and who now owns the Trello burndown, time tracking and the Scrum Master role**
 - [ ] Peer evaluations (Fri 11:59 PM)

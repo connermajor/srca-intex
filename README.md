@@ -44,6 +44,6 @@ The database named in `TEST_DATABASE_URL` is **wiped** at the start of the tests
 
 ## Team
 
-Sharon (Product Owner), Carlos (Scrum Master), Heber, Conner.
+Sharon (Product Owner), Heber and Conner. Carlos was on the team at the start and is no longer working on the project. [FILL: who is the Scrum Master now?]
 
 See `CLAUDE.md` for the working rules and `.github/PULL_REQUEST_TEMPLATE.md` for the PR checklist.

@@ -1,6 +1,6 @@
 # IS 404 Handoff: The SR&C Website on AWS
 
-*Team: Sharon, Carlos, Heber, Conner. Client: Solomon Rise & Care Association (SR&C). INTEX Fall 2026.*
+*Team: Sharon, Heber, Conner. Client: Solomon Rise & Care Association (SR&C). INTEX Fall 2026.*
 
 <!-- draft-only:start -->
 > **Fastest way to fill the blanks:** run `bash infra/cloudshell-evidence.sh 2>&1 | tee evidence.txt` in AWS CloudShell (us-west-2). It prints the health checks, the saved configuration (checked for secrets), the subnet and VPC output, the database facts, the servers and the log and budget checks, each in a labeled section. Paste each section where this file says `[FILL ...]`. The screenshot of the Databases list page is the one item it cannot do.
