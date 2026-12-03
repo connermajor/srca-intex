@@ -151,17 +151,19 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
     const failed = async (what, err) => { console.error(`Inquiry ${inquiryId}: ${what} failed:`, err.message); await audit(pool, ANONYMOUS, 'inquiry_email_failed', `inquiry ${inquiryId}: ${what}`); };
     if (!mailer) return failed('email is not set up', new Error('no mailer'));
     const logoUrl = siteUrl ? `${siteUrl}/img/srca-logo.jpg` : undefined;
+    let replyFailed = false;           // so the staff note can say the visitor got no automatic reply
     try {
       // The visitor sees exactly what was stored: their words and their answers.
       await mailer.send({ to: values.email, ...autoReply({ name: values.name, typeLabel: INVOLVEMENT_ABOUT[values.involvement] || 'your inquiry',
         message: composeMessage(values), replyToEmail: env.EMAIL_REPLY_TO, logoUrl }) });
-    } catch (err) { await failed('the reply to the visitor', err); }
+    } catch (err) { replyFailed = true; await failed('the reply to the visitor', err); }
     try {
-      // Who is told. The brief: "notify the assigned staff member". If this person is already a contact WITH an owner, that owner is told (and only them). Otherwise: an address
-      // set for this (INQUIRY_NOTIFY_EMAIL), else every admin. A person, not a mailbox nobody reads.
+      // Who is told. The brief: "notify the assigned staff member". If this person is already a contact WITH an owner, that owner is told AND the team address (INQUIRY_NOTIFY_EMAIL, when
+      // one is set), so a notice can never vanish into the inbox of someone who is not watching. With no owner: the team address, else every admin. A person, not a mailbox nobody reads.
+      const team = env.INQUIRY_NOTIFY_EMAIL ? env.INQUIRY_NOTIFY_EMAIL.split(',').map((e) => e.trim()).filter(Boolean) : [];
       const { rows: [owner] } = await pool.query('SELECT u.user_email FROM contacts c JOIN users u ON u.user_id = c.contact_owner_id WHERE c.contact_id = $1', [contactId]);
-      const recipients = owner ? [owner.user_email] : env.INQUIRY_NOTIFY_EMAIL ? env.INQUIRY_NOTIFY_EMAIL.split(',').map((e) => e.trim()).filter(Boolean)
-        : (await pool.query("SELECT user_email FROM users WHERE user_role = 'admin' ORDER BY user_id")).rows.map((r) => r.user_email);
+      const everyone = owner ? [owner.user_email, ...team] : team.length ? team : (await pool.query("SELECT user_email FROM users WHERE user_role = 'admin' ORDER BY user_id")).rows.map((r) => r.user_email);
+      const recipients = everyone.filter((e, i) => everyone.findIndex((x) => x.toLowerCase() === e.toLowerCase()) === i);     // no address twice
       if (!recipients.length) throw new Error('nobody to notify');
       const label = (list, items) => items.map((c) => labelOf(list, c)).join(', ');
       await mailer.send({ to: recipients, ...staffNotification({
@@ -169,7 +171,7 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
           pillarsLabel: label(PILLARS, values.pillars), supportLabel: label(SUPPORT_TYPES, values.support_types),
           givingLabel: values.giving_range ? labelOf(GIVING_RANGES, values.giving_range) : '', university_program: values.university_program,
           answers: answerLines(values), message: values.message || '(No message. The answers above are everything they sent.)' },
-        adminUrl: siteUrl ? `${siteUrl}/admin/crm/${contactId}` : undefined, logoUrl }) });
+        adminUrl: siteUrl ? `${siteUrl}/admin/crm/${contactId}` : undefined, logoUrl, autoReplyFailed: replyFailed }) });
     } catch (err) { await failed('the note to staff', err); }
   }
 

@@ -26,7 +26,7 @@ before(async () => {
   // A transport that can be told to fail once, to prove a broken mail server never blocks a save.
   const flaky = { sent: transport.sent, async send(m) { if (failNext) { failNext = false; throw new Error('SES said no'); } return transport.send(m); } };
   const mailer = createMailer({ transport: flaky, from: 'SR&C <no-reply@example.org>' });
-  app = await startApp({ mailer, env: { SITE_URL: 'https://site.test' } });
+  app = await startApp({ mailer, env: { SITE_URL: 'https://site.test', INQUIRY_NOTIFY_EMAIL: 'team@srca.test' } });
   for (const [email, role] of [['owner-a@srca.test', 'editor'], ['owner-b@srca.test', 'editor']]) {
     await q(`INSERT INTO users (user_email, user_password, user_first_name, user_last_name, user_role) VALUES ($1, $2, 'Test', $3, $4)`, [email, bcrypt.hashSync('Assign-test-pw-1', 4), role, role]);
   }
@@ -85,7 +85,7 @@ test('SAFETY: a failing mail server never blocks the save, and the failure is au
   assert.equal((await q(`SELECT count(*)::int AS n FROM audit_log WHERE action = 'assignment_email_failed'`)).rows[0].n, 1);
 });
 
-test('a new inquiry from someone who already has an owner goes to that owner only; a stranger still goes to the admins', { skip }, async () => {
+test('a new inquiry from someone who already has an owner goes to that owner AND the team address; a stranger goes to the team address', { skip }, async () => {
   const send = async (email) => {
     const body = new URLSearchParams({ involvement: 'question', name: 'Ada Lovelace', email, phone: '', country_state: 'United States: Utah', consent_to_contact: 'on', source_page: '/',
       message: 'A question for the team.', form_token: issueFormToken('test-secret', Date.now() - 10_000) });
@@ -95,9 +95,36 @@ test('a new inquiry from someone who already has an owner goes to that owner onl
   let before = transport.sent.length;
   assert.equal((await send('ada@example.com')).status, 303);
   const toOwner = transport.sent.slice(before).filter((m) => /^New /.test(m.subject));
-  assert.equal(toOwner.length, 1); assert.deepEqual([].concat(toOwner[0].to), ['owner-a@srca.test'], 'only the owner');
+  assert.equal(toOwner.length, 1); assert.deepEqual([].concat(toOwner[0].to).sort(), ['owner-a@srca.test', 'team@srca.test'], 'the owner and the team address, once each');
   before = transport.sent.length;
   assert.equal((await send('stranger@example.com')).status, 303);
   const toAdmins = transport.sent.slice(before).filter((m) => /^New /.test(m.subject));
-  assert.equal(toAdmins.length, 1); assert.ok([].concat(toAdmins[0].to).includes('ta@preptip.test'), 'a stranger has no owner, so the admins are told');
+  assert.equal(toAdmins.length, 1); assert.deepEqual([].concat(toAdmins[0].to), ['team@srca.test'], 'a stranger has no owner, so the team address is told');
+});
+
+test('SAFETY: when the visitor\'s automatic reply cannot be sent, the staff notice says so (so staff reply by hand), and when it can, it does not', { skip }, async () => {
+  const send = async (email) => {
+    const body = new URLSearchParams({ involvement: 'question', name: 'Grace Hopper', email, phone: '', country_state: 'United States: Utah', consent_to_contact: 'on', source_page: '/',
+      message: 'Line one\nLine two', form_token: issueFormToken('test-secret', Date.now() - 10_000) });
+    return fetch(`${app.base}/get-involved`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body, redirect: 'manual' });
+  };
+  const staffMailAfter = (n) => transport.sent.slice(n).filter((m) => /^New /.test(m.subject))[0];
+  let before = transport.sent.length;
+  failNext = true;                                              // the FIRST send is the visitor's automatic reply: make it fail
+  assert.equal((await send('hopper1@example.com')).status, 303, 'the visitor still gets the thank-you page');
+  const warned = staffMailAfter(before);
+  assert.ok(warned && /could not be sent/i.test(warned.text) && /could not be sent/i.test(warned.html), 'the staff notice warns that no automatic reply went out');
+  before = transport.sent.length;
+  assert.equal((await send('hopper2@example.com')).status, 303);
+  const fine = staffMailAfter(before);
+  assert.ok(fine && !/could not be sent/i.test(fine.text) && !/could not be sent/i.test(fine.html), 'no warning when the reply went out');
+});
+
+test('the message and answers keep their line breaks as real <br> in both emails (Outlook ignores the CSS rule that used to do this)', () => {
+  const { autoReply, staffNotification } = require('../src/lib/email-templates');
+  const mine = autoReply({ name: 'Ada', typeLabel: 'giving', message: 'First line\nSecond line' });
+  assert.ok(mine.html.includes('First line<br>Second line'));
+  const staff = staffNotification({ inquiry: { typeLabel: 'Question', name: 'Ada', email: 'a@b.co', message: 'One\nTwo' } });
+  assert.ok(staff.html.includes('One<br>Two'));
+  assert.ok(!mine.html.includes('<script') && autoReply({ name: 'Ada', typeLabel: 'x', message: '<script>x</script>\nok' }).html.includes('&lt;script&gt;'), 'and the message is still escaped');
 });
