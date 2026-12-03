@@ -52,6 +52,56 @@ const INQUIRY_TYPE_FROM_ORG = { foundation: 'funder', family_trust: 'funder', bu
 const GROUP_KINDS = [['individual', 'Just Me'], ['group', 'A Group (Family, Church, Club or Company)'], ['student_group', 'A Student or University Group']];
 const VOLUNTEER_HELP = SUPPORT_TYPES.filter(([code]) => ['mentoring', 'expertise', 'student_projects', 'in_kind'].includes(code));
 
+// ---- step 1 of the Get Involved form: six buttons, each opening a short form of its own ----------------------------------------------
+// A visitor first picks who they are (a "path"), and only then sees that path's questions, so the form can never be filled in out of order.
+// The paths are a friendlier front door ONLY: every path is saved as one of the four involvement types above, so the CRM, the emails and
+// the AI triage see exactly the same data as before. A path may also fill in an answer for the visitor (a student group is a group_kind)
+// or narrow a list (a charity picks from church, non-profit or other). The server applies all of this in applyPath(), never the browser.
+const GET_INVOLVED_PATHS = [
+  { code: 'donor', label: 'Donor', icon: 'heart', involvement: 'give',
+    blurb: 'Give once or monthly to school fees, clean water, homes and local jobs.', heading: 'Tell Us About Your Gift' },
+  { code: 'organization', label: 'Foundation or Business', icon: 'building', involvement: 'partner',
+    orgTypes: ['foundation', 'family_trust', 'business', 'government', 'other'],
+    blurb: 'Fund a project, give in kind, or share your expertise.', heading: 'Tell Us About Your Organization' },
+  { code: 'charity', label: 'Church, Charity or Non-Profit', icon: 'home', involvement: 'partner',
+    orgTypes: ['church', 'ngo', 'other'],
+    blurb: 'Work alongside SR&C to serve families in the Solomon Islands.', heading: 'Tell Us About Your Organization' },
+  { code: 'university', label: 'University or Student Group', icon: 'book', involvement: 'volunteer', preset: { group_kind: 'student_group' },
+    blurb: 'Bring a class or student team to work on a real SR&C problem.', heading: 'Tell Us About Your Group' },
+  { code: 'volunteer', label: 'Volunteer', icon: 'users', involvement: 'volunteer', groupKinds: ['individual', 'group'],
+    blurb: 'Just you, or a family, church, club or company group.', heading: 'Tell Us How You Could Help' },
+  { code: 'question', label: 'Ask a Question', icon: 'chat', involvement: 'question',
+    blurb: 'Not sure where you fit? Ask us anything. A person writes back.', heading: 'Ask Us a Question' },
+];
+const pathByCode = (code) => GET_INVOLVED_PATHS.find((p) => p.code === code) || null;
+
+/**
+ * Turn the chosen path into the answers the rest of the form understands. Returns { path, body }: path is null when none (or an unknown
+ * one) was sent, and then body is left exactly as it came, so a form that sends `involvement` directly still works.
+ * A path always decides the involvement (whatever else arrived), fills in its preset, and blanks an answer outside its narrowed list,
+ * so validateInquiry() then asks for it again.
+ */
+function applyPath(body = {}) {
+  const path = pathByCode(oneLine(body.path));
+  if (!path) return { path: null, body };
+  const out = { ...body, involvement: path.involvement, ...(path.preset || {}) };
+  if (path.orgTypes && !path.orgTypes.includes(oneLine(out.org_type))) out.org_type = '';
+  if (path.groupKinds && !path.groupKinds.includes(oneLine(out.group_kind))) out.group_kind = '';
+  return { path, body: out };
+}
+
+/** The path that fits answers already given (a form sent back with mistakes, or an old ?type= link). Null if it is not clear. */
+function pathFromValues(values = {}) {
+  switch (values.involvement) {
+    case 'give': return pathByCode('donor');
+    case 'question': return pathByCode('question');
+    case 'volunteer': return pathByCode(values.group_kind === 'student_group' ? 'university' : 'volunteer');
+    // A partner whose kind is not chosen yet gets the wider of the two partner forms, so nothing they typed is lost.
+    case 'partner': return GET_INVOLVED_PATHS.find((p) => p.orgTypes && p.orgTypes.includes(values.org_type)) || pathByCode('organization');
+    default: return null;
+  }
+}
+
 
 const LIMITS = { name: 120, email: 254, phone: 30, organization: 200, role: 120, website: 300, university: 160, skills: 300, timeframe: 120,
   groupMin: 2, groupMax: 1000, messageMin: 10, messageMax: 4000 };
@@ -300,5 +350,6 @@ function checkSpam(body, secret, now = Date.now()) {
 module.exports = {
   INQUIRY_TYPES, PILLARS, SUPPORT_TYPES, GIVING_RANGES, LOCATIONS, codes, labelOf,
   INVOLVEMENT_TYPES, INVOLVEMENT_ABOUT, CONTACT_TYPE_FROM_INVOLVEMENT, GIVING_FREQUENCIES, ORG_TYPES, GROUP_KINDS, VOLUNTEER_HELP,
+  GET_INVOLVED_PATHS, pathByCode, applyPath, pathFromValues,
   validateInquiry, answerLines, composeMessage, splitAnswers, ANSWERS_HEADING, cleanWebsite, issueFormToken, checkSpam, HONEYPOT_FIELD, TOKEN_FIELD, LIMITS,
 };
