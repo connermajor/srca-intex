@@ -63,7 +63,7 @@ The Amazon RDS **Databases** page, showing the table with the columns **DB ident
 
 ![The RDS Databases page](evidence/rds-databases.png)
 
-[FILL: take this screenshot of the Databases LIST page (not the page for the single database) and save it as `docs/is404/evidence/rds-databases.png`. Crop out anything you do not need.]
+The list above was taken on 2026-12-03 after the restore test copy was deleted. It also shows two older rows (`cougarcalc-aurora`) left over from the IS 404 labs. [FILL: optional: retake once `cougarcalc-aurora` shows Stopped, and crop out the account menu if you do not want the account number in the PDF.]
 
 ## 5. A Merged Pull Request From a Feature Branch Into `main`
 
@@ -98,7 +98,11 @@ The site runs on AWS behind a load balancer that is ready to use two data-center
 - **Two Availability Zones:** the load balancer and the environment's networking cover two zones (public subnets in different zones), so the environment can run web servers in both and keep serving if one zone fails.
 - **Health checks:** the load balancer checks `/health/live` and only sends visitors to healthy servers; `/health/ready` also proves the database is reachable.
 - **Rolling deployments with health checks:** new versions are put on one server at a time (`DeploymentPolicy` is `Rolling`, batch size 1), so the other server keeps serving while the first is replaced; a release whose health check fails is stopped, and the previous version can be redeployed.
-- **Backups and a tested restore:** automated daily database backups kept 7 days; one restore was performed and compared before launch [FILL: date and result].
+- **Backups and a tested restore:** automated daily database backups kept 7 days; one restore was performed and compared before launch. On 2026-12-03 we restored `srca-db` to a new, separate database (`srca-db-restore-test`, from the latest restorable time) and compared five tables as the website's own database account: users 3, contacts 1, inquiries 1, field entries 2 and audit log 24 rows, identical in the original and the restored copy (checked at 08:44 UTC). We then deleted the copy. Screenshots: section 4 and the two pictures below.
+
+  ![The same five row counts from the original and the restored database, with the date](evidence/restore-counts.png)
+
+  ![The Databases list while the restored copy existed: both Available](evidence/restore-databases.png)
 - **Offline-first field app:** staff in places with no signal keep recording on their phones, and entries sync later without loss or duplication, so a short outage or a bad connection does not lose data.
 - **Monitoring:** enhanced health reporting, logs streamed to CloudWatch (kept 7 days), and a budget alert that emails when spending drifts. [FILL: confirm both on the day: the log group `/aws/elasticbeanstalk/srca-intex-prod/...` exists, and the budget `srca-monthly` exists. The evidence script prints both.]
 - **Honest limit:** the database is a **single instance** with no automatic failover. A zone failure affecting it would mean restoring from backup. Multi-AZ (a standby in the second zone) is the upgrade and costs roughly double the database line.

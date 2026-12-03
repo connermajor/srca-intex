@@ -35,7 +35,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 | Custom domain + HTTPS with redirect | IS 404 requirement | A domain | **Done**: Heber and Conner (#36). `https://www.solomonrise-care.org` is live, HTTP redirects to HTTPS, the bare domain redirects to `www`, listener settings kept in `.ebextensions/https.config` |
 | Site management: staff edit page text with drafts, publishing and history | Graded requirement | Heber's OK on the new table | **Built as Page Text, PR #53.** Needs Heber to approve `db/migrations/004_page_versions.sql`, then a deploy with the database step |
 | AI inquiry triage: type, pillar, owner, priority, draft reply | Graded requirement | A Bedrock model switched on | **Built and merged** (#52 service, #55 CRM panel, Heber). Runs on keyword rules until `TRIAGE_MODEL_ID` is set. 30-inquiry test with the model still to run |
-| Backup restore test (one, with a screenshot) | IS 404 / brief requirement | Database exists | **Open.** The database exists and takes daily backups; the restore has not been tested yet |
+| Backup restore test (one, with a screenshot) | IS 404 / brief requirement | Database exists | **Done 2026-12-03** (Conner): restored to a new copy, five tables matched the original, copy deleted. Screenshots in `docs/is404/evidence/` |
 | Pijin language toggle (optional stretch) | Faculty mentioned it | A fluent reviewer | |
 
 ---
@@ -81,7 +81,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 - [ ] Email: get the six DNS records added (Heber), run `node scripts/check-email-dns.js` until OK, then `aws-50-ses.ps1`, send a test, screenshot the headers, deploy with `-EmailFrom`
 - [ ] Switch on the AI model: Heber enables a Bedrock model; then `aws-10-iam.ps1` and `aws-40 -TriageModelId <id>`, run `scripts/triage-eval.js --ai`, fill the red FILLs in the pitch and `docs/ai/ai-services.md`
 - [ ] One redeploy for all of it: `npm run bundle`, `aws-10`, `aws-40` (and the database step if Page Text, #53, is merged)
-- [ ] Backup restore test with a screenshot
+- [x] Backup restore test with a screenshot (2026-12-03)
 - [ ] Commit the AWS evidence screenshots (`docs/is404/evidence/`) and fill in the red `[FILL]` blanks in the IS 404 handoff
 - [ ] Delete the temporary AWS access key and the teammates' users after the project
 

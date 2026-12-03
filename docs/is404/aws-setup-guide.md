@@ -355,7 +355,7 @@ curl -i http://YOUR_HOSTNAME/health/live        # 301 with a Location: https://.
 RDS already takes automated daily backups (7 days). The brief wants **one restore tested**:
 
 1. **RDS**, **Databases**, select `srca-db`, **Actions**, **Restore to point in time**. Choose **Latest restorable time**. Identifier `srca-db-restore-test`. Same VPC, subnet group, **Public access: No**, security group `srca-db-rds-sg`. Restore.
-2. When Available, from the Session Manager shell connect to the new endpoint as `srcaadmin` and run `SELECT count(*) FROM users;` (or any table). Compare with the original. Screenshot the matching counts with the date.
+2. When Available, copy its **Endpoint**, open the private CloudShell (`srca-db-admin-shell`) and run `psql` as `srca_app_role` against both the original and the copy, counting rows in a few tables (users, contacts, inquiries, field entries, audit log). The counts must match. Screenshot the output with the date (`date -u`). Choose **Single-AZ** and Availability Zone **No preference** on the restore form: choosing Multi-AZ gives an error.
 3. **Delete `srca-db-restore-test`** (skip the final snapshot) so it stops costing money.
 
 ## 14. Monthly Cost Estimate (Approximate, for the Handoff)

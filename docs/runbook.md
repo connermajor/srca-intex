@@ -83,7 +83,12 @@ If a secret may have been exposed (it was pasted somewhere, or a laptop was lost
 
 ## Restore From a Backup
 
-Backups run daily and are kept 7 days. To restore (also how the pre-launch restore test is done): RDS, **Databases**, `srca-db`, **Actions**, **Restore to point in time**. This creates a **new** database; it does not overwrite the old one. Point the app at the new endpoint (change `DATABASE_HOST`), restart, and check `/health/ready`. Delete the database you stop using. Details: AWS guide, section 13.
+Backups run daily and are kept 7 days. Restoring creates a **new** database; it never overwrites the old one. This is also how the pre-launch restore test was done (2026-12-03).
+
+1. **RDS**, **Databases**, select `srca-db`, **Actions**, **Restore to point in time**. Choose **Latest restorable time** (or a time you pick). Name it, for example, `srca-db-restore-test`. Choose **Single-AZ** with the Availability Zone set to **No preference** (a Multi-AZ choice here causes the error "Requesting a specific availability zone is not valid for Multi-AZ instances"). Keep the class `db.t4g.micro`, VPC `srca-vpc`, subnet group `srca-db-subnet-group`, **Public access: No**, and security group `srca-db-rds-sg`. Wait for **Available** (10 to 20 minutes).
+2. Copy the new database's **Endpoint** (its page, **Connectivity & security**).
+3. To check the data, open the private CloudShell (`srca-db-admin-shell`: VPC `srca-vpc`, a private subnet, security group `srca-db-admin-sg`) and compare row counts in both databases with `psql` as `srca_app_role` (password from Secrets Manager, `srca/database/app-role`). A copy that holds the same counts as the original is a good restore.
+4. To use the restored copy for real: change `DATABASE_HOST` to its endpoint, restart the application, check `/health/ready`, and delete the database you stop using. To only test: **delete the copy** (untick "Create final snapshot" and "Retain automated backups") so it stops costing money.
 
 ## Email Is Not Arriving
 

@@ -41,7 +41,7 @@ About **72%** of the official checklist was done on Wednesday night; more has la
 
 ## Conner: AWS, Backend and Submission (about 14 to 16 hours, with his AI assistant)
 
-- [ ] **Email setup** (SES, SPF, DKIM, DMARC) and the **backup restore test.** _Script, checker and guide are merged (#60, #61); waiting on the six DNS records at Squarespace (Heber), then verify, test, deploy. The restore test has not been done._
+- [ ] **Email setup** (SES, SPF, DKIM, DMARC) and the **backup restore test.** _Restore test DONE 2026-12-03 (counts matched, screenshots saved). Email: script, checker and guide are merged (#60, #61); waiting on the six DNS records at Squarespace (Heber), then verify, test, deploy._
 - [ ] **IS 404 PDF items:** the saved Beanstalk configuration, the CloudShell outputs, the remaining blanks in the handoff. _Handoff text corrected and `infra/cloudshell-evidence.sh` written (#56). Still to do: run it in CloudShell, take the RDS Databases list screenshot, the restore result, then build with `--final`._
 - [~] **Site management:** built as **Page Text** (PR #53). Waiting on Heber's OK for the migration, then a deploy with the database step.
 - [~] **The AI service,** its documentation (service, data, cost, behavior when down), and the **30-inquiry accuracy test.** _Built and documented (#52, `docs/ai/ai-services.md`). Still to do: switch on a Bedrock model (Heber is enabling it), run the 30-inquiry test with the model, and add 10 inquiries each from Sharon and Heber so the test is not only our own wording._
