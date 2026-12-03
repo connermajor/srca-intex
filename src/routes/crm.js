@@ -233,6 +233,9 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
       const { message, answers } = splitAnswers(q.inquiry_message);
       q.own_message = message; q.answers = answers;
     }
+    // The inquiry whose triage decision was just saved (shown once, next to that panel; see the triage POST below).
+    const triageSaved = req.session.triageSaved ?? null;
+    delete req.session.triageSaved;
     // One timeline, newest first: website inquiries and staff-logged interactions side by side.
     const timeline = [
       ...interactions.map((i) => ({ kind: 'interaction', when: new Date(i.interaction_date), item: i })),
@@ -245,7 +248,7 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
       GIVING_RANGES, SUPPORT_TYPES, today: today(),
       interactionValues: { interaction_type: 'call', interaction_date: today(), interaction_staff_id: String(req.session.user.id) },
       interactionErrors: {}, consentValues: { consent_type: 'contact', consent_method: '' }, consentErrors: {},
-      triageLib, triageForm: null,
+      triageLib, triageForm: null, triageSaved,
       ...extra,
     });
   }
@@ -387,9 +390,11 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
       return res.redirect(`/admin/crm/${req.params.id}#inquiry-${inquiry.inquiry_id}`);
     }
     // The first time an inquiry is marked Responded, stamp when; that is what stops the overdue flag.
+    // $1 is cast to varchar in both places: used once as the VARCHAR column and once against a text literal, PostgreSQL cannot pick one
+    // type for it ("inconsistent types deduced for parameter $1") and every Save failed with a 500.
     await pool.query(
-      `UPDATE inquiries SET inquiry_status = $1, inquiry_assigned_to = $2,
-              inquiry_responded_at = CASE WHEN $1 = 'responded' AND inquiry_responded_at IS NULL THEN now() ELSE inquiry_responded_at END
+      `UPDATE inquiries SET inquiry_status = $1::varchar, inquiry_assigned_to = $2,
+              inquiry_responded_at = CASE WHEN $1::varchar = 'responded' AND inquiry_responded_at IS NULL THEN now() ELSE inquiry_responded_at END
         WHERE inquiry_id = $3`, [status, assigned, inquiry.inquiry_id]);
     await audit(pool, req, 'crm_inquiry_updated', `inquiry ${inquiry.inquiry_id} (contact id ${req.params.id}), status ${inquiry.inquiry_status} to ${status}, assigned ${inquiry.inquiry_assigned_to ?? 'nobody'} to ${assigned ?? 'nobody'}`);
     req.flash('success', 'Inquiry updated.');
@@ -450,7 +455,9 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
     await audit(pool, req, `ai_triage_${decision}`,
       triageLib.auditDetail({ inquiryId: q.inquiry_id, contactId: req.params.id, suggested: s, chosen: values, decision, draftEdited, assigned }));
     req.flash('success', decision === 'accepted' ? 'Suggestion accepted and saved.' : 'Your choices are saved. The change from the suggestion is logged.');
-    return res.redirect(back);
+    // The page lands on this inquiry's panel, far below the flash at the top, so the panel says "Saved" itself (once: renderDetail clears it).
+    req.session.triageSaved = q.inquiry_id;
+    return res.redirect(`/admin/crm/${req.params.id}#tri-${q.inquiry_id}-saved`);
   });
 
   // Suggest Again: a fresh suggestion, e.g. after the AI was down. An AI suggestion less than REFRESH_COOLDOWN_SECONDS old is not asked

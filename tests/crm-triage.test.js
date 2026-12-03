@@ -174,6 +174,22 @@ describe('CRM triage end to end', { skip: !process.env.TEST_DATABASE_URL && 'set
     assert.equal(attr((await admin.get(page)).text, 'data-triage-decision'), 'accepted');
   });
 
+  test('after Accept the page lands on that panel and says it saved (once), and the decision can still be changed', async () => {
+    mode = 'ai';
+    const { qid, page, post } = await newInquiry();
+    const admin = await signIn('admin');
+    await admin.get(page);
+    const r = await admin.submit(page, post, { decision: 'accept' });
+    assert.equal(r.status, 302);
+    assert.ok(r.location.endsWith(`#tri-${qid}-saved`), 'the redirect goes to the saved note in this panel, not the top of the page');
+    const after = (await admin.get(page)).text;
+    assert.ok(after.includes(`id="tri-${qid}-saved"`), 'the anchor the redirect points at exists');
+    assert.equal(attr(after, 'data-triage-saved'), 'yes');
+    assert.equal(attr(after, 'data-triage-decision'), 'accepted');
+    assert.ok(after.includes('name="triage_type"'), 'the form is still there to change the decision');
+    assert.equal(attr((await admin.get(page)).text, 'data-triage-saved'), null, 'shown once, not on every later visit');
+  });
+
   test('an editor override writes suggested vs chosen to the audit log and applies the chosen values', async () => {
     mode = 'ai';
     const { qid, page, post } = await newInquiry();
