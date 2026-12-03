@@ -41,12 +41,39 @@ About **72%** of the official checklist was done on Wednesday night; more has la
 
 ## Conner: AWS, Backend and Submission (about 14 to 16 hours, with his AI assistant)
 
-- [ ] **Email setup** (SES, SPF, DKIM, DMARC) and the **backup restore test.** _Restore test DONE 2026-12-03 (counts matched, screenshots saved). Email: script, checker and guide are merged (#60, #61); waiting on the six DNS records at Squarespace (Heber), then verify, test, deploy._
+- [x] **Backup restore test:** done 2026-12-03. Restored `srca-db` to a new copy, five tables matched the original, copy deleted; screenshots saved (result in the handoff, runbook and Q&A, #67).
+- [x] **Email setup** (SES, SPF, DKIM, DMARC): done 2026-12-03. Heber added the six DNS records; SES verified the domain; a test message passed SPF, DKIM and DMARC (`docs/is404/evidence/email-headers.png`); email is live in the site (`-EmailFrom`). The auto-reply reaches only SES-verified addresses until AWS lifts the sandbox; the logo in emails is fixed in #74.
+- [x] **Assigned-staff email** (from the brief): a new owner is emailed when a contact is assigned to them, and a new inquiry from someone with an owner goes to that owner (#70).
 - [x] **IS 404 PDF items:** done 2026-12-03. The saved configuration, the CloudShell output, the screenshots and every blank are filled from the real evidence, and the final 14-page PDF is built (`docs/is404/handoff.pdf`).
 - [x] **Site management:** built as **Page Text** (#53), merged and live. Staff edit the three pillar pages with drafts, publishing and version history.
 - [x] **The AI service,** its documentation (service, data, cost, behavior when down), and the **30-inquiry accuracy test.** _Built and documented (#52, `docs/ai/ai-services.md`). AWS refused model access for our account on 2026-12-03, so it runs on keyword rules (tested on our 30 inquiries); the documents explain this plainly and what SR&C does later._
-- [ ] **Real-phone test** of the field app, the spending alarm, and **asking SR&C** for contact names, the Messenger link and reports.
+- [ ] **Real-phone test** of the field app, and **asking SR&C** for contact names, the Messenger link and reports. _The spending alarm is done (budget `srca-project-cap`). The field app has not been tried on a real phone yet._
 - [ ] **Assembling** the AI disclosure, the pitch content, the final PDF, the code zip, and the submission.
+- [x] **Demo and submission documents:** `docs/DEMO-RUN-SHEET.md` (Friday's demo click by click, with the data to enter) and `docs/SUBMISSION.md` (the six things to hand in), #69. Staff sign-off test script: `docs/STAFF-SIGNOFF-TEST.md` (#70).
+
+### Conner's list for Thursday 12/3 (due 11:59 PM; feature freeze 2 PM; aim to submit by 10 PM)
+
+**Morning, before 2 PM** (about 3 hours of hands-on work; email adds up to an hour)
+- [ ] Check the live site on a phone on cellular, signed out and signed in (5 minutes).
+- [ ] Add the two demo projects in Admin, Projects, and check Field Review for old test entries (10 minutes). Exact entries: `docs/DEMO-RUN-SHEET.md`, Part 1.
+- [ ] iPhone field-app test: install, sign in inside the app, two entries in airplane mode, sync, see them in Field Review (20 minutes). Write down the result for the AI statement.
+- [ ] Message Heber (DNS records, Excel file with a surrogate-keys tab and `page_versions`, burndown and time) and Sharon (FigJam Thursday PNG with matrix part 2, total time, review of Our Businesses and About). Follow up through the day.
+- [ ] If the DNS records arrive: `node scripts/check-email-dns.js` until all OK, `aws-50-ses.ps1`, a test message, the Gmail headers screenshot, then deploy with `-EmailFrom` (45 to 60 minutes with waiting).
+- [ ] Staff sign-off test with a stand-in tester (about 40 minutes): `docs/STAFF-SIGNOFF-TEST.md`.
+- [ ] Read and merge Heber's and Sharon's pull requests as they come in.
+
+**2 to 6 PM**
+- [ ] Your parts of the AI statement (`docs/ai-disclosure-statement.md`: the iPhone result, the sign-off result, who rehearsed, who wrote "Solomon Connections", the date) and make sure Heber and Sharon finish theirs (about 30 minutes).
+- [ ] Last pass over the pitch's red blanks, then rebuild: `python3 docs/pitch/build_pitch.py` (about 25 minutes).
+- [ ] Rehearse the demo twice on the laptop you will present from, not the Domo laptop (about 45 minutes).
+
+**6 to 10 PM**
+- [ ] `git checkout main && git pull`, then `node scripts/make-submission-zip.js --verify`. Rebuild the PDF if any document changed: `node docs/is404/build-handoff-pdf.mjs --final`.
+- [ ] Collect the IS 402 Excel from Heber and submit the six items on the Intex site (`docs/SUBMISSION.md`), about 45 minutes.
+
+**Friday**
+- [ ] Present (`docs/DEMO-RUN-SHEET.md`). Peer evaluations are due 11:59 PM.
+- [ ] After the project: delete the temporary AWS access key and the teammates' IAM users; ask SR&C for the items in `docs/content-needed.md`.
 
 ## What We're Not Building (and Will Say So in the Pitch)
 

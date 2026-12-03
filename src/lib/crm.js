@@ -155,6 +155,7 @@ function readFilters(query = {}) {
     due: query.due === '1',               // has a follow-up due today or earlier
     overdue: query.overdue === '1',       // has an inquiry with no reply after 5 business days
     triage: query.triage === '1',         // has an inquiry whose AI triage suggestion no person has accepted or overridden yet
+    priority: ['high', 'medium', 'low'].includes(query.priority) ? query.priority : '',   // an open inquiry with this triage priority
   };
 }
 
@@ -179,9 +180,13 @@ async function listContacts(pool, filters, { now = new Date(), holidays = [] } =
   if (filters.pillar) {
     where.push(`EXISTS (SELECT 1 FROM inquiries q JOIN inquiry_pillars ip USING (inquiry_id) WHERE q.contact_id = c.contact_id AND ip.pillar_code = ${add(filters.pillar)})`);
   }
-  // "Needs triage": no decision row yet (the suggestion is made when the contact is first opened) or a suggestion nobody has decided on.
+  // "Needs triage": no suggestion stored yet (it is made when the inquiry arrives, or when the contact is first opened) or one nobody has decided on.
   const undecided = `SELECT 1 FROM inquiries q LEFT JOIN inquiry_triage tr ON tr.inquiry_id = q.inquiry_id WHERE q.contact_id = c.contact_id AND tr.decision IS NULL`;
   if (filters.triage) where.push(`EXISTS (${undecided})`);
+  // Triage priority of an OPEN inquiry (new or in progress): the person's choice once they decided, else the suggestion.
+  const openPriority = `SELECT coalesce(tr.chosen_priority, tr.suggested_priority) AS p FROM inquiries q JOIN inquiry_triage tr ON tr.inquiry_id = q.inquiry_id
+                         WHERE q.contact_id = c.contact_id AND q.inquiry_status IN ('new', 'in_progress')`;
+  if (filters.priority) where.push(`EXISTS (SELECT 1 FROM (${openPriority}) AS op WHERE op.p = ${add(filters.priority)})`);
   if (filters.due) {
     where.push(`EXISTS (SELECT 1 FROM interactions i WHERE i.contact_id = c.contact_id AND NOT i.interaction_follow_up_done
                           AND i.interaction_follow_up_date <= current_date)`);
@@ -195,6 +200,7 @@ async function listContacts(pool, filters, { now = new Date(), holidays = [] } =
             (SELECT min(q.inquiry_submitted_at) FROM inquiries q WHERE q.contact_id = c.contact_id AND q.inquiry_status = 'new') AS oldest_new_inquiry,
             (SELECT max(i.interaction_date) FROM interactions i WHERE i.contact_id = c.contact_id) AS last_interaction,
             (SELECT count(*)::int FROM (${undecided}) AS x) AS needs_triage,
+            (SELECT max(CASE op.p WHEN 'high' THEN 3 WHEN 'medium' THEN 2 WHEN 'low' THEN 1 END) FROM (${openPriority}) AS op) AS top_priority_rank,
             (SELECT min(i.interaction_follow_up_date) FROM interactions i
               WHERE i.contact_id = c.contact_id AND NOT i.interaction_follow_up_done) AS next_follow_up,
             (SELECT k.consent_given FROM contact_consents k WHERE k.contact_id = c.contact_id AND k.consent_type = 'contact'
@@ -210,6 +216,8 @@ async function listContacts(pool, filters, { now = new Date(), holidays = [] } =
   for (const r of rows) {
     r.name = fullName(r);
     r.overdue = r.oldest_new_inquiry ? isOverdue(r.oldest_new_inquiry, now, { holidays }) : false;
+    r.top_priority = [null, 'low', 'medium', 'high'][r.top_priority_rank || 0];   // highest triage priority among open inquiries, or null
+    delete r.top_priority_rank;
   }
   return filters.overdue ? rows.filter((r) => r.overdue) : rows;
 }

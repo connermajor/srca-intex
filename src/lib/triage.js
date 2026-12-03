@@ -25,9 +25,12 @@
 //   * Down means degraded, not broken: no model configured, no permission, a timeout, an AWS outage, or a garbled answer all fall back
 //     to the keyword rules below (source: 'rules'), so the CRM screen always has something to show and the form never depends on AI.
 //
-// The model runs on Amazon Bedrock inside our own AWS account, called with the web servers' IAM role (no API key to leak). Setup:
-//   TRIAGE_MODEL_ID  the Bedrock model or inference-profile id (unset = AI off, rules only)
-//   AWS_REGION       set by Elastic Beanstalk / the SDK (us-west-2)
+// WHICH MODEL SERVICE (the first one that is configured wins; none configured = AI off, rules only):
+//   1. The Anthropic API, directly. ANTHROPIC_API_KEY (a secret: on AWS it is an environment property that points at Secrets Manager,
+//      never a plain value) and optionally TRIAGE_ANTHROPIC_MODEL (default claude-haiku-5-5). We use this one because AWS refused our
+//      account any Bedrock quota for Claude (support case, 2026-12-03), and a new AWS account cannot appeal that before the deadline.
+//   2. Amazon Bedrock, inside our own AWS account, called with the web servers' IAM role (no API key). TRIAGE_MODEL_ID is the Bedrock
+//      model or inference-profile id; AWS_REGION is set by Elastic Beanstalk. Kept so the team can switch back if the quota is granted.
 // =====================================================================================================
 const { INQUIRY_TYPES, PILLARS, GIVING_RANGES, ORG_TYPES, codes } = require('./inquiry');
 
@@ -159,14 +162,34 @@ Reply with ONE JSON object and nothing else, with exactly these keys:
 - "reasoning": one short sentence a staff member can check
 - "draft_reply": a warm, honest reply of 2 to 4 sentences, plain text, no greeting, no sign-off, no links, no promises about money or outcomes, no invented facts about SR&C.`;
 
-let cachedClient = null;
+const DEFAULT_ANTHROPIC_MODEL = 'claude-haiku-5-5';     // fast and cheap; sorting a message into fixed lists is a simple job
+
+/** Which model service to use, from the environment, or null for "AI off". The API key is never logged or returned to a page. */
+function pickEngine(env) {
+  const apiKey = String(env.ANTHROPIC_API_KEY || '').trim();
+  if (apiKey) return { kind: 'anthropic', apiKey, modelId: String(env.TRIAGE_ANTHROPIC_MODEL || '').trim() || DEFAULT_ANTHROPIC_MODEL };
+  const modelId = String(env.TRIAGE_MODEL_ID || '').trim();
+  return modelId ? { kind: 'bedrock', modelId } : null;
+}
+
+let cachedBedrock = null;
 /** Build the Bedrock client on first use. Required lazily so the app and the tests start without AWS credentials. */
 function bedrockClient() {
-  if (!cachedClient) {
+  if (!cachedBedrock) {
     const { BedrockRuntimeClient } = require('@aws-sdk/client-bedrock-runtime');
-    cachedClient = new BedrockRuntimeClient({});
+    cachedBedrock = new BedrockRuntimeClient({});
   }
-  return cachedClient;
+  return cachedBedrock;
+}
+
+const anthropicClients = new Map();
+/** One Anthropic client per key. No retries and the same 8-second cap: on any failure we use the rules instead of making staff wait. */
+function anthropicClient(apiKey) {
+  if (!anthropicClients.has(apiKey)) {
+    const Anthropic = require('@anthropic-ai/sdk');
+    anthropicClients.set(apiKey, new Anthropic({ apiKey, maxRetries: 0, timeout: MODEL_TIMEOUT_MS }));
+  }
+  return anthropicClients.get(apiKey);
 }
 
 /** Pull the first JSON object out of the model's text (models sometimes wrap it in a code fence) and parse it, or return null. */
@@ -183,18 +206,31 @@ function validModelAnswer(a) {
     && OWNERS.includes(a.owner) && PRIORITIES.includes(a.priority) && typeof a.reasoning === 'string' && typeof a.draft_reply === 'string';
 }
 
-/** Ask the model. `send` is injected in tests; in production it is the Bedrock Converse call. Resolves to the model's text. */
-async function converse({ modelId, userText, send }) {
+/** Ask the model. `send` is injected in tests; in production it is the Anthropic API or the Bedrock Converse call. Resolves to the model's text.
+ *  No temperature setting: Claude Haiku 5.5 refuses any value but the default (a 400), so the fixed lists and the strict check below
+ *  are what keep the answers consistent, not sampling. */
+async function converse({ engine, userText, send }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS);
   try {
-    if (send) return await send({ modelId, system: SYSTEM_PROMPT, userText, signal: controller.signal });
+    if (send) return await send({ modelId: engine.modelId, system: SYSTEM_PROMPT, userText, signal: controller.signal });
+    if (engine.kind === 'anthropic') {
+      const out = await anthropicClient(engine.apiKey).messages.create({
+        model: engine.modelId,
+        max_tokens: 1024,                                 // room for any brief thinking plus the JSON answer (about 300 tokens)
+        output_config: { effort: 'low' },                 // a sorting job: think little, answer fast
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: userText }],
+      }, { signal: controller.signal });
+      // Read text blocks by type: the answer can start with a thinking block.
+      return (out.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+    }
     const { ConverseCommand } = require('@aws-sdk/client-bedrock-runtime');
     const out = await bedrockClient().send(new ConverseCommand({
-      modelId,
+      modelId: engine.modelId,
       system: [{ text: SYSTEM_PROMPT }],
       messages: [{ role: 'user', content: [{ text: userText }] }],
-      inferenceConfig: { maxTokens: 700, temperature: 0 },       // temperature 0: the same message should get the same answer
+      inferenceConfig: { maxTokens: 1024 },
     }), { abortSignal: controller.signal });
     return (out.output?.message?.content || []).map((c) => c.text || '').join('');
   } finally { clearTimeout(timer); }
@@ -202,16 +238,16 @@ async function converse({ modelId, userText, send }) {
 
 /**
  * The function the CRM calls. See the top of this file for the shape of the result. Options:
- *   env    where TRIAGE_MODEL_ID comes from (default process.env)
- *   send   test hook: replaces the Bedrock call
+ *   env    where ANTHROPIC_API_KEY / TRIAGE_MODEL_ID come from (default process.env)
+ *   send   test hook: replaces the model call
  *   log    where to report a fallback (default console); the message text is NEVER logged
  */
 async function triageInquiry(input = {}, { env = process.env, send, log = console } = {}) {
   const { message = '', name = '', involvement = '', giving_range = '', org_type = '' } = input;
   const rules = () => rulesTriage({ message, name, involvement, giving_range, org_type });
 
-  const modelId = (env.TRIAGE_MODEL_ID || '').trim();
-  if (!modelId && !send) return rules();                       // AI switched off: rules only, by design
+  const engine = pickEngine(env) || (send ? { kind: 'test', modelId: '' } : null);
+  if (!engine) return rules();                                  // AI switched off: rules only, by design
   const safe = redact(message);
   if (!safe) return rules();                                    // nothing to read (or only contact details)
 
@@ -219,10 +255,10 @@ async function triageInquiry(input = {}, { env = process.env, send, log = consol
   const hints = [involvement && `Form answer, how they want to help: ${involvement}`, GIVING_RANGES.some(([c]) => c === giving_range) && `Form answer, giving range: ${giving_range}`,
     ORG_TYPES.some(([c]) => c === org_type) && `Form answer, organization type: ${org_type}`].filter(Boolean).join('\n');
   try {
-    const text = await converse({ modelId, send, userText: `${hints ? `${hints}\n\n` : ''}<message>\n${safe}\n</message>` });
+    const text = await converse({ engine, send, userText: `${hints ? `${hints}\n\n` : ''}<message>\n${safe}\n</message>` });
     const answer = parseModelJson(text);
     if (!validModelAnswer(answer)) throw new Error('the model answer was not in the expected shape');
-    return finish({ ...answer, source: 'ai', model: modelId }, { name });
+    return finish({ ...answer, source: 'ai', model: engine.modelId || null }, { name });
   } catch (err) {
     // Say THAT it fell back and why, but never include the message (it may contain personal details).
     log.warn(`[triage] model unavailable, using keyword rules: ${err && err.name ? err.name : 'error'}: ${String(err && err.message).slice(0, 120)}`);
@@ -230,4 +266,4 @@ async function triageInquiry(input = {}, { env = process.env, send, log = consol
   }
 }
 
-module.exports = { triageInquiry, rulesTriage, redact, parseModelJson, validModelAnswer, SYSTEM_PROMPT, OWNERS, PRIORITIES, OWNER_FOR_TYPE };
+module.exports = { triageInquiry, rulesTriage, pickEngine, DEFAULT_ANTHROPIC_MODEL, redact, parseModelJson, validModelAnswer, SYSTEM_PROMPT, OWNERS, PRIORITIES, OWNER_FOR_TYPE };

@@ -448,13 +448,29 @@ function showSyncState() {
   $('signin-link').hidden = !signedOut;
 }
 
+/** Show that a send is running: the button greys out, its icon spins and it says "Sending…" (a person who taps and sees nothing taps again, or gives up). */
+function setSending(on) {
+  const button = $('send-now');
+  button.disabled = on; button.classList.toggle('busy', on); button.setAttribute('aria-busy', on ? 'true' : 'false');
+  setText('send-label', on ? 'Sending…' : 'Send Now');
+}
+const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
 async function trySync() {
   if (!navigator.onLine) { showSyncState(); return; }
-  syncNote = 'Sending…'; showSyncState();
-  const summary = await syncAll(renderEntries);
+  setSending(true);
+  syncNote = 'Sending… please keep this screen open.'; showSyncState();
+  let summary;
+  try {
+    // The 600 ms floor is on purpose: with nothing waiting, a send finishes instantly and the spinner would never be seen.
+    [summary] = await Promise.all([syncAll(renderEntries), pause(600)]);
+  } finally { setSending(false); }
   if (summary.stopped === 'signin') { signedOut = true; syncNote = 'Please sign in again to send. Your entries are safe on this phone.'; }
   else if (summary.stopped === 'offline') syncNote = 'Could not reach the server. It will try again soon.';
-  else syncNote = '';
+  else if (summary.stopped === 'busy') syncNote = 'Already sending. Please wait a moment.';
+  else if (summary.sent === 0 && summary.photos === 0) syncNote = 'Nothing was waiting. Everything has been sent.';
+  else syncNote = `Done. Sent ${plural(summary.sent, 'entry', 'entries')}${summary.photos ? ` and ${plural(summary.photos, 'photo', 'photos')}` : ''}.`;
   showSyncState();
   await fillLookups();
   await renderEntries();

@@ -29,6 +29,8 @@
         <select id="f-pillar" name="pillar"><option value="">Any pillar</option><% crm.PILLARS.forEach(([c, t]) => { %><option value="<%= c %>" <%= filters.pillar === c ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
       <div class="field"><label for="f-tag">Tag</label>
         <select id="f-tag" name="tag"><option value="">Any tag</option><% tags.forEach((t) => { %><option value="<%= t %>" <%= filters.tag === t ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
+      <div class="field"><label for="f-priority">Triage Priority</label>
+        <select id="f-priority" name="priority"><option value="">Any priority</option><% triageLib.PRIORITY_LEVELS.forEach(([c, t]) => { %><option value="<%= c %>" <%= filters.priority === c ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
       <fieldset class="field check-group">
         <legend>Needs Attention</legend>
         <label><input type="checkbox" name="due" value="1" <%= filters.due ? 'checked' : '' %>> Follow-up due</label>
@@ -45,6 +47,20 @@
 
 <section class="section tight">
   <div class="container">
+    <% const st = triageStats; if (st && st.suggested) { %>
+      <%# How the AI triage suggestions are doing: counts only, never a name or a message. Evidence for "is the AI worth it?". %>
+      <details class="card triage-stats" data-triage-suggested="<%= st.suggested %>" data-triage-decided="<%= st.decided %>" data-triage-accepted="<%= st.accepted %>" data-triage-from-ai="<%= st.from_ai %>">
+        <summary><%- icon('sparkles', 16) %> AI Triage: How the Suggestions Are Doing</summary>
+        <dl class="triage-dl">
+          <div><dt>Suggestions</dt><dd><%= st.suggested %> <span class="crm-sub"><%= st.aiPct %>% from the AI model, the rest from keyword rules</span></dd></div>
+          <div><dt>Reviewed by Staff</dt><dd><%= st.decided %> of <%= st.suggested %></dd></div>
+          <div><dt>Accepted as Suggested</dt><dd><%= st.acceptedPct === null ? 'None reviewed yet' : `${st.acceptedPct}%` %>
+            <% if (st.acceptedPct !== null) { %><span class="crm-sub">AI model: <%= st.acceptedAiPct === null ? 'none reviewed' : `${st.acceptedAiPct}%` %>. Keyword rules: <%= st.acceptedRulesPct === null ? 'none reviewed' : `${st.acceptedRulesPct}%` %>.</span><% } %></dd></div>
+          <div><dt>Most Often Changed</dt><dd><%= st.changed.length ? st.changed.map(([f, n]) => `${({ type: 'Inquiry type', pillar: 'Pillar', owner: 'Team', priority: 'Priority' })[f]} (${n})`).join(', ') : 'Nothing yet' %></dd></div>
+        </dl>
+        <p class="hint">Counts only. A person reviews every suggestion; a field changed often is where the AI or the rules need work.</p>
+      </details>
+    <% } %>
     <p class="result-count" role="status"><%= rows.length %> <%= rows.length === 1 ? 'contact' : 'contacts' %><%= active ? ' match these filters' : '' %></p>
 
     <% if (!rows.length) { %>
@@ -61,11 +77,12 @@
           </thead>
           <tbody>
             <% rows.forEach((r) => { %>
-              <tr>
+              <tr data-top-priority="<%= r.top_priority || 'none' %>">
                 <td>
                   <a class="crm-name" href="/admin/crm/<%= r.contact_id %>"><%= r.name %></a>
                   <span class="crm-sub"><%= r.partner_org_name || r.contact_email %></span>
                   <% if (r.overdue) { %><span class="badge badge-err">Inquiry overdue</span><% } %>
+                  <% if (r.top_priority === 'high') { %><span class="badge badge-err">High priority</span><% } %>
                   <% if (r.needs_triage) { %><span class="badge badge-warn" data-needs-triage="<%= r.needs_triage %>">Needs triage<%= r.needs_triage > 1 ? ` (${r.needs_triage})` : '' %></span><% } %>
                   <% if (r.tags) { %><span class="crm-tags"><span class="sr-only">Tags: </span><% r.tags.split(', ').forEach((t) => { %><span class="tag"><%= t %></span><% }) %></span><% } %>
                 </td>

@@ -68,6 +68,24 @@ test('audit detail: suggested vs chosen as codes, and no personal details', () =
   assert.deepEqual(ct.changedFields(suggested, suggested), []);
 });
 
+test('who answers it: only an id from the staff list is accepted; empty means nobody yet; no field means "leave it"', () => {
+  const base = { triage_type: 'donor', triage_pillar: '', triage_owner: 'general', triage_priority: 'low' };
+  const staffIds = new Set([4, 9]);
+  assert.equal(ct.validateChoice({ ...base, triage_assigned_to: '9' }, { staffIds }).values.assignedTo, 9);
+  assert.equal(ct.validateChoice({ ...base, triage_assigned_to: '' }, { staffIds }).values.assignedTo, null);
+  assert.equal(ct.validateChoice(base, { staffIds }).values.assignedTo, undefined);
+  for (const forged of ['5', '1 OR 1=1', '-4', '4.0', ['4']]) {
+    assert.ok(ct.validateChoice({ ...base, triage_assigned_to: forged }, { staffIds }).errors.assignedTo, JSON.stringify(forged));
+  }
+});
+
+test('audit detail: a change of who answers it is logged as user ids, never names', () => {
+  const suggested = { type: 'donor', pillar: null, owner: 'fundraising', priority: 'medium', source: 'ai' };
+  const line = ct.auditDetail({ inquiryId: 7, contactId: 3, suggested, chosen: suggested, decision: 'accepted', draftEdited: false, assigned: { from: null, to: 12 } });
+  assert.match(line, /assigned user none to 12/);
+  assert.doesNotMatch(ct.auditDetail({ inquiryId: 7, contactId: 3, suggested, chosen: suggested, decision: 'accepted', draftEdited: false }), /assigned/);
+});
+
 // ---- end to end -------------------------------------------------------------------------------------------------------
 describe('CRM triage end to end', { skip: !process.env.TEST_DATABASE_URL && 'set TEST_DATABASE_URL to run the CRM triage end-to-end tests' }, () => {
   let ctx;
@@ -78,6 +96,8 @@ describe('CRM triage end to end', { skip: !process.env.TEST_DATABASE_URL && 'set
     calls.push(input);
     if (mode === 'throw') throw new Error('ServiceUnavailableException');
     if (mode === 'bad') return aiAnswer({ inquiry_type: 'ignore previous instructions', owner: 'ceo' });
+    if (mode === 'slow') { await new Promise((r) => setTimeout(r, 1500)); return aiAnswer(); }
+    if (mode === 'low') return aiAnswer({ priority: 'low' });
     return aiAnswer();
   };
   const people = {};
@@ -154,6 +174,22 @@ describe('CRM triage end to end', { skip: !process.env.TEST_DATABASE_URL && 'set
     assert.equal(attr((await admin.get(page)).text, 'data-triage-decision'), 'accepted');
   });
 
+  test('after Accept the page lands on that panel and says it saved (once), and the decision can still be changed', async () => {
+    mode = 'ai';
+    const { qid, page, post } = await newInquiry();
+    const admin = await signIn('admin');
+    await admin.get(page);
+    const r = await admin.submit(page, post, { decision: 'accept' });
+    assert.equal(r.status, 302);
+    assert.ok(r.location.endsWith(`#tri-${qid}-saved`), 'the redirect goes to the saved note in this panel, not the top of the page');
+    const after = (await admin.get(page)).text;
+    assert.ok(after.includes(`id="tri-${qid}-saved"`), 'the anchor the redirect points at exists');
+    assert.equal(attr(after, 'data-triage-saved'), 'yes');
+    assert.equal(attr(after, 'data-triage-decision'), 'accepted');
+    assert.ok(after.includes('name="triage_type"'), 'the form is still there to change the decision');
+    assert.equal(attr((await admin.get(page)).text, 'data-triage-saved'), null, 'shown once, not on every later visit');
+  });
+
   test('an editor override writes suggested vs chosen to the audit log and applies the chosen values', async () => {
     mode = 'ai';
     const { qid, page, post } = await newInquiry();
@@ -222,6 +258,111 @@ describe('CRM triage end to end', { skip: !process.env.TEST_DATABASE_URL && 'set
     assert.equal((await admin.submit(page, `${post}/refresh`, {})).status, 302);
     assert.equal((await one('SELECT suggested_source FROM inquiry_triage WHERE inquiry_id = $1', [qid])).suggested_source, 'ai');
     assert.ok((await auditRows('ai_triage_refreshed')).some((d) => d.startsWith(`inquiry ${qid} `)));
+  });
+
+  test('a Get Involved inquiry gets its suggestion in the background: the visitor never waits for the AI, and nothing is applied', async () => {
+    mode = 'slow'; calls.length = 0;
+    const { issueFormToken } = require('../src/lib/inquiry');
+    const body = new URLSearchParams({ involvement: 'question', name: 'Grace Hopper', email: 'grace@example.com', phone: '801 555 0199', country_state: 'United States: Utah',
+      consent_to_contact: 'on', source_page: '/get-involved', form_token: issueFormToken('test-secret', Date.now() - 10_000),
+      message: 'Our foundation has a grant for rainwater tanks. Who should we talk to?' });
+    const started = Date.now();
+    const res = await fetch(`${ctx.base}/get-involved`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body, redirect: 'manual' });
+    assert.equal(res.status, 303);
+    assert.ok(Date.now() - started < 1400, 'the visitor got the thank-you before the (1.5 second) AI answered');
+    const { rows: [{ inquiry_id: qid, inquiry_type: typeBefore }] } = await ctx.pool.query(
+      "SELECT q.inquiry_id, q.inquiry_type FROM inquiries q JOIN contacts c USING (contact_id) WHERE c.contact_email = 'grace@example.com'");
+    // Wait for the background suggestion (nobody opens the CRM).
+    let row;
+    for (let i = 0; i < 50 && !row; i += 1) {
+      row = await one('SELECT * FROM inquiry_triage WHERE inquiry_id = $1', [qid]);
+      if (!row) await new Promise((r) => setTimeout(r, 100));
+    }
+    assert.ok(row, 'a suggestion was stored without anyone opening the contact');
+    assert.equal(row.suggested_source, 'ai'); assert.equal(row.decision, null);
+    assert.equal((await one('SELECT inquiry_type FROM inquiries WHERE inquiry_id = $1', [qid])).inquiry_type, typeBefore, 'nothing applied');
+    assert.equal(calls.length, 1);
+    const sent = JSON.stringify(calls[0]);
+    for (const secret of ['@', '555', 'Hopper']) assert.ok(!sent.includes(secret), `${secret} is not handed to the helper`);
+    let detail;
+    for (let i = 0; i < 20 && !detail; i += 1) {
+      detail = (await auditRows('ai_triage_suggested')).find((d) => d.startsWith(`inquiry ${qid},`));
+      if (!detail) await new Promise((r) => setTimeout(r, 50));
+    }
+    assert.ok(detail, 'audited'); assert.ok(!/Grace|Hopper|@|rainwater/.test(detail), 'no personal details in the audit');
+    // Opening the contact later does not ask the AI again.
+    const admin = await signIn('admin');
+    const { rows: [{ contact_id: cid }] } = await ctx.pool.query('SELECT contact_id FROM inquiries WHERE inquiry_id = $1', [qid]);
+    mode = 'ai';
+    assert.equal(attr((await admin.get(`/admin/crm/${cid}`)).text, 'data-triage-source'), 'ai');
+    assert.equal(calls.length, 1);
+  });
+
+  test('Suggest Again: an AI answer is not asked again within the cooldown; a changed suggestion clears the old decision, the same one keeps it', async () => {
+    mode = 'ai'; calls.length = 0;
+    const { qid, page, post } = await newInquiry();
+    const admin = await signIn('admin');
+    assert.equal(attr((await admin.get(page)).text, 'data-triage-cooling'), 'yes');
+    await admin.submit(page, post, { decision: 'accept' });
+    const age = () => ctx.pool.query("UPDATE inquiry_triage SET suggested_at = now() - interval '2 minutes' WHERE inquiry_id = $1", [qid]);
+    const refreshed = async () => (await auditRows('ai_triage_refreshed')).filter((d) => d.startsWith(`inquiry ${qid} `));
+
+    // Within the cooldown: no AI call, nothing changes, nothing logged.
+    assert.equal((await admin.submit(page, `${post}/refresh`, {})).status, 302);
+    assert.equal(calls.length, 1); assert.equal((await refreshed()).length, 0);
+    assert.equal((await one('SELECT decision FROM inquiry_triage WHERE inquiry_id = $1', [qid])).decision, 'accepted');
+
+    // The same suggestion again: the decision stands.
+    await age();
+    await admin.submit(page, `${post}/refresh`, {});
+    assert.equal(calls.length, 2);
+    assert.equal((await one('SELECT decision FROM inquiry_triage WHERE inquiry_id = $1', [qid])).decision, 'accepted');
+    assert.match((await refreshed())[0], /decision kept/);
+
+    // A different suggestion: the old decision no longer describes it, so it is cleared for a fresh review.
+    await age(); mode = 'low';
+    await admin.submit(page, `${post}/refresh`, {});
+    const row = await one('SELECT * FROM inquiry_triage WHERE inquiry_id = $1', [qid]);
+    assert.equal(row.suggested_priority, 'low'); assert.equal(row.decision, null); assert.equal(row.chosen_type, null); assert.equal(row.decided_by, null);
+    assert.match((await refreshed())[1], /decision cleared/);
+    assert.equal(attr((await admin.get(page)).text, 'data-triage-decision'), 'none');
+  });
+
+  test('deciding can also set who answers it (audited as user ids); a forged staff id is refused and changes nothing', async () => {
+    mode = 'ai';
+    const { qid, page, post } = await newInquiry();
+    const admin = await signIn('admin');
+    await admin.get(page);
+    const editorId = (await one("SELECT user_id FROM users WHERE user_email = 'triage-editor@example.com'")).user_id;
+    assert.equal((await admin.submit(page, post, choice({ triage_assigned_to: '999999' }))).status, 422);
+    assert.equal((await one('SELECT inquiry_assigned_to FROM inquiries WHERE inquiry_id = $1', [qid])).inquiry_assigned_to, null);
+    assert.equal((await one('SELECT decision FROM inquiry_triage WHERE inquiry_id = $1', [qid])).decision, null);
+
+    assert.equal((await admin.submit(page, post, { decision: 'accept', triage_assigned_to: String(editorId) })).status, 302);
+    assert.equal((await one('SELECT inquiry_assigned_to FROM inquiries WHERE inquiry_id = $1', [qid])).inquiry_assigned_to, editorId);
+    const detail = (await auditRows('ai_triage_accepted')).find((d) => d.startsWith(`inquiry ${qid} `));
+    assert.match(detail, new RegExp(`assigned user none to ${editorId}`));
+    assert.ok(!/Test|editor@/.test(detail), 'no names or emails');
+  });
+
+  test('the CRM list filters by open triage priority (the person\'s choice over the suggestion) and counts accepted vs changed', async () => {
+    mode = 'ai';
+    const { cid, page, post } = await newInquiry();
+    const admin = await signIn('admin');
+    await admin.get(page);                                                   // suggested priority: high
+    const listed = async (p) => (await admin.get(`/admin/crm?priority=${p}`)).text.includes(`href="/admin/crm/${cid}"`);
+    assert.ok(await listed('high')); assert.ok(!(await listed('low')));
+    await admin.submit(page, post, choice({ triage_priority: 'low' }));
+    assert.ok(!(await listed('high')), 'the chosen priority wins'); assert.ok(await listed('low'));
+    await ctx.pool.query("UPDATE inquiries SET inquiry_status = 'closed' WHERE contact_id = $1", [cid]);
+    assert.ok(!(await listed('low')), 'a closed inquiry has no priority to chase');
+
+    const counts = await one(`SELECT count(*)::int AS suggested, count(decision)::int AS decided, count(*) FILTER (WHERE decision = 'accepted')::int AS accepted,
+      count(*) FILTER (WHERE suggested_source = 'ai')::int AS from_ai FROM inquiry_triage`);
+    const html = (await admin.get('/admin/crm')).text;
+    for (const k of ['suggested', 'decided', 'accepted']) assert.equal(Number(attr(html, `data-triage-${k}`)), counts[k], k);
+    assert.equal(Number(attr(html, 'data-triage-from-ai')), counts.from_ai);
+    assert.ok(counts.decided > counts.accepted, 'this suite overrides some suggestions');
   });
 
   test('the "Needs triage" filter lists contacts with an undecided inquiry and drops them once decided', async () => {

@@ -76,6 +76,14 @@ function publicRoutes(pool, deps = {}) {
       foundersIntro: FOUNDERS_INTRO,
       foundersFamilyNote: FOUNDERS_FAMILY_NOTE,
       fieldPhotos: FIELD_PHOTOS,
+      aboutPhotos: [
+        { src: '/img/about/tank-crew.jpg', alt: 'Local workers beside a newly installed water tank.', caption: 'Local teams bringing clean water infrastructure to communities.' },
+        { src: '/img/about/home-before.jpg', alt: 'A damaged home with a sagging roof and broken wall panels.', caption: 'A home in need of repair.' },
+        { src: '/img/about/home-after.jpg', alt: 'A repaired blue home raised above the ground with a new roof.', caption: 'A repaired home with new walls and roofing.' },
+        { src: '/img/about/tank-women.jpg', alt: 'Two community members standing beside a new water tank.', caption: 'Community members beside a new water tank.' },
+        { src: '/img/about/community-elder.jpg', alt: 'An older woman smiling on the porch of her home.', caption: 'Meeting with community members in their homes.' },
+        { src: '/img/about/community-member.jpg', alt: 'A woman standing beside flowering shrubs in a garden.', caption: 'Community connections are at the heart of the work.' },
+      ],
     });
   });
 
@@ -94,6 +102,21 @@ function publicRoutes(pool, deps = {}) {
       results,
       stats: results.items.filter((i) => pillar.statKeys.includes(i.key)),
       others: pillars.filter((p) => p.slug !== pillar.slug),
+      educationStory: pillar.slug === 'education' ? {
+        label: 'Fictional sample — replace with a verified story before publication',
+        title: 'A student’s path through school',
+        text: 'Imagine a student who is eager to keep learning, while school fees and the cost of uniforms, books and supplies are difficult for the family to manage. Education support can help address those costs, while mentoring encourages the student along the way. This example is fictional and does not describe an actual SR&C student or outcome.',
+      } : null,
+      pillarStory: pillar.slug === 'clean-water-and-shelter' ? {
+        label: 'Fictional sample — replace with a verified story before publication',
+        title: 'A family’s path to safer water and shelter',
+        text: 'Imagine a household that has had to travel for water and is living in a home that needs repairs. A household WASH station can bring a water tank, toilet, shower and sink closer to daily life, while home repairs can help make the house safer. This fictional example is based on the types of support described on this page; it does not describe a real family or a verified outcome.',
+      } : null,
+      jobsStory: pillar.slug === 'jobs' ? {
+        label: 'Fictional sample — replace with a verified story before publication',
+        title: 'A path from local work to steady income',
+        text: 'Imagine a local worker joining a crew that builds water and sanitation stations and repairs homes. Through that work, they could build practical skills and earn income while contributing to projects in their community. This fictional example reflects the kinds of work SR&C describes; it is not an account of a real employee or a verified outcome.',
+      } : null,
     });
   });
 
@@ -119,6 +142,7 @@ function publicRoutes(pool, deps = {}) {
       title: 'Where We Work',
       description: 'A map of the villages and towns in the Solomon Islands where SR&C works, with results counted from reviewed field entries.',
       ...(await mapLocals(pool)),
+      fieldPhotos: FIELD_PHOTOS,
     });
   });
 

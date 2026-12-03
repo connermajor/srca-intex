@@ -129,7 +129,7 @@ const FOUNDERS_FAMILY_NOTE = [
 ];
 
 // ---------------------------------------------------------------------------------------------------
-// About page, "Photos from the Field": SR&C's own photos from the materials it sent the student teams (Dec 2026).
+// Where We Work page, "Photos from the Field": SR&C's own photos from the materials it sent the student teams (Dec 2026).
 // Each `from` is the original file name. Captions say only what the file name and the picture show, nothing more.
 //
 // Chosen to show the work and the people doing it. Photos centred on children are left out: the brand guide needs a

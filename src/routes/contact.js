@@ -30,6 +30,7 @@ const {
   labelOf, validateInquiry, answerLines, composeMessage, issueFormToken, checkSpam, HONEYPOT_FIELD, TOKEN_FIELD,
 } = require('../lib/inquiry');
 const { saveInquiry } = require('../lib/crm');
+const { suggestForNewInquiry } = require('../lib/crm-triage');
 const { autoReply, staffNotification } = require('../lib/email-templates');
 const { audit } = require('../lib/audit');
 const { WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug } = require('../lib/content');
@@ -42,7 +43,11 @@ const LISTS = { INVOLVEMENT_TYPES, PILLARS, SUPPORT_TYPES, GIVING_RANGES, GIVING
 const PAGE = '/get-involved';
 const THANKS = '/get-involved/thanks';
 
-function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
+/**
+ * @param triage  the AI triage helper (createApp passes src/lib/triage.js bound to its env; tests pass a fake). Optional: without it the
+ *                suggestion is made later, when staff first open the contact in the CRM.
+ */
+function contactRoutes(pool, { env = process.env, mailer = null, limiter, triage = null }) {
   const router = express.Router();
   const secret = env.SESSION_SECRET || 'development-only';
   const siteUrl = (env.SITE_URL || '').replace(/\/+$/, '');          // used in emails only; never taken from the visitor's request
@@ -133,6 +138,15 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
     const { contactId, inquiryId, created } = await saveInquiry(pool, values);
     await audit(pool, ANONYMOUS, 'inquiry_received', `inquiry ${inquiryId}, contact ${contactId}${created ? ' (new)' : ''}`);
 
+    // 5b) AI triage, started now but NOT awaited: the visitor never waits on the AI (it can take up to 8 seconds, or be down).
+    //     It only STORES a suggestion for staff to accept or change; nothing about the inquiry changes. If this instance stops first,
+    //     or the call fails, the CRM contact page makes the suggestion when it is opened. The rate limit above also caps AI calls.
+    if (triage) {
+      suggestForNewInquiry(pool, triage, inquiryId)
+        .then((source) => source && audit(pool, ANONYMOUS, 'ai_triage_suggested', `inquiry ${inquiryId}, engine ${source}`))
+        .catch((err) => console.error(`[triage] inquiry ${inquiryId}: ${err.message}`));
+    }
+
     // 6) Two emails. The inquiry is already safely saved, so an email problem is recorded for staff and never shown to the visitor.
     await sendEmails({ values, contactId, inquiryId });
 
@@ -151,17 +165,19 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
     const failed = async (what, err) => { console.error(`Inquiry ${inquiryId}: ${what} failed:`, err.message); await audit(pool, ANONYMOUS, 'inquiry_email_failed', `inquiry ${inquiryId}: ${what}`); };
     if (!mailer) return failed('email is not set up', new Error('no mailer'));
     const logoUrl = siteUrl ? `${siteUrl}/img/srca-logo.jpg` : undefined;
+    let replyFailed = false;           // so the staff note can say the visitor got no automatic reply
     try {
       // The visitor sees exactly what was stored: their words and their answers.
       await mailer.send({ to: values.email, ...autoReply({ name: values.name, typeLabel: INVOLVEMENT_ABOUT[values.involvement] || 'your inquiry',
         message: composeMessage(values), replyToEmail: env.EMAIL_REPLY_TO, logoUrl }) });
-    } catch (err) { await failed('the reply to the visitor', err); }
+    } catch (err) { replyFailed = true; await failed('the reply to the visitor', err); }
     try {
-      // Who is told. The brief: "notify the assigned staff member". If this person is already a contact WITH an owner, that owner is told (and only them). Otherwise: an address
-      // set for this (INQUIRY_NOTIFY_EMAIL), else every admin. A person, not a mailbox nobody reads.
+      // Who is told. The brief: "notify the assigned staff member". If this person is already a contact WITH an owner, that owner is told AND the team address (INQUIRY_NOTIFY_EMAIL, when
+      // one is set), so a notice can never vanish into the inbox of someone who is not watching. With no owner: the team address, else every admin. A person, not a mailbox nobody reads.
+      const team = env.INQUIRY_NOTIFY_EMAIL ? env.INQUIRY_NOTIFY_EMAIL.split(',').map((e) => e.trim()).filter(Boolean) : [];
       const { rows: [owner] } = await pool.query('SELECT u.user_email FROM contacts c JOIN users u ON u.user_id = c.contact_owner_id WHERE c.contact_id = $1', [contactId]);
-      const recipients = owner ? [owner.user_email] : env.INQUIRY_NOTIFY_EMAIL ? env.INQUIRY_NOTIFY_EMAIL.split(',').map((e) => e.trim()).filter(Boolean)
-        : (await pool.query("SELECT user_email FROM users WHERE user_role = 'admin' ORDER BY user_id")).rows.map((r) => r.user_email);
+      const everyone = owner ? [owner.user_email, ...team] : team.length ? team : (await pool.query("SELECT user_email FROM users WHERE user_role = 'admin' ORDER BY user_id")).rows.map((r) => r.user_email);
+      const recipients = everyone.filter((e, i) => everyone.findIndex((x) => x.toLowerCase() === e.toLowerCase()) === i);     // no address twice
       if (!recipients.length) throw new Error('nobody to notify');
       const label = (list, items) => items.map((c) => labelOf(list, c)).join(', ');
       await mailer.send({ to: recipients, ...staffNotification({
@@ -169,7 +185,7 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter }) {
           pillarsLabel: label(PILLARS, values.pillars), supportLabel: label(SUPPORT_TYPES, values.support_types),
           givingLabel: values.giving_range ? labelOf(GIVING_RANGES, values.giving_range) : '', university_program: values.university_program,
           answers: answerLines(values), message: values.message || '(No message. The answers above are everything they sent.)' },
-        adminUrl: siteUrl ? `${siteUrl}/admin/crm/${contactId}` : undefined, logoUrl }) });
+        adminUrl: siteUrl ? `${siteUrl}/admin/crm/${contactId}` : undefined, logoUrl, autoReplyFailed: replyFailed }) });
     } catch (err) { await failed('the note to staff', err); }
   }
 
