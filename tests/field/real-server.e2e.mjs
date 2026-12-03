@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
+import { waitForProjects, recordEntry, sendNow, makeBigPhoto, goHome } from './ui.mjs';
 
 if (!process.env.TEST_DATABASE_URL) { console.log('skipped: TEST_DATABASE_URL is not set'); process.exit(0); }
 const require = createRequire(import.meta.url);
@@ -35,35 +36,17 @@ try {
       await page.reload();
       await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 10000 });
     });
-    await page.waitForFunction(() => document.querySelectorAll('#target option').length > 1);
+    await waitForProjects(page);
   });
 
   await context.setOffline(true);                            // airplane mode
 
-  await page.evaluate(async () => {
-    const canvas = document.createElement('canvas'); canvas.width = 3000; canvas.height = 2000;
-    const ctx = canvas.getContext('2d'); const img = ctx.createImageData(3000, 2000);
-    for (let i = 0; i < img.data.length; i += 4) { const v = (Math.random() * 255) | 0; img.data[i] = v; img.data[i + 1] = 255 - v; img.data[i + 2] = (i / 4000) & 255; img.data[i + 3] = 255; }
-    ctx.putImageData(img, 0, 0);
-    window.__bigPhoto = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.95));
-  });
+  await makeBigPhoto(page);
 
   await step('airplane mode: 10 entries with photos are saved on the phone; the server has seen none', async () => {
     for (let i = 1; i <= 10; i += 1) {
-      await page.selectOption('#target', `project:${projectId}`);
-      await page.selectOption('#pillar', 'education');
-      await page.selectOption('#entry-type', 'people_served');
-      await page.fill('#people_served', String(i));
-      await page.evaluate(() => {
-        const input = document.getElementById('photos'); const dt = new DataTransfer();
-        dt.items.add(new File([window.__bigPhoto], 'photo.jpg', { type: 'image/jpeg' }));
-        input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      await page.waitForSelector('#photo-list li');
-      await page.check('#consent'); await page.fill('#consent-names', 'Mary and John');
-      await page.click('button[type=submit]');
+      await recordEntry(page, { target: `project:${projectId}`, pillar: 'education', type: 'people_served', metrics: { people_served: i }, photo: true, consentNames: 'Mary and John' });
       await page.waitForFunction((n) => document.querySelectorAll('#entry-list li').length === n, i);
-      assert.equal(await page.locator('#form-error').innerText(), '');
     }
     assert.equal(await count('SELECT count(*)::int AS n FROM field_entries'), 0, 'nothing reached the database while offline');
   });
@@ -72,7 +55,7 @@ try {
     await context.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     for (let attempt = 0; attempt < 10; attempt += 1) {
-      await page.click('#send-now');
+      await sendNow(page);
       await page.waitForTimeout(500);
       if (await page.locator('#entry-list li[data-status="synced"][data-photos-left="0"]').count() === 10) break;
     }
@@ -91,22 +74,29 @@ try {
   await context.setOffline(true);
   await step('airplane mode: add a NEW business from the app, record an entry for it, and the server knows nothing yet', async () => {
     await page.reload(); await page.waitForSelector('h1');
-    await page.click('#new-project summary');
+    await goHome(page); await page.click('#go-new'); await page.click('a[href="#/add-project"]');
     await page.click('#np-save');
     assert.match(await page.locator('#np-error').innerText(), /Enter the name/, 'a name is required');
     await page.fill('#np-name', 'Gizo Shave Ice'); await page.click('#np-save');
     assert.match(await page.locator('#np-error').innerText(), /Choose the pillar/);
-    await page.selectOption('#np-pillar', 'job_creation'); await page.fill('#np-town', 'Gizo'); await page.click('#np-save');
+    await page.click('#np-pillars [data-np-pillar="job_creation"]'); await page.fill('#np-town', 'Gizo'); await page.click('#np-save');
     assert.match(await page.locator('#np-error').innerText(), /both the town and the province/);
     await page.fill('#np-province', 'Western'); await page.click('#np-save');
-    await page.waitForFunction(() => document.getElementById('target').value.startsWith('local:'), null, { timeout: 8000 });   // saving on the phone takes a moment
-    assert.equal(await page.locator('#np-error').innerText(), '');
-    const chosen = await page.locator('#target').inputValue();
-    assert.match(chosen, /^local:[0-9a-f-]{36}$/, 'the new business is chosen for the next entry');
-    assert.match(await page.locator('#target option:checked').innerText(), /Business: Gizo Shave Ice \(new, will be added when you are online\)/);
-    assert.equal(await page.locator('#pillar').inputValue(), 'job_creation', 'its pillar is filled in too');
-    await page.selectOption('#entry-type', 'visit');
-    await page.click('button[type=submit]');
+    await page.waitForSelector('#h-type', { timeout: 8000 });                    // saved on the phone; the pillar was chosen, so the next step is the entry type
+    // Step back to check what was chosen: the pillar, then the new business itself (a temporary "local:" one until the server knows it).
+    await page.click('[data-screen="type"] [data-back]');
+    // Screens draw after the address changes, so WAIT for the chosen state instead of reading it at once (a fixed read was flaky in CI).
+    await page.waitForSelector('#pillar-list [data-pillar="job_creation"][aria-pressed="true"]', { timeout: 5000 });   // its pillar is chosen too
+    await page.click('[data-screen="pillar"] [data-back]');
+    await page.waitForSelector('#project-list [aria-pressed="true"]', { timeout: 5000 });
+    const chosen = page.locator('#project-list [aria-pressed="true"]');
+    assert.match(await chosen.getAttribute('data-target'), /^local:[0-9a-f-]{36}$/, 'the new business is chosen for the next entry');
+    assert.equal(await chosen.getAttribute('data-label'), 'Gizo Shave Ice');
+    await chosen.click();
+    await page.click('#pillar-list [data-pillar="job_creation"]');
+    await page.click('#type-list [data-type="visit"]');
+    await page.click('#photos-next');
+    await page.click('#save-entry'); await page.waitForSelector('#h-saved');
     await page.waitForFunction(() => document.querySelectorAll('#entry-list li').length === 11);
     assert.equal(await count(`SELECT count(*)::int AS n FROM projects WHERE project_name = 'Gizo Shave Ice'`), 0, 'nothing reached the server while offline');
     assert.equal(await count('SELECT count(*)::int AS n FROM field_entries'), 10);
@@ -116,7 +106,7 @@ try {
     await context.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     for (let attempt = 0; attempt < 10; attempt += 1) {
-      await page.click('#send-now'); await page.waitForTimeout(500);
+      await sendNow(page); await page.waitForTimeout(500);
       if (await count('SELECT count(*)::int AS n FROM field_entries') === 11) break;
     }
     assert.equal(await count('SELECT count(*)::int AS n FROM field_entries'), 11);
@@ -124,13 +114,16 @@ try {
     assert.equal(project.length, 1, 'exactly one, however many times the phone tried');
     assert.deepEqual([project[0].project_status, project[0].pillar_code, project[0].location_town, project[0].location_province, project[0].location_latitude], ['planned', 'job_creation', 'Gizo', 'Western', null]);
     assert.equal(await count(`SELECT count(*)::int AS n FROM field_entries WHERE project_id = ${project[0].project_id}`), 1, 'the entry belongs to the new business');
-    await page.waitForFunction(() => !document.querySelector('#target option[value^="local:"]'), null, { timeout: 8000 });
-    assert.ok(await page.locator(`#target option[value="business:${project[0].project_id}"]`).count(), 'the dropdown now holds the real business, not the temporary one');
+    await page.waitForFunction(() => !document.querySelector('#project-list [data-target^="local:"]'), null, { timeout: 8000 });
+    assert.ok(await page.locator(`#project-list [data-target="business:${project[0].project_id}"]`).count(), 'the list now holds the real business, not the temporary one');
     // asking again with the same name, from the same phone, must not make a second one
-    await page.click('#new-project summary'); await page.fill('#np-name', 'GIZO SHAVE ICE'); await page.selectOption('#np-pillar', 'job_creation'); await page.click('#np-save');
-    // Online, it reaches the server at once, and the choice must carry over to the real business instead of being forgotten.
-    await page.waitForFunction((id) => document.getElementById('target').value === `business:${id}`, project[0].project_id, { timeout: 8000 });
-    for (let attempt = 0; attempt < 6; attempt += 1) { await page.click('#send-now'); await page.waitForTimeout(400); }
+    await goHome(page); await page.click('#go-new'); await page.click('a[href="#/add-project"]');
+    await page.fill('#np-name', 'GIZO SHAVE ICE'); await page.click('#np-pillars [data-np-pillar="job_creation"]'); await page.click('#np-save');
+    await page.waitForSelector('#h-type', { timeout: 8000 });
+    for (let attempt = 0; attempt < 6; attempt += 1) { await sendNow(page); await page.waitForTimeout(400); }
+    // Online, it reached the server at once, and the choice must carry over to the real business instead of being forgotten.
+    await page.evaluate(() => { window.location.hash = '#/project'; });
+    await page.waitForFunction((id) => document.querySelector(`#project-list [data-target="business:${id}"]`)?.getAttribute('aria-pressed') === 'true', project[0].project_id, { timeout: 8000 });
     assert.equal(await count(`SELECT count(*)::int AS n FROM projects WHERE lower(project_name) = 'gizo shave ice'`), 1, 'the same name, even in capitals, is the same business');
   });
 

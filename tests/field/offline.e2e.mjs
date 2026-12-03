@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { startStub } from './stub-server.mjs';
+import { waitForProjects, recordEntry, sendNow, makeBigPhoto } from './ui.mjs';
 
 const stub = await startStub();
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', headless: true }).catch(() => chromium.launch({ channel: 'msedge', headless: true }));
@@ -26,7 +27,7 @@ try {
       await page.reload();                                   // the first load is not controlled until the worker claims the page
       await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 10000 });
     });
-    await page.waitForFunction(() => document.querySelectorAll('#target option').length > 1);
+    await waitForProjects(page);
   });
 
   await context.setOffline(true);                            // airplane mode
@@ -35,37 +36,18 @@ try {
     await page.reload();
     await page.waitForSelector('h1');
     assert.match(await page.locator('h1').innerText(), /field/i, 'the app opens with its heading');
-    await page.waitForFunction(() => document.querySelectorAll('#target option').length > 1);
-    assert.match(await page.locator('#online-line').innerText(), /Offline/);
+    await waitForProjects(page);
+    assert.equal(await page.getAttribute('#net-status', 'data-online'), 'false', 'the header shows Offline');
   });
 
-  // Make one large "camera" photo in the page, then attach it to the file input like a person would.
-  await page.evaluate(async () => {
-    const canvas = document.createElement('canvas'); canvas.width = 3000; canvas.height = 2000;
-    const ctx = canvas.getContext('2d'); const img = ctx.createImageData(3000, 2000);
-    for (let i = 0; i < img.data.length; i += 4) { const v = (Math.random() * 255) | 0; img.data[i] = v; img.data[i + 1] = 255 - v; img.data[i + 2] = (i / 4000) & 255; img.data[i + 3] = 255; }
-    ctx.putImageData(img, 0, 0);
-    window.__bigPhoto = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.95));
-  });
+  await makeBigPhoto(page);
   const bigBytes = await page.evaluate(() => window.__bigPhoto.size);
   assert.ok(bigBytes > 1_000_000, `test photo should be large (was ${bigBytes} bytes)`);
 
   await step('airplane mode: 10 entries with photos are saved on the phone, photos shrunk below 200 KB', async () => {
     for (let i = 1; i <= 10; i += 1) {
-      await page.selectOption('#target', 'project:1');
-      await page.selectOption('#pillar', 'basic_human_needs');
-      await page.selectOption('#entry-type', 'people_served');
-      await page.fill('#people_served', String(i));
-      await page.evaluate(() => {
-        const input = document.getElementById('photos'); const dt = new DataTransfer();
-        dt.items.add(new File([window.__bigPhoto], 'photo.jpg', { type: 'image/jpeg' }));
-        input.files = dt.files; input.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      await page.waitForSelector('#photo-list li');
-      await page.check('#consent'); await page.fill('#consent-names', 'Mary and John');
-      await page.click('button[type=submit]');
+      await recordEntry(page, { target: 'project:1', pillar: 'basic_human_needs', type: 'people_served', metrics: { people_served: i }, photo: true, consentNames: 'Mary and John' });
       await page.waitForFunction((n) => document.querySelectorAll('#entry-list li').length === n, i);
-      assert.equal(await page.locator('#form-error').innerText(), '');
     }
     const stored = await page.evaluate(async () => {
       const db = await new Promise((r) => { const q = indexedDB.open('srca-field'); q.onsuccess = () => r(q.result); });
@@ -84,7 +66,7 @@ try {
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     // The first run stops at the first lost answer; later runs (button or the 30 s timer) finish the job. Press the button like staff would.
     for (let attempt = 0; attempt < 8; attempt += 1) {
-      await page.click('#send-now');
+      await sendNow(page);
       await page.waitForTimeout(400);
       const left = await page.locator('#entry-list li:not([data-status="synced"]), #entry-list li:not([data-photos-left="0"])').count();
       if (left === 0) break;
@@ -110,10 +92,10 @@ try {
     const started = Date.now();
     await coldPage.goto(`${stub.base}/field/`, { waitUntil: 'commit' });
     await coldPage.waitForSelector('h1', { timeout: 10000 });
-    await coldPage.waitForSelector('#entry-form');
+    await coldPage.waitForSelector('#go-new');                // the home screen's buttons are on screen
     const readableMs = Date.now() - started;
     await coldPage.waitForLoadState('load');
-    await coldPage.waitForFunction(() => document.querySelectorAll('#target option').length >= 1);   // the script has run
+    await coldPage.waitForFunction(() => document.body.dataset.current === 'home');   // the script has run
     const fullyLoadedMs = Date.now() - started;
     console.log(`    slow 3G cold load: readable in ${readableMs} ms, scripts running in ${fullyLoadedMs} ms, ${(bytes / 1024).toFixed(1)} KB transferred`);
     assert.ok(fullyLoadedMs < 5000, `scripts running in ${fullyLoadedMs} ms`);
@@ -128,14 +110,14 @@ try {
   await step('expired session: the entry stays queued and a Sign In link back to the field app appears', async () => {
     const ctx3 = await browser.newContext(); const p3 = await ctx3.newPage();
     await p3.goto(`${stub.base}/field/`);
-    await p3.waitForFunction(() => document.querySelectorAll('#target option').length > 1);
+    await waitForProjects(p3);
     stub.state.signedOut = true;
-    await p3.selectOption('#target', 'project:1'); await p3.selectOption('#pillar', 'education'); await p3.selectOption('#entry-type', 'visit');
-    await p3.click('button[type=submit]');
+    await recordEntry(p3, { target: 'project:1', pillar: 'education', type: 'visit' });
+    await p3.evaluate(() => { window.location.hash = '#/sync'; });
     await p3.waitForSelector('#signin-link:not([hidden])', { timeout: 8000 });
     assert.equal(await p3.getAttribute('#signin-link', 'href'), '/login?next=/field/');
     assert.match(await p3.locator('#sync-line').innerText(), /sign in again/i);
-    assert.match(await p3.locator('#queue-line').innerText(), /1 waiting/);
+    assert.equal(await p3.getAttribute('#sync-count', 'data-waiting'), '1', 'the entry is still waiting on the phone');
     stub.state.signedOut = false;
     await ctx3.close();
   });
