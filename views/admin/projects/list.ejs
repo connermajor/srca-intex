@@ -24,7 +24,8 @@
           <tbody>
             <% rows.forEach((r) => { %>
               <tr>
-                <td><%= r.project_name %></td>
+                <%# Editors and admins: the name itself opens the edit form, so on a phone nobody has to scroll sideways to find the Edit button. Viewers see plain text. %>
+                <td><% if (can.write) { %><a href="/admin/projects/<%= r.project_id %>/edit" data-edit-link="<%= r.project_id %>"><%= r.project_name %></a><% } else { %><%= r.project_name %><% } %></td>
                 <td><%= labelOf(PILLAR_OPTIONS, r.pillar_code) %></td>
                 <td><%= r.location_town ? `${r.location_town}, ${r.location_province}` : 'No place yet' %></td>
                 <td><%= r.location_town ? (r.on_map ? 'Yes' : 'No position yet') : 'No' %></td>
