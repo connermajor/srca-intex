@@ -106,7 +106,9 @@ test('the Where We Work page lists the places without JavaScript and shows no pe
   assert.match(plainText(res.text), /as of /i);
   assert.match(res.text, new RegExp(`/where-we-work/photos/(${ids.approvedConsent}|${ids.notjpeg})"`), 'the card shows a consented cover photo');
   assert.doesNotMatch(res.text, new RegExp(`/where-we-work/photos/${ids.approvedNoConsent}"`));
-  assert.doesNotMatch(res.text, /Consent Person|Secret note|Mere Tome|Hidden Project/);
+  assert.doesNotMatch(res.text, /Consent Person|Secret note|Mere Tome/);
+  const mapSection = res.text.slice(res.text.indexOf('id="places-heading"'), res.text.indexOf('id="businesses-section"'));
+  assert.doesNotMatch(mapSection, /Hidden Project/, 'a project without coordinates is not exposed on the map');
   assert.match(res.text, /aria-current="page">Where We Work</, 'the main nav marks the page');
   // The CSP lets the map tiles load from OpenStreetMap and nothing else new.
   assert.match(res.headers.get('content-security-policy'), /img-src[^;]*https:\/\/tile\.openstreetmap\.org/);

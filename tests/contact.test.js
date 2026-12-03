@@ -60,7 +60,7 @@ test('the Get Involved page: ways to help, a hidden trap field, a signed token, 
   assert.match(html, /<title>Get Involved/); assert.match(html, /<h1>Get Involved<\/h1>/);
   assert.match(html, /<a href="\/get-involved" aria-current="page">Get Involved<\/a>/, 'the nav names the page and marks it current');
   assert.match(html, /<li><a href="\/get-involved">Get Involved<\/a><\/li>/, 'and so does the footer');
-  assert.match(html, /href="\/contact"/, 'Contact stays available as its own page');
+  assert.match(html, /href="\/contact\/"/, 'Contact stays available as its own page');
   for (const way of ['Give', 'Partner as an Organization', 'Volunteer or Bring a Group', 'Spread the Word', 'Ask a Question']) assert.match(html, new RegExp(`<h3><span class="way-icon">[\\s\\S]*?</span> ${way}</h3>`), `way to help: ${way}`);
   const wayCards = html.split('<li class="card pillar-card way-card">').slice(1).map((s) => s.slice(0, s.indexOf('</li>')));
   assert.equal(wayCards.length, 5); for (const c of wayCards) assert.match(c, /<div class="card-media"><img src="\/img\/[^"]+-480\.jpg"/, 'every way to help has a photo');
