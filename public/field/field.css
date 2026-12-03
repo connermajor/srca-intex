@@ -72,6 +72,11 @@ button { font: inherit; }
   font: inherit; font-size: 1.2rem; font-weight: 700; border-radius: 14px; cursor: pointer; text-decoration: none; }
 .primary { color: #fff; background: var(--brand); border: 2px solid var(--brand); }
 .primary-big { min-height: 72px; font-size: 1.35rem; }
+/* A send is running: greyed out, the sync icon spins. With reduced motion the icon stays still and the words "Sending…" carry the message. */
+.primary.busy { opacity: .8; cursor: progress; }
+.primary.busy .icon { animation: field-spin .9s linear infinite; }
+@keyframes field-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .primary.busy .icon { animation: none; } }
 .big-button { color: var(--brand-dark); background: var(--card); border: 2px solid var(--brand); }
 .secondary-big { min-height: 64px; }
 #photos:focus-visible + .big-button { outline: 3px solid var(--brand); outline-offset: 2px; }
