@@ -1,5 +1,7 @@
 # AI Services: What We Use, What It Sees, What It Costs, and What Happens When It's Down
 
+> **Status on 2026-12-03: built and tested, but running on keyword rules, because AWS would not let our account use any model.** We tried to switch on Claude Haiku 5.5 on Amazon Bedrock. Both the Bedrock Playground and the command line answered with a 403 error: "anthropic.claude-haiku-5-5 is not available for this account... For additional access options, contact AWS Sales." We then tried several other low-cost models and none was available either. Model access is an account-level setting, and we could not change it from our side. The code, the permission and the on/off switch are all in place and tested; turning the model on later is one setting and no code change (see "Turning it on" and "Why we did not add a different AI service" below).
+
 The brief asks us to document each AI service: **which service, what data goes to it, the monthly cost, and the behavior when it is down.** Every AI output is a **suggestion a person approves**. Nothing here sends an email, changes a record, or publishes anything by itself.
 
 ## The one AI helper: inquiry triage
@@ -8,8 +10,8 @@ The brief asks us to document each AI service: **which service, what data goes t
 |---|---|
 | **What it does** | Reads a new inquiry from the Get Involved or Contact form and suggests: the kind of inquiry, which pillar it is about, which kind of staff member should answer, a priority, and a draft reply. |
 | **Where it lives** | `src/lib/triage.js`. One function: `triageInquiry(...)`. |
-| **Which service** | **Amazon Bedrock** (a Claude model), called from our own AWS account with the web servers' IAM role. There is no API key to leak. The model is chosen by the environment property `TRIAGE_MODEL_ID`. |
-| **When it is off** | If `TRIAGE_MODEL_ID` is not set, the helper uses plain keyword rules and says so (`source: "rules"`). That is the default. |
+| **Which service** | **Amazon Bedrock** (a Claude model), called from our own AWS account with the web servers' IAM role. There is no API key to leak. The model is chosen by the environment property `TRIAGE_MODEL_ID`. **Not running today**: AWS refused model access for our account (see the status above). |
+| **When it is off** | If `TRIAGE_MODEL_ID` is not set, the helper uses plain keyword rules and says so (`source: "rules"`). That is how it runs today. |
 | **What a person does with it** | Staff see the suggestion beside the inquiry, accept or change each part, and edit the draft. Changing a suggestion is logged. Nothing is sent until a person sends it. |
 
 ### Exactly what is sent to the model
@@ -36,7 +38,7 @@ Not configured, no permission, a slow response (more than 8 seconds), an AWS out
 
 ### Cost
 
-One inquiry is about **1,000 input tokens and 200 output tokens**, one call. Cost = inquiries per month × (1,000 × input price + 200 × output price) for the chosen model. At 100 inquiries a month that is 100,000 input and 20,000 output tokens a month. **Price for the chosen model: [FILL: input and output price per million tokens from the Bedrock pricing page, then the monthly figure].** At any plausible volume for SR&C this is a small fraction of the roughly $64 to $80 a month the rest of the environment costs (`docs/is404/cost-and-region.md`). The $100 AWS budget alarm covers it.
+One inquiry is about **1,000 input tokens and 200 output tokens**, one call. Cost = inquiries per month × (1,000 × input price + 200 × output price) for the chosen model. At 100 inquiries a month that is 100,000 input and 20,000 output tokens a month. **Today the cost is $0, because no model is enabled.** Once SR&C enables one, the price is that model's input and output price per million tokens from the Bedrock pricing page, times the volume above. At any plausible volume for SR&C this is a small fraction of the roughly $64 to $80 a month the rest of the environment costs (`docs/is404/cost-and-region.md`). The $100 AWS budget alarm covers it.
 
 ## How accurate is it? (the 30-inquiry test)
 
@@ -47,14 +49,28 @@ node scripts/triage-eval.js              # the keyword rules (the fallback)
 TRIAGE_MODEL_ID=<id> node scripts/triage-eval.js --ai     # the real model, uses your AWS sign-in, costs a few cents
 ```
 
-Results (fill in after each run):
+Results (only the keyword rules could be run):
 
 | Engine | Inquiry type | Pillar | Priority | All three |
 |---|---|---|---|---|
 | Keyword rules (run 2026-12-03) | 30/30 | 24/30 | 29/30 | 23/30 |
-| Model: [FILL after the `--ai` run] | | | | |
+| Model | not run: AWS refused access to every model we tried | | | |
 
-**Read the rules row with care:** one person wrote both the 30 messages and the keywords, so 30/30 on type mostly shows the rules and the examples agree. It is not evidence about real visitors. **The honest test is the model run on messages written by someone else:** ask Sharon and Heber for 10 inquiries each in their own words, add them to the fixture file with the right answers, and run both engines again. Report the misses, not only the score. The tests also guard a floor (`tests/triage.test.js`): the rules must stay at or above 80% on inquiry type.
+**Read the rules row with care:** one person wrote both the 30 messages and the keywords, so 30/30 on type mostly shows the rules and the examples agree. It is not evidence about real visitors. **A fair test needs messages written by other people.** We did not get that done in time. When a model is switched on, SR&C (or a teammate) should add 10 or more inquiries written in other people's own words to the fixture file with the right answers, run both engines, and report the misses, not only the score. The tests also guard a floor (`tests/triage.test.js`): the rules must stay at or above 80% on inquiry type.
+
+## Why we did not add a different AI service
+
+When AWS refused the models, we weighed the other ways to get a real AI in the product. We decided **not** to add one before the deadline, and to leave that choice to SR&C:
+
+| Option | Why not now |
+|---|---|
+| Another model on Amazon Bedrock | We tried several low-cost ones; the refusal is for the whole account, not one model. |
+| Calling an AI company's own service directly with an API key | It sends visitors' inquiry text outside our AWS account to a second company, which would change the privacy policy and the threat model and needs SR&C's agreement. It also needs a paid account and a secret key that SR&C, not a student team, should own and be billed for. We could not do that properly in a day. |
+| A model that runs inside our own servers | The two small web servers would need far more memory and cost than the rest of the system combined, for a feature that handles a few dozen messages a month. |
+
+So today the helper does what it can without a model: it sorts each inquiry by type and pillar, suggests who should answer and how urgent it is, and offers a draft reply from a template. Staff still decide, and the screen says which engine made each suggestion. **This is exactly the "service unavailable" behavior the brief asks us to document, running for real.**
+
+**What SR&C does later (about ten minutes, no code change):** in SR&C's own AWS account, open Amazon Bedrock and enable access to a model; give the web servers permission (`infra/aws-10-iam.ps1`); deploy with the model's id (`infra/aws-40-beanstalk.ps1 -TriageModelId ...`); then run `node scripts/triage-eval.js --ai`, and check that the CRM panel says the suggestion was made by the AI. SR&C also owns the AWS account at handoff, which may well be the simplest way past the access refusal.
 
 ## Turning it on (once, by a person)
 
