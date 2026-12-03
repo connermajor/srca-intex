@@ -2,7 +2,7 @@
 
 *Due with everything else on Thursday 12/3, 11:59 PM. The brief says: "Include an AI disclosure statement explaining what you used AI for and what you did yourselves." This draft is built from our running log (`AI-DISCLOSURE.md`) and from the project history, so every claim here can be checked. **Red `[FILL ...]` items are for each teammate to complete about their own work. Do not submit while any remain, and delete any sentence that is not true for you.***
 
-**Team:** Sharon, Carlos, Heber, Conner. **Project:** the SR&C website, admin site, and field app.
+**Team:** Sharon, Heber, Conner. A fourth teammate, Carlos, was on the team at the start and is no longer working on the project [FILL: Conner, confirm the wording and add the date]. **Project:** the SR&C website, admin site, and field app.
 
 ## 1. Summary
 
@@ -53,7 +53,7 @@ These are the areas where AI produced a first draft that a person then reviewed.
 - **Review.** Every change reached the main branch through a pull request that was read and approved by a team member, with automated checks passing.
 - **AWS.** Only people touched the AWS console and credentials. We ran every AWS step ourselves. [FILL: who did which step, and what you changed from the guide.]
 - **Data.** Heber designed the data model (the normalization workbook, the ERD, and the SQL script). [FILL: Heber, describe your own work and any AI help.]
-- **Product ownership and process.** Sharon led the problem/solution matrix and the daily FigJam submissions; Carlos ran Trello, the burndown, and time tracking. [FILL: confirm and add detail.]
+- **Product ownership and process.** Sharon led the problem/solution matrix and the daily FigJam submissions. [FILL: who has run Trello, the burndown and time tracking since Carlos stopped, and who is the Scrum Master now.]
 - **Testing on real devices.** [FILL: who tested the sign-in QR code with an authenticator app, and who tried the field app on an Android phone, and what you found.]
 - **Pitch and rehearsal.** [FILL: who rehearsed what, and what you changed from the skeleton.]
 
@@ -113,8 +113,6 @@ Each teammate writes a short paragraph in their own words. Honest and specific b
 
 **Sharon:** [FILL: which tools you used and for what; what you did yourself; one thing the AI got wrong or that you changed.]
 
-**Carlos:** [FILL]
-
 **Heber:** [FILL]
 
 **Conner:** I used Claude Code as an assistant for planning, code, tests, documentation, the AWS setup scripts and the pitch. I set the direction, chose the stack and the hosting setup, reviewed and approved the pull requests, ran every AWS step myself, and kept all credentials away from the AI. The AI wrote most first drafts of the field app's server side, the review queue, the AI inquiry helper, the editable page text, the email setup and the handoff documents; I read and tested what it produced and I can explain any part of the system. The AI was wrong several times (see section 6), and several of those were caught by our own tests, by checking the live system, or by asking who had written what. [FILL: Conner, read this paragraph and change anything that is not true for you or not in your own words, then delete this marker.]
@@ -123,4 +121,4 @@ Each teammate writes a short paragraph in their own words. Honest and specific b
 
 We understand that AI tools are encouraged in this project and that we are responsible for everything we submit. We read it, we tested it, and we can explain how it works and how it handles bad input.
 
-*Signed: Sharon, Carlos, Heber, Conner*  [FILL: date]
+*Signed: Sharon, Heber, Conner*  [FILL: date]

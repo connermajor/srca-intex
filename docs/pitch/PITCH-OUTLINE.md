@@ -13,21 +13,21 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 | 3 | Where We Changed the Wishlist, and Why | 2.75 | Sharon + Heber |
 | 4 | Demo 1: A Donor's View | 2 | Conner |
 | 5 | Demo 2: A Field Worker With No Signal | 2.5 | Conner |
-| 6 | Demo 3: Staff Review, Approve, and Reply | 2 | Conner + Carlos |
+| 6 | Demo 3: Staff Review, Approve, and Reply | 2 | Conner + Heber |
 | 7 | Built for Cheap Phones and Slow Data | 1 | Conner |
 | 8 | Trust and Safety | 1 | Heber |
 | 9 | AI That Saves Time, With a Person in Charge | 1 | Conner |
 | 10 | How It Is Built | 1.5 | Conner |
 | 11 | What It Costs to Run | 0.75 | Conner |
-| 12 | What Is Finished, and What Is Not | 1.25 | Carlos |
-| 13 | How SR&C Takes Over | 1 | Carlos |
-| 14 | How We Worked | 0.75 | Carlos |
+| 12 | What Is Finished, and What Is Not | 1.25 | Conner |
+| 13 | How SR&C Takes Over | 1 | Heber |
+| 14 | How We Worked | 0.75 | Sharon |
 | 15 | Thank You | 0.25 | Everyone |
 | | **Total** | **20** | |
 
 ## 1. A Website That Works Where the Work Happens  (0.75 min, Sharon)
 
-- Sharon  |  Carlos  |  Heber  |  Conner
+- Sharon  |  Heber  |  Conner
 
 **Say:** Open with the client, not the technology. "SR&C helps families in the Solomon Islands stay in school, have clean water and safe homes, and find a first job. Its staff work in places with little or no signal. We built a site that works there, and that a small team can run." Introduce the four of us in one breath, say we will show it working for every kind of visitor and for staff, and say where we changed the wishlist and why.
 
@@ -72,14 +72,14 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 **Say:** This is the client's own acceptance test: record 10 entries with photos in airplane mode, reconnect, and see all of them in the admin site with nothing lost or duplicated. Do it live if you can with 3 entries and show the automated test proving 10 (it also drops 3 server answers on purpose to prove retries cannot duplicate). Say what makes it work in one sentence: every entry gets an ID on the phone, so a retry is recognised, and photos upload one at a time and resume. Mention honestly: editing the same record on two phones is the next step.
 
-## 6. Demo 3: Staff Review, Approve, and Reply  (2 min, Conner + Carlos)
+## 6. Demo 3: Staff Review, Approve, and Reply  (2 min, Conner + Heber)
 
 - Sign in with a password and a code from the phone (two-step)
 - [FILL: review queue: approve an entry; the public number changes and shows today's date]
 - [FILL: the CRM: an inquiry arrives, the AI suggests a category and drafts a reply, a person edits the draft and copies it into their own email; nothing is sent from the CRM]
 - The audit log shows who did what
 
-**Say:** Show the staff experience is simple (faculty asked for simplicity). Sign in. Approve one field entry and refresh the public home page: the number moves. Open the CRM, show an inquiry, the suggested category and drafted reply, edit one sentence, then copy it into your own email and set the status to Responded (the CRM never sends it for you: say so, it is a safety feature). Open the audit log and show your own actions in it. Carlos can say how a staff member with no developer help does this (admin guide). [FILL] items depend on features still being built; cut any that are not finished and say so.
+**Say:** Show the staff experience is simple (faculty asked for simplicity). Sign in. Approve one field entry and refresh the public home page: the number moves. Open the CRM, show an inquiry, the suggested category and drafted reply, edit one sentence, then copy it into your own email and set the status to Responded (the CRM never sends it for you: say so, it is a safety feature). Open the audit log and show your own actions in it. Heber can say how a staff member with no developer help does this (admin guide). [FILL] items depend on features still being built; cut any that are not finished and say so.
 
 ## 7. Built for Cheap Phones and Slow Data  (1 min, Conner)
 
@@ -127,7 +127,7 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 **Say:** Give the range and say what drives it. Say SR&C owns every account and the domain, and that we chose the cheaper database option (and why: no pause delay in a demo). Say plainly that for this week it is running only a few days, so the real spend is a fraction of this. Name the three biggest levers and what each would cost to change. Prices are approximate and must be re-checked in the AWS Pricing Calculator before presenting.
 
-## 12. What Is Finished, and What Is Not  (1.25 min, Carlos)
+## 12. What Is Finished, and What Is Not  (1.25 min, Conner)
 
 - Finished and tested (as of 2026-12-03): the offline field app (10 entries with photos in airplane mode, none lost or doubled, in real Chrome), the review queue, results calculated from approved entries, the map, staff sign-in with two-step verification and roles, the audit log, the CRM and inquiry form, editable page text with drafts and history, and the AI suggestions with a keyword fallback
 - Works but not fully tested on real devices: the field app on a real low-cost phone (tested in Chrome with phone and slow-3G settings, and on the live site); the AI model with real messages (tested with a stand-in)
@@ -136,7 +136,7 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 **Say:** The brief asks us to be honest about what is finished, what is not, and known issues. Fill this in on Thursday night from the board, not from memory. Judges trust a team that says "this is not done, here is why, here is the next step" more than one that claims everything.
 
-## 13. How SR&C Takes Over  (1 min, Carlos)
+## 13. How SR&C Takes Over  (1 min, Heber)
 
 - Admin guide for staff; runbook and README for the technical person
 - Every account and the domain belong to SR&C; steps to move them over are written down
@@ -145,9 +145,9 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 **Say:** The brief's sign-off test is that an SR&C staff member does three things alone. Say whether we rehearsed it and what we changed because of it. Name the one person at SR&C who should own each account. Mention the cost alert and the tested restore.
 
-## 14. How We Worked  (0.75 min, Carlos)
+## 14. How We Worked  (0.75 min, Sharon)
 
-- Four people, daily sprints: Sharon as Product Owner, Carlos as Scrum Master, everyone building
+- Three people finishing the week, daily sprints: Sharon as Product Owner, everyone building [FILL: who is Scrum Master, and say plainly that a fourth teammate left]
 - [FILL: burndown chart image and total hours from Trello]
 - Every change through a reviewed pull request with automated tests
 - AI used openly: a log of what it did and what we did ourselves
