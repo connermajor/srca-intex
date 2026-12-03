@@ -126,6 +126,7 @@ function publicRoutes(pool, deps = {}) {
       title: 'Where We Work',
       description: 'A map of the villages and towns in the Solomon Islands where SR&C works, with results counted from reviewed field entries.',
       ...(await mapLocals(pool)),
+      fieldPhotos: FIELD_PHOTOS,
     });
   });
 
