@@ -5,7 +5,7 @@
 ## The three rules for the day
 1. **Do not present from the Domo laptop.** Domo's network filter blocks `www.solomonrise-care.org` (it calls a brand-new domain "potentially malicious") on that machine, even though the site is fine for everyone else. Use Heber's or Sharon's laptop, or a BYU machine, and check the site loads on it before you walk in.
 2. **The field app runs on a real phone on cellular data**, not on the laptop and not on Domo Wi-Fi.
-3. **Say what is real and what is not.** The home-page "Recorded in the Field" numbers are calculated from approved entries. Our Businesses shows no businesses because SR&C has not opened one yet, and says so. The AI helper runs on keyword rules because AWS refused model access. Judges respect that; they punish a surprise.
+3. **Say what is real and what is not.** The home-page "Recorded in the Field" numbers are calculated from approved entries. Our Businesses shows no businesses because SR&C has not opened one yet, and says so. The AI helper runs on keyword rules because AWS limits what our account can use (a model was refused, then enabled but throttled). Judges respect that; they punish a surprise.
 
 ## Part 1: Put real data on the live site (Thursday night, about 10 minutes)
 The live site starts empty. Sign in at `https://www.solomonrise-care.org/login` (admin email: the one in Secrets Manager `srca/app/settings`; password: the same secret, `ADMIN_PASSWORD`; the code comes from your authenticator app). Open **Admin → Projects → Add Project** and enter these two. Everything comes from SR&C's own briefing; nothing is invented except the map pin, which is the middle of Honiara because the briefing gives no exact sites.
@@ -62,7 +62,7 @@ Honest line: "Editing the same record on two phones, with a screen to choose bet
 | In **Field Review**, open an entry. Check the photo and consent, press **Approve**. | "A second person approves. Only approved entries count." |
 | Switch to the Home tab and **refresh**. The "Recorded in the Field" number moves, with today's date. | "There it is: it went from the number we wrote down to a new one, calculated, not typed." |
 | Open **Where We Work**: the place and project card now show. | "And the map." |
-| **Admin → CRM**: open the inquiry you sent in Demo 1. Show the suggestion panel ("Made by keyword rules"), press to accept, then **Copy Draft**. | "A suggested type, pillar, owner and priority, and a draft reply a person edits. Nothing is sent from here, by design. If an AI model were switched on, the same panel would say so. AWS refused model access for our account, so it runs on rules today." |
+| **Admin → CRM**: open the inquiry you sent in Demo 1. Show the suggestion panel ("Made by keyword rules"), press to accept, then **Copy Draft**. | "A suggested type, pillar, owner and priority, and a draft reply a person edits. Nothing is sent from here, by design. If an AI model were switched on, the same panel would say so. AWS limits our account's use of models, so it runs on rules today." |
 | **Admin → Audit Log**. | "Every sign-in and change is recorded." |
 | Optional, 30 seconds: **Admin → Page Text → Education**, change a sentence, **Publish**, open the live page. | "Staff update the website without a developer, with drafts and version history." |
 
