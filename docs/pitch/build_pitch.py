@@ -103,7 +103,7 @@ SLIDES = [
                'First 30 days: who checks the budget alert, backups, and the audit log'],
       notes='The brief\'s sign-off test is that an SR&C staff member does three things alone. Say whether we rehearsed it and what we changed because of it. Name the one person at SR&C who should own each account. Mention the cost alert and the tested restore.'),
  dict(kind='bullets', title='How We Worked', minutes=0.75, who='Sharon',
-      bullets=['Three people finishing the week, daily sprints: Sharon as Product Owner, everyone building [FILL: who is Scrum Master, and say plainly that a fourth teammate left]',
+      bullets=['Three people finishing the week, daily sprints: Sharon as Product Owner, Heber as Scrum Master, everyone building. A fourth teammate, Carlos, stopped working on the project; say so plainly',
                '[FILL: burndown chart image and total hours from Trello]',
                'Every change through a reviewed pull request with automated tests',
                'AI used openly: a log of what it did and what we did ourselves'],

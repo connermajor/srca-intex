@@ -147,7 +147,7 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 ## 14. How We Worked  (0.75 min, Sharon)
 
-- Three people finishing the week, daily sprints: Sharon as Product Owner, everyone building [FILL: who is Scrum Master, and say plainly that a fourth teammate left]
+- Three people finishing the week, daily sprints: Sharon as Product Owner, Heber as Scrum Master, everyone building. A fourth teammate, Carlos, stopped working on the project; say so plainly
 - [FILL: burndown chart image and total hours from Trello]
 - Every change through a reviewed pull request with automated tests
 - AI used openly: a log of what it did and what we did ourselves

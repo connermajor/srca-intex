@@ -127,7 +127,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 
 ## Carlos
 
-Carlos is no longer working on the project. His IS 401 duties (Trello burndown and time tracking, Scrum Master) need an owner: see the Thursday checklist below.
+Carlos is no longer working on the project. **Heber is now the Scrum Master** (Sharon is the Product Owner). Heber, please confirm you now own the Trello burndown and time tracking too.
 
 ---
 
@@ -138,5 +138,5 @@ Carlos is no longer working on the project. His IS 401 duties (Trello burndown a
 - [ ] IS 403: zipped code
 - [ ] IS 404: handoff PDF built with `node docs/is404/build-handoff-pdf.mjs --final`
 - [ ] AI disclosure statement: each person completes their own parts
-- [ ] IS 401: Thursday PNG, matrix part 2, total time worked, **and who now owns the Trello burndown, time tracking and the Scrum Master role**
+- [ ] IS 401: Thursday PNG, matrix part 2, total time worked, (Heber is the Scrum Master; confirm he owns the Trello burndown and time tracking)
 - [ ] Peer evaluations (Fri 11:59 PM)
