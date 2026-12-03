@@ -1151,3 +1151,12 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
 .place-pin-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
 .manual-position { margin: 8px 0 16px; }
 .manual-position summary { cursor: pointer; font-weight: 600; color: var(--ocean); min-height: 44px; display: flex; align-items: center; }
+
+/* ---- Our Businesses and the About partners list (added with the Our Businesses page) ------------------------------------------------------------------ */
+.facts { display: grid; gap: .5rem; margin: .75rem 0; }
+.facts > div { display: grid; grid-template-columns: 11rem 1fr; gap: .75rem; }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; }
+@media (max-width: 560px) { .facts > div { grid-template-columns: 1fr; gap: .1rem; } }
+.partners-title { margin-top: 2rem; }
+.partner-list { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }

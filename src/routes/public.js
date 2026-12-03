@@ -13,9 +13,10 @@
 const express = require('express');
 const fs = require('node:fs');
 const path = require('node:path');
-const { FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS } = require('../lib/content');
+const { JOBS_FIRST, PILOTS, LEGAL, PARTNERS, LEADERSHIP_TO_CONFIRM, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS } = require('../lib/content');
 const { getHeadlineResults } = require('../lib/results');
 const { livePillars } = require('../lib/site-pages');
+const { getBusinesses } = require('../lib/businesses');
 const { renderBody } = require('../lib/format');
 const { getMapData, getPublicPhotoKey } = require('../lib/map-data');
 const { createPhotoStore, isJpeg } = require('../lib/photo-store');
@@ -55,7 +56,7 @@ function publicRoutes(pool, deps = {}) {
       title: 'About',
       description: 'Who Solomon Rise & Care Association is, the family who founded it, who it serves, how it finds families in need, and how it is run.',
       pillars: await livePillars(pool),
-      founders: FOUNDERS,
+      founders: FOUNDERS, legal: LEGAL, partners: PARTNERS, leadershipToConfirm: LEADERSHIP_TO_CONFIRM,
       foundersIntro: FOUNDERS_INTRO,
       foundersFamilyNote: FOUNDERS_FAMILY_NOTE,
       fieldPhotos: FIELD_PHOTOS,
@@ -77,6 +78,17 @@ function publicRoutes(pool, deps = {}) {
       results,
       stats: results.items.filter((i) => pillar.statKeys.includes(i.key)),
       others: pillars.filter((p) => p.slug !== pillar.slug),
+    });
+  });
+
+  // Our Businesses: one profile per SR&C business. Every figure comes from APPROVED field entries (src/lib/businesses.js), each with its own date. Until staff add a
+  // business and field staff record results, the page honestly shows only SR&C's pilot plan, written from the client's own briefing.
+  router.get('/our-businesses', async (req, res) => {
+    res.render('our-businesses', {
+      title: 'Our Businesses',
+      description: 'The small businesses Solomon Rise & Care starts and owns, so local people can hold a job first and run a business of their own later.',
+      businesses: await getBusinesses(pool),
+      jobsFirst: JOBS_FIRST, pilots: PILOTS,
     });
   });
 

@@ -1,0 +1,84 @@
+<%# views/our-businesses.ejs: one profile per SR&C business, plus the pilot plan.
+    Figures are CALCULATED from approved field entries (src/lib/businesses.js), each with its own as-of date: nothing about a business's size or revenue is typed
+    into this page. The pilot plan is SR&C's own words from its briefing and shows no numbers. data-* attributes are the stable hooks for tests. %>
+<%- include('partials/header') %>
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <span>Our Businesses</span></nav>
+    <h1>Our Businesses</h1>
+    <p class="lead">SR&amp;C starts and owns small businesses that hire local people. A job comes first. A business of your own comes later.</p>
+  </div>
+</section>
+
+<section class="section tight" aria-labelledby="why-h">
+  <div class="container">
+    <div class="page-split">
+      <div class="prose">
+        <h2 id="why-h">Why a Job First</h2>
+        <p><%= jobsFirst.lesson %></p>
+        <p><strong><%= jobsFirst.model %></strong></p>
+      </div>
+      <aside class="aside-card" aria-labelledby="how-h">
+        <h2 id="how-h">How to Read the Numbers</h2>
+        <p>Every figure below was recorded by our field team and approved by a second person, and each shows the date it is from. We do not type results into this page.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tint" aria-labelledby="profiles-h" data-businesses="<%= businesses.length %>">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Running Now</p>
+      <h2 id="profiles-h">Business Profiles</h2>
+    </div>
+    <% if (!businesses.length) { %>
+      <div class="empty card" data-no-businesses>
+        <h3>No Business Is Published Yet</h3>
+        <p>A business appears here once SR&amp;C opens it and our field team records its first reviewed figures. The pilots we are planning are below.</p>
+      </div>
+    <% } else { %>
+      <div class="card-grid">
+        <% businesses.forEach((b) => { %>
+          <article class="card" data-business="<%= b.id %>" data-employees="<%= b.employees ? b.employees.value : '' %>" data-revenue="<%= b.monthlyRevenueSbd ? b.monthlyRevenueSbd.value : '' %>">
+            <% if (b.photo) { %><img class="card-media" src="<%= b.photo.url %>" alt="<%= b.photo.alt %>" width="800" height="600" loading="lazy"><% } %>
+            <div class="card-body">
+              <h3 class="card-title"><%= b.name %></h3>
+              <p class="crm-sub"><%= b.statusLabel %><%= b.place ? ` in ${b.place.town}, ${b.place.province}` : '' %></p>
+              <dl class="facts">
+                <div><dt>Started</dt><dd><%= b.startLabel || 'Start date not recorded yet' %></dd></div>
+                <div><dt>People Employed</dt><dd><%= b.employees ? b.employees.value.toLocaleString('en-US') : 'Not reported yet' %><% if (b.employees) { %> <span class="asof">(as of <%= b.employees.asOfLabel %>)</span><% } %></dd></div>
+                <div><dt>Hours Worked in a Month</dt><dd><%= b.hours ? b.hours.value.toLocaleString('en-US') : 'Not reported yet' %><% if (b.hours) { %> <span class="asof">(as of <%= b.hours.asOfLabel %>)</span><% } %></dd></div>
+                <div><dt>Monthly Revenue</dt><dd><%= b.monthlyRevenueSbd ? `${b.monthlyRevenueSbd.value.toLocaleString('en-US')} Solomon Islands dollars` : 'Not reported yet' %><% if (b.monthlyRevenueSbd) { %> <span class="asof">(as of <%= b.monthlyRevenueSbd.asOfLabel %>)</span><% } %></dd></div>
+              </dl>
+              <p class="asof">Progress toward paying its own way: we show the revenue our team reported and its date. We do not show a percentage, because the business's costs are not recorded yet and a percentage would be a guess.</p>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<section class="section tight" aria-labelledby="pilots-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">What Is Next</p>
+      <h2 id="pilots-h">The Pilot Plan</h2>
+      <p class="section-lead">Two six-month pilots to build businesses SR&amp;C owns, and one possible third. These are plans, so they show no staff counts or revenue.</p>
+    </div>
+    <div class="card-grid">
+      <% pilots.forEach((p) => { %>
+        <article class="card" data-pilot="<%= p.key %>">
+          <div class="card-body">
+            <h3 class="card-title"><%= p.title %></h3>
+            <p class="crm-sub"><%= p.status %></p>
+            <p><%= p.detail %></p>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+    <p class="asof">Source: SR&amp;C's own briefing, November 2026.</p>
+  </div>
+</section>
+<%- include('partials/footer') %>

@@ -207,4 +207,33 @@ const GET_INVOLVED_PHOTOS = [
 // One lookup over both lists, so a card can name any of SR&C's photos by slug.
 const photoBySlug = (slug) => [...GET_INVOLVED_PHOTOS, ...FIELD_PHOTOS].find((ph) => ph.slug === slug) || null;
 
-module.exports = { PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };
+// ---- Our Businesses and About: what SR&C itself told us (the client briefing, "Solomon Rise & Care", Nov 2026, and the kickoff deck) ----------------------
+// Nothing here is a number we made up. Anything SR&C has NOT told us is written as "to be confirmed", on purpose (docs/content-needed.md lists them).
+
+/** The lesson behind "a job first, then a business" (client briefing, page 6). */
+const JOBS_FIRST = {
+  lesson: 'SR&C has made more than 600 microloans to members who had taken the Church\'s Starting and Growing a Business class. Most of those businesses did not succeed. Most borrowers had never held a job, and business money often went to family needs.',
+  model: 'Our new model: a job first, then a business. A steady job teaches skills, work habits and a reliable income, and prepares people to run a business of their own later.',
+};
+
+/** The pilots SR&C is planning (client briefing, page 7). They are plans, not running businesses: no staff count or revenue is shown until field staff record real ones. */
+const PILOTS = [
+  { key: 'cafe', title: 'Café and Shave Ice Shop', status: 'Planned six-month pilot', detail: 'Led by the SR&C women\'s team. They are looking for a location outside the hotels, such as Pematina Plaza or the port. Rent quotes and a forecast are in progress.' },
+  { key: 'farming', title: 'Farming and Gardens', status: 'Planned six-month pilot', detail: 'Raising chickens, pigs and crops to sell in local markets. Poultry demand is high: one supplier imports all the day-old chicks.' },
+  { key: 'her', title: 'HER Project', status: 'Possible pilot, not yet agreed', detail: 'With World Vision: women make and sell reusable sanitary pads, paired with menstrual health education for girls in Makira Province.' },
+];
+
+/** About: who SR&C is in law and who it works with (client briefing and kickoff deck). */
+const LEGAL = {
+  summary: 'Solomon Rise & Care is a non-profit charitable association in the Solomon Islands. It was founded in 2025 by a couple who were serving a mission there, and a local team based in Honiara runs the work.',
+  toConfirm: 'Registration details (registered name and number) are to be confirmed by SR&C.',
+};
+const PARTNERS = [
+  { name: 'Orchard Charities', role: 'Funder', detail: 'Has funded SR&C\'s work mainly to date. SR&C plans to widen its base of donors over time and to earn income from businesses it owns.' },
+  { name: 'The Church of Jesus Christ of Latter-day Saints', role: 'Local leaders and education funds', detail: 'Local Church leaders, Relief Society sisters and ministering visits help identify the families most in need. SR&C is an authorized provider of Church P-13 education funds.' },
+  { name: 'BYU Pathway', role: 'Education partner', detail: 'Helps equip and mentor students.' },
+  { name: 'World Vision', role: 'Possible partner', detail: 'A possible partner for the HER Project pilot. Not yet agreed.' },
+];
+const LEADERSHIP_TO_CONFIRM = 'The names and roles of SR&C\'s board and leadership are to be confirmed by SR&C. The family who founded SR&C are introduced above.';
+
+module.exports = { JOBS_FIRST, PILOTS, LEGAL, PARTNERS, LEADERSHIP_TO_CONFIRM, PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };
