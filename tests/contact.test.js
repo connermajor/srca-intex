@@ -57,7 +57,7 @@ test('the Get Involved page: ways to help, a hidden trap field, a signed token, 
   const html = await res.text();
   assert.equal(res.status, 200); assert.equal(res.headers.getSetCookie().length, 0, 'a visitor who only reads or fills in the form gets no cookie');
   assert.match(res.headers.get('cache-control'), /no-store/);
-  assert.match(html, /<title>Get Involved/); assert.match(html, /<h1>Get Involved<\/h1>/);
+  assert.match(html, /<title>Get Involved/); assert.match(html, /<h1[^>]*>Get Involved<\/h1>/);
   assert.match(html, /<a href="\/get-involved" aria-current="page">Get Involved<\/a>/, 'the nav names the page and marks it current');
   assert.match(html, /<li><a href="\/get-involved">Get Involved<\/a><\/li>/, 'and so does the footer');
   assert.doesNotMatch(html, /href="\/contact/, 'no link to the old address is left');
