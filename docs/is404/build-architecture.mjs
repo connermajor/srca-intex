@@ -44,7 +44,7 @@ text(819, 222, 'Application Load Balancer (Elastic Beanstalk)', { anchor: 'middl
 text(819, 244, 'listens on 443 (HTTPS, certificate from ACM) and 80 (redirects to HTTPS); spans both zones', { anchor: 'middle', fill: '#fff', size: 13 });
 // web servers
 node(544, 290, 238, 96, 'EC2 web server', ['t3.micro, Node.js 22 behind nginx', 'security group srca-app-sg'], {});
-node(876, 290, 238, 96, 'EC2 web server (later)', ['added when load grows', 'Auto Scaling: 1 to 2 servers'], { dash: '8 5', fill: '#5d86a8', stroke: C.ocean });
+node(876, 290, 238, 96, 'EC2 web server', ['t3.micro, Node.js 22 behind nginx', 'second zone; Auto Scaling min 2, max 2'], {});
 // private subnets
 rect(514, 450, 278, 340, { fill: '#eef2ee', stroke: C.lagoon }); text(526, 760, 'Private subnet', { bold: true, size: 13, fill: C.lagoon }); text(526, 778, 'srca-subnet-private1  10.20.10.0/24', { size: 13, fill: C.lagoon });
 rect(846, 450, 278, 340, { fill: '#eef2ee', stroke: C.lagoon }); text(858, 760, 'Private subnet', { bold: true, size: 13, fill: C.lagoon }); text(858, 778, 'srca-subnet-private2  10.20.11.0/24', { size: 13, fill: C.lagoon });

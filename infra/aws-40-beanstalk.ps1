@@ -127,7 +127,14 @@ $options = @(
   (Opt 'aws:ec2:vpc' 'ELBScheme' 'public'),
   (Opt 'aws:ec2:vpc' 'AssociatePublicIpAddress' 'true'),
   (Opt 'aws:elasticbeanstalk:environment:process:default' 'HealthCheckPath' '/health/live'),
-  (Opt 'aws:elasticbeanstalk:healthreporting:system' 'SystemType' 'enhanced')
+  (Opt 'aws:elasticbeanstalk:healthreporting:system' 'SystemType' 'enhanced'),
+  # New versions go on ONE server at a time, so the other keeps serving while the first is replaced (with two servers, that is half the site at a time).
+  (Opt 'aws:elasticbeanstalk:command' 'DeploymentPolicy' 'Rolling'),
+  (Opt 'aws:elasticbeanstalk:command' 'BatchSizeType' 'Fixed'),
+  (Opt 'aws:elasticbeanstalk:command' 'BatchSize' '1'),
+  # Send the servers' logs to CloudWatch and keep them 7 days (the handoff document says so).
+  (Opt 'aws:elasticbeanstalk:cloudwatch:logs' 'StreamLogs' 'true'),
+  (Opt 'aws:elasticbeanstalk:cloudwatch:logs' 'RetentionInDays' '7')
 )
 foreach ($k in $plain.Keys) { $options += (Opt 'aws:elasticbeanstalk:application:environment' $k ([string]$plain[$k])) }
 foreach ($k in $secretRefs.Keys) { $options += (Opt 'aws:elasticbeanstalk:application:environmentsecrets' $k ([string]$secretRefs[$k])) }
@@ -160,9 +167,9 @@ Say "  Version $version" 'Green'
 
 if ($existingEnv) {
   Step 'Deploying to the existing environment'
-  # Also send the environment PROPERTIES (plain and Secrets Manager ones), so a setting added in a newer version of this script reaches the running
-  # environment. Only those: the network and server settings are fixed at creation and are left alone on a running site.
-  $propFile = New-TempFile (ConvertTo-Json -InputObject @($options | Where-Object { $_.Namespace -like 'aws:elasticbeanstalk:application:*' }) -Depth 5)
+  # Also send the environment PROPERTIES (plain and Secrets Manager ones), the deployment policy and the log streaming, so a setting added in a newer
+  # version of this script reaches the running environment. Only those: the network and server settings are fixed at creation and are left alone on a running site.
+  $propFile = New-TempFile (ConvertTo-Json -InputObject @($options | Where-Object { $_.Namespace -like 'aws:elasticbeanstalk:application:*' -or $_.Namespace -eq 'aws:elasticbeanstalk:command' -or $_.Namespace -eq 'aws:elasticbeanstalk:cloudwatch:logs' }) -Depth 5)
   try {
     [void](Invoke-AwsOrFail 'Deploying' @('elasticbeanstalk', 'update-environment', '--application-name', $AppName, '--environment-name', $EnvName,
       '--version-label', $version, '--option-settings', (ConvertTo-FileUrl $propFile)))

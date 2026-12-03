@@ -188,6 +188,10 @@ test('aws-40: two servers in two zones, the database login from Secrets Manager 
   assert.equal(opt(options, 'aws:autoscaling:launchconfiguration', 'IamInstanceProfile'), 'srca-eb-ec2-profile');
   assert.equal(opt(options, 'aws:autoscaling:launchconfiguration', 'DisableIMDSv1'), 'true');
   assert.equal(opt(options, 'aws:elasticbeanstalk:environment:process:default', 'HealthCheckPath'), '/health/live');
+  // The handoff document promises these, so a new environment must really have them.
+  assert.equal(opt(options, 'aws:autoscaling:asg', 'MaxSize'), '2', 'exactly two servers, as the handoff says');
+  assert.equal(opt(options, 'aws:elasticbeanstalk:command', 'DeploymentPolicy'), 'Rolling'); assert.equal(opt(options, 'aws:elasticbeanstalk:command', 'BatchSize'), '1'); assert.equal(opt(options, 'aws:elasticbeanstalk:command', 'BatchSizeType'), 'Fixed');
+  assert.equal(opt(options, 'aws:elasticbeanstalk:cloudwatch:logs', 'StreamLogs'), 'true'); assert.equal(opt(options, 'aws:elasticbeanstalk:cloudwatch:logs', 'RetentionInDays'), '7');
   const secretNs = 'aws:elasticbeanstalk:application:environmentsecrets';
   assert.match(opt(options, secretNs, 'DATABASE_USER'), /^arn:aws:secretsmanager:.*:secret:srca\/database\/app-role-AbCdEf:username$/);
   assert.match(opt(options, secretNs, 'DATABASE_PASSWORD'), /secret:srca\/database\/app-role-AbCdEf:password$/);
@@ -219,7 +223,10 @@ test('aws-40: running it again deploys the new zip instead of making a second en
   assert.equal((s.calls().match(/elasticbeanstalk create-environment/g) || []).length, 1); assert.match(s.read('eb-update.txt'), /--version-label 1\.2\.3-/);
   assert.match(again.out, /Already allowed/);
   const refreshed = JSON.parse(s.read('eb-update-options.json'));
-  assert.ok(refreshed.length > 5 && refreshed.every((o) => o.Namespace.startsWith('aws:elasticbeanstalk:application:')), 'an update refreshes only the environment properties, not the network or server settings');
+  const refreshable = (o) => o.Namespace.startsWith('aws:elasticbeanstalk:application:') || ['aws:elasticbeanstalk:command', 'aws:elasticbeanstalk:cloudwatch:logs'].includes(o.Namespace);
+  assert.ok(refreshed.length > 5 && refreshed.every(refreshable), 'an update refreshes only the properties, the deployment policy and log streaming, not the network or server settings');
+  assert.equal(opt(refreshed, 'aws:elasticbeanstalk:command', 'DeploymentPolicy'), 'Rolling', 'a running environment gets rolling deploys too');
+  assert.equal(opt(refreshed, 'aws:elasticbeanstalk:cloudwatch:logs', 'StreamLogs'), 'true', 'and log streaming');
   assert.equal(opt(refreshed, 'aws:elasticbeanstalk:application:environment', 'PHOTO_BUCKET'), `srca-photos-${ACCOUNT}-us-west-2`);
 });
 
