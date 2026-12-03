@@ -158,6 +158,25 @@
     if (message && !window.confirm(message)) event.preventDefault();
   });
 
+  // 2b. "Copy Draft" on the CRM's AI triage panel copies the (edited) draft reply. The button is hidden in the HTML and shown only here,
+  //     so without JavaScript or a clipboard nobody sees a button that does nothing; the text box can still be selected and copied by hand.
+  if (navigator.clipboard) {
+    var copyButtons = document.querySelectorAll('[data-copy]');
+    for (var c = 0; c < copyButtons.length; c++) {
+      copyButtons[c].hidden = false;
+      copyButtons[c].addEventListener('click', function (event) {
+        var button = event.currentTarget;
+        var box = document.getElementById(button.getAttribute('data-copy'));
+        if (!box) return;
+        var label = button.textContent;
+        navigator.clipboard.writeText(box.value).then(function () {
+          button.textContent = 'Copied';
+          setTimeout(function () { button.textContent = label; }, 2000);
+        }, function () { box.select(); });
+      });
+    }
+  }
+
   // 4. Flash pop-up. The X removes it. A success message also goes away after 6 seconds, but not while the
   //    pointer is over it or it has keyboard focus. Errors stay until closed.
   var toast = document.querySelector('[data-toast]');

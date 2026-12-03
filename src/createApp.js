@@ -9,6 +9,7 @@ const { sessionMiddleware, locals, verifyCsrf, createLoginLimiter } = require('.
 const { publicRoutes } = require('./routes/public');
 const { authRoutes } = require('./routes/auth');
 const { adminRoutes } = require('./routes/admin');
+const { triageInquiry } = require('./lib/triage');
 const { fieldRoutes } = require('./routes/field');
 const { contactRoutes } = require('./routes/contact');
 const { createMailer, transportFromEnv } = require('./lib/mailer');
@@ -29,6 +30,8 @@ const LINKS = {
  * @param mailer  sends the inquiry emails (tests pass one that remembers them); @param inquiryLimiter  5 inquiries per address per hour, in memory only
  * @param photoStore  where field photos are kept, read and written (S3 on AWS; in tests a fake or memory); see src/lib/photo-store.js
  * @param getUsdToSbd  optional replacement for the exchange-rate lookup (tests pass a fake so they never use the internet)
+ * @param triage   optional replacement for the AI triage helper the CRM calls (tests pass a fake that fails, to prove the fallback);
+ *                 the default is src/lib/triage.js with this env (Bedrock when TRIAGE_MODEL_ID is set, keyword rules otherwise)
  * @param ensureReady  an async function that resolves once the database is prepared (tables, starter content). The first
  *                     request waits for it (up to 25 seconds). On a serverless host there is no "startup", so this is
  *                     how the very first visit gets the database ready. Tests prepare the database themselves.
@@ -40,7 +43,7 @@ function defaultMailer(env) {
 }
 
 function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter, getUsdToSbd, photoStore = createPhotoStore(env), mailer = defaultMailer(env),
-  inquiryLimiter = createLoginLimiter({ max: 5, windowMs: 60 * 60 * 1000 }) }) {
+  inquiryLimiter = createLoginLimiter({ max: 5, windowMs: 60 * 60 * 1000 }), triage = (input) => triageInquiry(input, { env }) }) {
   const app = express();
   const production = env.NODE_ENV === 'production';
 
@@ -128,7 +131,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.use('/', publicRoutes(pool, { photoStore: photoStore || createPhotoStore(env) }));
   app.use('/', contactRoutes(pool, { env, mailer, limiter: inquiryLimiter }));
   app.use('/', authRoutes(pool, limiter, env));
-  app.use('/admin', adminRoutes(pool, { getUsdToSbd, photoStore }));
+  app.use('/admin', adminRoutes(pool, { getUsdToSbd, photoStore, triage }));
 
   // Anything that did not match above is a 404.
   app.use((req, res, next) => next(Object.assign(new Error('That page could not be found.'), { status: 404 })));

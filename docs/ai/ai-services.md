@@ -63,6 +63,18 @@ Results (fill in after each run):
 3. **Deploy with the id:** `npm run bundle` then `pwsh ./infra/aws-40-beanstalk.ps1 -TriageModelId <id>`. A later deploy without the flag leaves it as it was.
 4. **Check:** run `node scripts/triage-eval.js --ai` from a computer signed in to AWS, and look at `source` on a real inquiry in the CRM.
 
+## The CRM screen (built): how staff use it
+
+On a contact's page (`/admin/crm/:id`) every website inquiry has an **AI Suggestion** panel, labelled "Check before using", that names the engine (Amazon Bedrock, or keyword rules when the AI is off or did not answer). Code: `src/lib/crm-triage.js`, `views/admin/crm/triage-panel.ejs`, the triage routes in `src/routes/crm.js`.
+
+- **When the AI is called:** the first time anyone opens the contact page, once per inquiry (at most 5 per page view, in parallel, each capped at 8 seconds). The suggestion is stored, so later visits cost nothing. Editors and admins can press **Suggest Again**, for example after an outage; that is audited (`ai_triage_refreshed`).
+- **What is sent:** only the visitor's own words (not the form-answer block, which can hold an organization name, website or role) and the three form codes listed above. The first name is passed for the greeting only, which triage.js adds after the model answers.
+- **Nothing is applied by itself.** Editors and admins press **Accept Suggestion** (takes exactly what was suggested) or **Save My Choices** (their own picks from the same fixed lists). Only then does the inquiry's type change, the chosen pillar get added to the ones the visitor ticked, and the edited draft get saved. Viewers see the panel read-only.
+- **Logged:** the decision is stored in `inquiry_triage` (migration `004_inquiry_triage.sql`, suggested and chosen side by side, who and when). The audit log gets `ai_triage_accepted` or `ai_triage_overridden`, with suggested vs chosen as codes and no names, emails or message text.
+- **Untrusted output:** every suggested value is checked again against the fixed lists before it is stored. One bad value rejects the whole suggestion and the keyword rules answer instead. The reason and draft are shown escaped.
+- **Down:** a helper that throws or returns nonsense falls back to the rules. If even storing fails, the panel says "No suggestion right now" and the rest of the CRM works as before.
+- **Needs triage:** the CRM list has a "Needs triage" filter, plus a badge for contacts with an inquiry nobody has decided on.
+
 ## For the CRM screen (Heber): the one function to call
 
 ```js

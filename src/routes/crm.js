@@ -13,6 +13,8 @@
 //   POST /admin/crm/:id/interactions/:iid/delete remove one timeline entry           (admin only)
 //   POST /admin/crm/:id/consent                  record consent given or withdrawn   (editor, admin)
 //   POST /admin/crm/:id/inquiries/:qid           change an inquiry's status or who it is assigned to (editor, admin)
+//   POST /admin/crm/:id/inquiries/:qid/triage    accept the AI triage suggestion, or save different choices (editor, admin; audited)
+//   POST /admin/crm/:id/inquiries/:qid/triage/refresh   ask for a fresh suggestion, e.g. after the AI was down (editor, admin; audited)
 //
 // Who may do what comes from CRM_ACCESS in src/lib/tables.js. Every change and every export writes an audit entry.
 // The CSRF check runs for every POST before this router (src/createApp.js).
@@ -24,6 +26,8 @@ const { toCsv } = require('../lib/csv');
 const { isOverdue, dueDate } = require('../lib/business-days');
 const { GIVING_RANGES, SUPPORT_TYPES, splitAnswers } = require('../lib/inquiry');
 const crm = require('../lib/crm');
+const triageLib = require('../lib/crm-triage');
+const { triageInquiry } = require('../lib/triage');
 
 const { labelOf } = crm;
 const notFound = () => Object.assign(new Error('That contact could not be found.'), { status: 404 });
@@ -31,7 +35,10 @@ const forbidden = () => Object.assign(new Error('Your role does not allow that. 
 const UNIQUE_VIOLATION = '23505';
 const today = () => new Date().toISOString().slice(0, 10);
 
-function crmRoutes(pool) {
+/**
+ * @param triage  the AI triage helper (src/lib/triage.js triageInquiry by default); createApp passes one bound to its env, tests pass a fake.
+ */
+function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = console } = {}) {
   const router = express.Router();
 
   // Work out this person's CRM permissions once per request, for the checks below AND for the templates (so a viewer never
@@ -179,21 +186,26 @@ function crmRoutes(pool) {
   });
 
   // ---- READ: one contact ------------------------------------------------------------------------------------------------
+  /** A contact's inquiries, newest first, with their pillars, kinds of help and stored AI triage suggestion and decision (triage_* columns). */
+  const loadInquiries = (contactId) => pool.query(
+    `SELECT q.*, nullif(trim(coalesce(u.user_first_name, '') || ' ' || coalesce(u.user_last_name, '')), '') AS assigned_name,
+            coalesce((SELECT array_agg(p.pillar_code ORDER BY p.pillar_code) FROM inquiry_pillars p WHERE p.inquiry_id = q.inquiry_id), '{}') AS pillars,
+            coalesce((SELECT array_agg(s.support_type ORDER BY s.support_type) FROM inquiry_support_types s WHERE s.inquiry_id = q.inquiry_id), '{}') AS supports,
+            ${triageLib.SELECT_SQL}
+       FROM inquiries q LEFT JOIN users u ON u.user_id = q.inquiry_assigned_to
+       ${triageLib.JOIN_SQL}
+      WHERE q.contact_id = $1 ORDER BY q.inquiry_submitted_at DESC`, [contactId]);
+
   async function renderDetail(req, res, extra = {}, status = 200) {
     const contact = await findContact(req.params.id);
     if (!contact) throw notFound();
     const id = contact.contact_id;
-    const [{ rows: interactions }, { rows: inquiries }, { rows: consents }, staff, { rows: [gifts] }] = await Promise.all([
+    let [{ rows: interactions }, { rows: inquiries }, { rows: consents }, staff, { rows: [gifts] }] = await Promise.all([
       pool.query(
         `SELECT i.*, nullif(trim(coalesce(u.user_first_name, '') || ' ' || coalesce(u.user_last_name, '')), '') AS staff_name
            FROM interactions i LEFT JOIN users u ON u.user_id = i.interaction_staff_id
           WHERE i.contact_id = $1 ORDER BY i.interaction_date DESC, i.interaction_id DESC`, [id]),
-      pool.query(
-        `SELECT q.*, nullif(trim(coalesce(u.user_first_name, '') || ' ' || coalesce(u.user_last_name, '')), '') AS assigned_name,
-                coalesce((SELECT array_agg(p.pillar_code ORDER BY p.pillar_code) FROM inquiry_pillars p WHERE p.inquiry_id = q.inquiry_id), '{}') AS pillars,
-                coalesce((SELECT array_agg(s.support_type ORDER BY s.support_type) FROM inquiry_support_types s WHERE s.inquiry_id = q.inquiry_id), '{}') AS supports
-           FROM inquiries q LEFT JOIN users u ON u.user_id = q.inquiry_assigned_to
-          WHERE q.contact_id = $1 ORDER BY q.inquiry_submitted_at DESC`, [id]),
+      loadInquiries(id),
       pool.query(
         `SELECT k.*, nullif(trim(coalesce(u.user_first_name, '') || ' ' || coalesce(u.user_last_name, '')), '') AS recorded_by_name
            FROM contact_consents k LEFT JOIN users u ON u.user_id = k.consent_recorded_by
@@ -202,8 +214,17 @@ function crmRoutes(pool) {
       pool.query('SELECT count(*)::int AS n, coalesce(sum(donation_amount_usd), 0)::numeric AS total, max(donation_date) AS latest FROM donations WHERE partner_org_id = $1',
         [contact.partner_org_id]),
     ]);
+    // AI triage: an inquiry nobody has asked about yet gets its suggestion now, once, and it is stored (so the AI is called once per
+    // inquiry, not on every visit). This only STORES a suggestion; nothing about the inquiry changes until a person decides.
+    let triageFailed = [];
+    if (inquiries.some((q) => !q.triage_source)) {
+      triageFailed = await triageLib.ensureSuggestions(pool, triage, inquiries, contact, log);
+      ({ rows: inquiries } = await loadInquiries(id));
+    }
     const now = new Date();
     for (const q of inquiries) {
+      q.triage = triageLib.fromRow(q);
+      q.triageFailed = triageFailed.includes(q.inquiry_id);
       q.overdue = q.inquiry_status === 'new' && isOverdue(q.inquiry_submitted_at, now);
       q.due = dueDate(q.inquiry_submitted_at);
       // The Get Involved form stores type-specific answers after the visitor's words (composeMessage); show them as a labelled list.
@@ -222,6 +243,7 @@ function crmRoutes(pool) {
       GIVING_RANGES, SUPPORT_TYPES, today: today(),
       interactionValues: { interaction_type: 'call', interaction_date: today(), interaction_staff_id: String(req.session.user.id) },
       interactionErrors: {}, consentValues: { consent_type: 'contact', consent_method: '' }, consentErrors: {},
+      triageLib, triageForm: null,
       ...extra,
     });
   }
@@ -370,6 +392,67 @@ function crmRoutes(pool) {
     await audit(pool, req, 'crm_inquiry_updated', `inquiry ${inquiry.inquiry_id} (contact id ${req.params.id}), status ${inquiry.inquiry_status} to ${status}, assigned ${inquiry.inquiry_assigned_to ?? 'nobody'} to ${assigned ?? 'nobody'}`);
     req.flash('success', 'Inquiry updated.');
     return res.redirect(`/admin/crm/${req.params.id}#inquiry-${inquiry.inquiry_id}`);
+  });
+
+  // ---- AI triage: a person accepts or overrides the suggestion -----------------------------------------------------------
+  // "Accept Suggestion" (decision=accept) takes exactly what was suggested; "Save My Choices" takes the four dropdowns. Either way the
+  // values are checked against the fixed lists, then applied to the inquiry (its type, an added pillar, the reviewed-by stamp and the
+  // edited draft), the decision is stored next to the suggestion, and the audit log gets suggested vs chosen (codes only, no personal details).
+  // The draft reply is SAVED, never sent: replying is still a person's job, from their own email.
+  async function findTriage(req) {
+    const { rows: [q] } = await pool.query(
+      `SELECT q.inquiry_id, q.inquiry_ai_draft_reply, ${triageLib.SELECT_SQL} FROM inquiries q ${triageLib.JOIN_SQL}
+        WHERE q.inquiry_id = $1 AND q.contact_id = $2`, [req.params.qid, req.params.id]);
+    if (!q) throw notFound();
+    return q;
+  }
+
+  router.post('/:id/inquiries/:qid/triage', need('write'), async (req, res) => {
+    const q = await findTriage(req);
+    const stored = triageLib.fromRow(q);
+    const back = `/admin/crm/${req.params.id}#inquiry-${q.inquiry_id}`;
+    if (!stored) {
+      req.flash('error', 'There is no suggestion for this inquiry yet. Open the page again to get one.');
+      return res.redirect(back);
+    }
+    const s = stored.suggested;
+    const accept = req.body.decision === 'accept';
+    const body = accept
+      ? { triage_type: s.type, triage_pillar: s.pillar || '', triage_owner: s.owner, triage_priority: s.priority, triage_draft: req.body.triage_draft }
+      : req.body;
+    const { values, errors } = triageLib.validateChoice(body);
+    if (Object.keys(errors).length) {
+      return renderDetail(req, res, { triageForm: { qid: q.inquiry_id, values: req.body, errors } }, 422);
+    }
+    const decision = triageLib.changedFields(s, values).length ? 'overridden' : 'accepted';
+    const draftEdited = values.draft !== undefined && values.draft !== String(q.inquiry_ai_draft_reply || '').trim();
+    await inTransaction(async (client) => {
+      await client.query(
+        `UPDATE inquiry_triage SET chosen_type = $2, chosen_pillar = $3, chosen_owner = $4, chosen_priority = $5, decision = $6, decided_by = $7, decided_at = now()
+          WHERE inquiry_id = $1`, [q.inquiry_id, values.type, values.pillar, values.owner, values.priority, decision, req.session.user.id]);
+      // The person's choice becomes the inquiry's type. A chosen pillar is ADDED to the ones the visitor ticked, never replacing them.
+      await client.query(
+        `UPDATE inquiries SET inquiry_type = $2, inquiry_ai_reviewed_by = $3, inquiry_ai_draft_reply = CASE WHEN $4::boolean THEN $5 ELSE inquiry_ai_draft_reply END
+          WHERE inquiry_id = $1`, [q.inquiry_id, values.type, req.session.user.id, values.draft !== undefined, values.draft || null]);
+      if (values.pillar) {
+        await client.query('INSERT INTO inquiry_pillars (inquiry_id, pillar_code) VALUES ($1, $2) ON CONFLICT DO NOTHING', [q.inquiry_id, values.pillar]);
+      }
+    });
+    await audit(pool, req, `ai_triage_${decision}`,
+      triageLib.auditDetail({ inquiryId: q.inquiry_id, contactId: req.params.id, suggested: s, chosen: values, decision, draftEdited }));
+    req.flash('success', decision === 'accepted' ? 'Suggestion accepted and saved.' : 'Your choices are saved. The change from the suggestion is logged.');
+    return res.redirect(back);
+  });
+
+  router.post('/:id/inquiries/:qid/triage/refresh', need('write'), async (req, res) => {
+    await findTriage(req);
+    const contact = await findContact(req.params.id);
+    const { rows: [inquiry] } = await pool.query('SELECT * FROM inquiries WHERE inquiry_id = $1', [req.params.qid]);
+    const s = await triageLib.suggest(triage, triageLib.triageInput(inquiry, contact), log);
+    await triageLib.storeSuggestion(pool, inquiry.inquiry_id, s, { replace: true });
+    await audit(pool, req, 'ai_triage_refreshed', `inquiry ${inquiry.inquiry_id} (contact id ${contact.contact_id}), engine ${s.source}`);
+    req.flash('success', s.source === 'ai' ? 'New suggestion from the AI model.' : 'New suggestion from the keyword rules (the AI is off or did not answer).');
+    return res.redirect(`/admin/crm/${contact.contact_id}#inquiry-${inquiry.inquiry_id}`);
   });
 
   return router;

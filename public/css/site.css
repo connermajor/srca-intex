@@ -568,6 +568,27 @@ fieldset.gi-first > legend { font-family: var(--font-head); font-size: 1.25rem; 
 .timeline-body { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .timeline-follow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; font-size: 0.9rem; }
 .timeline-delete { display: block; margin-top: 10px; }
+/* AI triage panel (views/admin/crm/triage-panel.ejs): a dashed gold-edged box so it reads as "a suggestion", not as the record itself. */
+.badge-warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
+.crm-table .badge-warn { margin-top: 4px; }
+.triage-panel { margin-top: 12px; padding: 14px 16px; border: 2px dashed var(--warn-line); border-radius: var(--radius-sm); background: var(--warn-bg); }
+.triage-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.triage-title { margin: 0; font-size: 1.05rem; display: inline-flex; align-items: center; gap: 6px; }
+.triage-engine, .triage-reason, .triage-decision, .triage-note { margin: 8px 0 0; }
+.triage-engine .crm-sub { display: inline; margin-left: 6px; }
+.triage-dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; margin: 10px 0 0; }
+.triage-dl dt { font-size: 0.8rem; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
+.triage-dl dd { margin: 2px 0 0; font-weight: 700; }
+.triage-form { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--warn-line); }
+.triage-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.triage-form textarea { background: var(--surface); }
+.triage-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.triage-sub { margin: 12px 0 4px; font-size: 0.95rem; }
+.triage-draft-view { white-space: pre-wrap; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; margin: 0 0 8px; }
+.triage-refresh { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; }
+.triage-refresh .crm-sub { margin: 0; }
+@media (max-width: 860px) { .triage-dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .triage-fields { grid-template-columns: 1fr; } }
 .inquiry-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 10px; }
 .inquiry-form .field { margin: 0; min-width: 160px; }
 .follow-h { margin-top: 28px; }

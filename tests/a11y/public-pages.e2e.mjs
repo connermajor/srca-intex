@@ -99,7 +99,7 @@ try {
     await Promise.all([staff.waitForURL(`${base}/admin`), staff.click('form.signin-form button[type=submit]')]);
     await staff.close();
     // The CRM pages too, including a form shown again with errors ("#submit" sends the empty Add form first).
-    const crmPages = ['/admin/crm', '/admin/crm/new', '/admin/crm/new#submit', `/admin/crm/${contactId}`, `/admin/crm/${contactId}/edit`, '/admin/partner_orgs', '/admin/partner_orgs/new'];
+    const crmPages = ['/admin/crm', '/admin/crm?triage=1', '/admin/crm/new', '/admin/crm/new#submit', `/admin/crm/${contactId}`, `/admin/crm/${contactId}/edit`, '/admin/partner_orgs', '/admin/partner_orgs/new'];
     // Last: the public home page while signed in, then "#logout" logs out from the staff sidebar and checks the home page with its sign-out pop-up.
     for (const path of ['/admin', '/admin/metrics', '/admin/users', '/admin/audit', '/admin/review', `/admin/review/${reviewEntry.field_entry_id}`, '/admin/review?status=approved', '/admin/projects', '/admin/projects/new', '/admin/projects/new#errors', `/admin/projects/${reviewProject.project_id}/edit`, ...crmPages, '/', '/#logout']) {
       const page = await context.newPage();

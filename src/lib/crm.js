@@ -154,6 +154,7 @@ function readFilters(query = {}) {
     tag: typeof query.tag === 'string' ? parseTags(query.tag)[0] || '' : '',
     due: query.due === '1',               // has a follow-up due today or earlier
     overdue: query.overdue === '1',       // has an inquiry with no reply after 5 business days
+    triage: query.triage === '1',         // has an inquiry whose AI triage suggestion no person has accepted or overridden yet
   };
 }
 
@@ -178,6 +179,9 @@ async function listContacts(pool, filters, { now = new Date(), holidays = [] } =
   if (filters.pillar) {
     where.push(`EXISTS (SELECT 1 FROM inquiries q JOIN inquiry_pillars ip USING (inquiry_id) WHERE q.contact_id = c.contact_id AND ip.pillar_code = ${add(filters.pillar)})`);
   }
+  // "Needs triage": no decision row yet (the suggestion is made when the contact is first opened) or a suggestion nobody has decided on.
+  const undecided = `SELECT 1 FROM inquiries q LEFT JOIN inquiry_triage tr ON tr.inquiry_id = q.inquiry_id WHERE q.contact_id = c.contact_id AND tr.decision IS NULL`;
+  if (filters.triage) where.push(`EXISTS (${undecided})`);
   if (filters.due) {
     where.push(`EXISTS (SELECT 1 FROM interactions i WHERE i.contact_id = c.contact_id AND NOT i.interaction_follow_up_done
                           AND i.interaction_follow_up_date <= current_date)`);
@@ -190,6 +194,7 @@ async function listContacts(pool, filters, { now = new Date(), holidays = [] } =
             (SELECT string_agg(t.tag, ', ' ORDER BY t.tag) FROM contact_tags t WHERE t.contact_id = c.contact_id) AS tags,
             (SELECT min(q.inquiry_submitted_at) FROM inquiries q WHERE q.contact_id = c.contact_id AND q.inquiry_status = 'new') AS oldest_new_inquiry,
             (SELECT max(i.interaction_date) FROM interactions i WHERE i.contact_id = c.contact_id) AS last_interaction,
+            (SELECT count(*)::int FROM (${undecided}) AS x) AS needs_triage,
             (SELECT min(i.interaction_follow_up_date) FROM interactions i
               WHERE i.contact_id = c.contact_id AND NOT i.interaction_follow_up_done) AS next_follow_up,
             (SELECT k.consent_given FROM contact_consents k WHERE k.contact_id = c.contact_id AND k.consent_type = 'contact'
