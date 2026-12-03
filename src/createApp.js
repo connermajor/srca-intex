@@ -83,6 +83,18 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
     },
   }));
 
+  // Tells the browser which powerful features a page may use at all, so a script that somehow got in could not switch on the microphone or take payments.
+  // The field app needs the camera (taking photos) and location (the GPS stamp on an entry), so those stay on for our own pages and off for anything embedded.
+  app.use((req, res, next) => {
+    res.set('Permissions-Policy', 'camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), interest-cohort=()');
+    next();
+  });
+
+  // Signed-in and sign-in pages are never kept by the browser or a shared proxy. Without this, the Back button after signing out on a shared computer
+  // could show a cached CRM page with people's details. Public pages and files stay cacheable. (This sits before the static files only for the paths below.)
+  const PRIVATE_PATH = /^\/(admin|login|logout|account)(\/|$)/;
+  app.use((req, res, next) => { if (PRIVATE_PATH.test(req.path)) res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); next(); });
+
   // Health check for AWS (answers even before the database is ready).
   app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
 
