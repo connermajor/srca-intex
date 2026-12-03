@@ -60,6 +60,7 @@ function icon(id) {
 function updateOnlineLine() {
   $('net-status').dataset.online = String(navigator.onLine);
   setText('net-text', navigator.onLine ? 'Online' : 'Offline');
+  $('howto').hidden = !navigator.onLine;          // the how-to video page needs a connection (and ideally Wi-Fi)
 }
 
 // ---- moving between screens ---------------------------------------------------------------------------

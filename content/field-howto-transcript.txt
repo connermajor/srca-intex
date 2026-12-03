@@ -1,0 +1,40 @@
+SR&C Field App: how to use it
+This video shows you how to use the SR&C Field App. It works even with no signal.
+
+1. Put it on your phone
+First, open the app in Chrome while you have internet. Tap the menu, then Add to Home screen. Now it opens like any other app.
+
+2. Sign in once
+Sign in once while you are online. The app then keeps your project list on the phone.
+
+3. New Entry, pick a project
+To record your work, tap New Entry. Pick the project. If it is not in the list, tap Add a New One.
+
+4. Pillar and entry type
+Choose the pillar. Then choose the entry type: a visit, people served, business numbers, or a story.
+
+5. Numbers
+Type the number, like how many people were served. Then tap Next.
+
+6. Photos
+Tap Take or Add a Photo. No photo? Tap Skip.
+
+7. Did they say yes?
+Photos need consent. Tick the box, and write who said yes. If a child is in the photo, a parent or guardian must agree too.
+
+8. Check and save
+Check the details and the date. Then tap Save Entry.
+
+No signal? It is saved
+No signal? That is okay. Your entry is saved on this phone.
+
+9. Sync Entries
+When you are online again, it sends by itself. To send it now, open Sync Entries and tap Send Now.
+
+10. Entry History
+Entry History shows all your entries. Sent means the office has it.
+
+If it asks you to sign in
+If the app asks you to sign in again, do not worry. Your entries are safe. Tap Sign In, then send them.
+
+Thank you for your work in the field.

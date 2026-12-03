@@ -4,6 +4,7 @@
 //   /about            who SR&C is and how it works
 //   /our-work         the three pillars, and one page for each
 //   /privacy          the privacy policy
+//   /field-help       the field app how-to video (kept OUT of the field app itself, see below)
 //   /where-we-work    the map of field sites, built from APPROVED field entries (src/lib/map-data.js)
 //   /api/map          the same map data as JSON
 //   /where-we-work/photos/:id   one consented field photo (checked on every request)
@@ -33,6 +34,21 @@ const likePattern = (text) => `%${String(text).replace(/[\\%_]/g, '\\$&')}%`;
 
 // The privacy text is read once at startup from content/privacy-policy.txt.
 const PRIVACY_TEXT = fs.readFileSync(path.join(__dirname, '..', '..', 'content', 'privacy-policy.txt'), 'utf8');
+
+// The field app how-to video lives on its own page, NOT in /field/: the field app must load in under 1 MB on slow 3G, so it only
+// links here (with the size, so people wait for Wi-Fi). Sizes are read from the files at startup so the page never shows a stale
+// number. The transcript is the narration word for word (content/field-howto-transcript.txt: a step name line, then what is
+// said; blocks are separated by a blank line), for anyone who cannot play sound or prefers to read.
+const VIDEO_DIR = path.join(__dirname, '..', '..', 'public', 'video');
+const HOWTO = {
+  video: '/video/field-howto.mp4', captions: '/video/field-howto.vtt', poster: '/video/field-howto-poster.jpg',
+  bytes: fs.statSync(path.join(VIDEO_DIR, 'field-howto.mp4')).size,
+  transcript: fs.readFileSync(path.join(__dirname, '..', '..', 'content', 'field-howto-transcript.txt'), 'utf8')
+    .trim().split(/\r?\n\s*\r?\n/).map((block) => {
+      const lines = block.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      return lines.length > 1 ? { step: lines[0], said: lines.slice(1).join(' ') } : { step: '', said: lines[0] };
+    }),
+};
 
 /** @param {{ photoStore?: { get(key: string): Promise<Buffer|null> } }} [deps]  tests pass a fake photo store */
 function publicRoutes(pool, deps = {}) {
@@ -120,6 +136,15 @@ function publicRoutes(pool, deps = {}) {
     if (!bytes || !isJpeg(bytes)) return next();
     res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
     return res.send(bytes);
+  });
+
+  router.get('/field-help', (req, res) => {
+    res.render('field-help', {
+      title: 'Field App How-to Video',
+      description: 'A short video for SR&C field officers on using the Field App, with captions and a written transcript.',
+      howto: HOWTO,
+      megabytes: (HOWTO.bytes / (1024 * 1024)).toFixed(1),
+    });
   });
 
   router.get('/privacy', (req, res) => {

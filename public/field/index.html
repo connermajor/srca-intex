@@ -54,6 +54,10 @@
         <a href="#/history" id="go-history" class="tile"><svg class="icon"><use href="#i-history"/></svg><span>Entry History</span></a>
         <a href="#/sync" id="go-sync" class="tile"><svg class="icon"><use href="#i-sync"/></svg><span>Sync Entries</span><span id="home-waiting" class="badge" data-waiting="0"></span></a>
       </div>
+      <!-- The how-to video is a plain link to its own page OUTSIDE /field/, never part of this app: the app must stay under 1 MB and
+           open on slow 3G, so it never loads, caches (sw.js) or plays video. The size is shown so people wait for Wi-Fi.
+           app.js hides the link while offline, when the page could not open anyway. -->
+      <p class="howto" id="howto"><a id="howto-link" href="/field-help" data-howto-link>How-to Video</a> <span>(about 3 MB, use Wi-Fi)</span></p>
     </section>
 
     <!-- STEP: project or business -->

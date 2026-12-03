@@ -1224,3 +1224,7 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
 @media (max-width: 560px) { .facts > div { grid-template-columns: 1fr; gap: .1rem; } }
 .partners-title { margin-top: 2rem; }
 .partner-list { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+
+/* /field-help: the field app how-to video (vertical, so it is capped in width and never taller than the screen) */
+.howto-video { display: block; width: 100%; max-width: 360px; height: auto; max-height: 80vh; margin: 0 0 12px; background: #10305A; border-radius: 12px; }
+.howto-transcript li { margin-bottom: 10px; }
