@@ -20,6 +20,8 @@
 .PARAMETER BundlePath  The zip to deploy. Default: the newest dist/srca-intex-*.zip.
 .PARAMETER SiteUrl     The site's public address, passed to the site as SITE_URL (used in its emails). Default: https://www.solomonrise-care.org
 .PARAMETER TriageModelId  The Amazon Bedrock model (or inference profile) id the AI inquiry helper uses, passed to the site as TRIAGE_MODEL_ID. Leave it out and the helper uses its plain keyword rules; a deploy without it never removes a value set earlier. See docs/ai/ai-services.md.
+.PARAMETER AnthropicApi  Turn on the AI inquiry helper through the Anthropic API: the site gets ANTHROPIC_API_KEY from the ANTHROPIC_API_KEY field
+               of the srca/app/settings secret (add that field in Secrets Manager FIRST, or the servers cannot start). Leave it out and nothing changes.
 .PARAMETER Yes         Skip the "are you sure" question for creating.
 .EXAMPLE
   npm run bundle
@@ -28,7 +30,7 @@
 #>
 [CmdletBinding()]
 param([string]$Region = 'us-west-2', [string]$AwsProfile, [string]$AppName = 'srca-intex', [string]$EnvName = 'srca-intex-prod',
-      [string]$InstanceType = 't3.micro', [string]$BundlePath, [string]$SiteUrl = 'https://www.solomonrise-care.org', [string]$TriageModelId, [int]$PollSeconds = 20, [int]$MaxWaitMinutes = 30,
+      [string]$InstanceType = 't3.micro', [string]$BundlePath, [string]$SiteUrl = 'https://www.solomonrise-care.org', [string]$TriageModelId, [switch]$AnthropicApi, [int]$PollSeconds = 20, [int]$MaxWaitMinutes = 30,
       [switch]$CheckOnly, [switch]$Delete, [switch]$Yes)
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
@@ -110,6 +112,8 @@ $secretRefs = [ordered]@{
   SESSION_SECRET = "$($res.appSettingsSecretArn):SESSION_SECRET"; MFA_ENCRYPTION_KEY = "$($res.appSettingsSecretArn):MFA_ENCRYPTION_KEY"
   ADMIN_EMAIL = "$($res.appSettingsSecretArn):ADMIN_EMAIL"; ADMIN_PASSWORD = "$($res.appSettingsSecretArn):ADMIN_PASSWORD"
 }
+# Only when asked: the Anthropic API key, read by Beanstalk from the same secret as the site's other keys (never written here).
+if ($AnthropicApi) { $secretRefs['ANTHROPIC_API_KEY'] = "$($res.appSettingsSecretArn):ANTHROPIC_API_KEY" }
 function Opt([string]$Namespace, [string]$Name, [string]$Value) { return [ordered]@{ Namespace = $Namespace; OptionName = $Name; Value = $Value } }
 $options = @(
   (Opt 'aws:elasticbeanstalk:environment' 'EnvironmentType' 'LoadBalanced'),

@@ -1,13 +1,15 @@
 // scripts/triage-eval.js: score the triage helper on the 30 labeled inquiries in tests/fixtures/triage-inquiries.json.
 //   node scripts/triage-eval.js            the keyword rules only (needs nothing)
-//   TRIAGE_MODEL_ID=<bedrock id> node scripts/triage-eval.js --ai     the real model, using your AWS credentials (costs a few cents)
+//   ANTHROPIC_API_KEY=<key> node scripts/triage-eval.js --ai          the real model on the Anthropic API (costs under a cent)
+//   TRIAGE_MODEL_ID=<bedrock id> node scripts/triage-eval.js --ai     or on Bedrock, using your AWS credentials
 // Prints accuracy for the inquiry type, the pillar and the priority, and every miss, so a person can read what went wrong.
 const fixtures = require('../tests/fixtures/triage-inquiries.json');
-const { triageInquiry, rulesTriage } = require('../src/lib/triage');
+const { triageInquiry, rulesTriage, pickEngine } = require('../src/lib/triage');
 
 async function main() {
   const useAi = process.argv.includes('--ai');
-  if (useAi && !process.env.TRIAGE_MODEL_ID) { console.error('Set TRIAGE_MODEL_ID to a Bedrock model or inference profile id first.'); process.exit(2); }
+  const engine = pickEngine(process.env);
+  if (useAi && !engine) { console.error('Set ANTHROPIC_API_KEY (or TRIAGE_MODEL_ID for Bedrock) first.'); process.exit(2); }
   const score = { inquiry_type: 0, pillar: 0, priority: 0, all3: 0 };
   const misses = [];
   let fellBack = 0;
@@ -22,7 +24,7 @@ async function main() {
   }
   const n = fixtures.length;
   const pct = (x) => `${x}/${n} (${Math.round((100 * x) / n)}%)`;
-  console.log(`Engine: ${useAi ? `AI (${process.env.TRIAGE_MODEL_ID})` : 'keyword rules'}${fellBack ? `, ${fellBack} fell back` : ''}`);
+  console.log(`Engine: ${useAi ? `AI (${engine.kind}, ${engine.modelId})` : 'keyword rules'}${fellBack ? `, ${fellBack} fell back` : ''}`);
   console.log(`Inquiry type: ${pct(score.inquiry_type)}\nPillar:       ${pct(score.pillar)}\nPriority:     ${pct(score.priority)}\nAll three:    ${pct(score.all3)}`);
   if (misses.length) console.log(`\nMisses:\n${misses.join('\n')}`);
 }

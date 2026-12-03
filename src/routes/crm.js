@@ -461,7 +461,7 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
   });
 
   // Suggest Again: a fresh suggestion, e.g. after the AI was down. An AI suggestion less than REFRESH_COOLDOWN_SECONDS old is not asked
-  // again (it costs money and, at temperature 0, gives the same answer). If the new suggestion differs, the old decision is cleared
+  // again (it costs money and rarely gives a better answer). If the new suggestion differs, the old decision is cleared
   // (storeSuggestion) so the panel never shows "Accepted" next to values nobody accepted.
   router.post('/:id/inquiries/:qid/triage/refresh', need('write'), async (req, res) => {
     const before = triageLib.fromRow(await findTriage(req));

@@ -21,14 +21,14 @@ const { rulesTriage, OWNERS, PRIORITIES } = require('./triage');
 // [code, label] lists for the panel's dropdowns. The codes are triage.js's; only the words people read are added here.
 const OWNER_TEAMS = [['fundraising', 'Fundraising'], ['partnerships', 'Partnerships'], ['volunteers', 'Volunteers'], ['general', 'General Inbox']];
 const PRIORITY_LEVELS = [['high', 'High'], ['medium', 'Medium'], ['low', 'Low']];
-const SOURCES = { ai: 'Amazon Bedrock (AI model)', rules: 'Keyword rules (the AI is off or did not answer)' };
+const SOURCES = { ai: 'Claude (AI model)', rules: 'Keyword rules (the AI is off or did not answer)' };
 const FIELDS = ['type', 'pillar', 'owner', 'priority'];
 const MAX_DRAFT = 4000;
 /** How many inquiries one page view may send for a suggestion at once (a contact with a long history should not cost a burst of calls). */
 const MAX_PER_VIEW = 5;
 /**
  * Suggest Again waits this long after the last AI suggestion for the same inquiry. Each AI call costs money, and pressing the button
- * twice in a row cannot give a better answer (temperature 0). A suggestion from the keyword rules (the AI was off or down) can be
+ * twice in a row rarely gives a better answer. A suggestion from the keyword rules (the AI was off or down) can be
  * asked again at once: the rules cost nothing, and that is exactly when staff want to retry.
  */
 const REFRESH_COOLDOWN_SECONDS = 60;
@@ -79,7 +79,7 @@ function cleanSuggestion(s) {
 }
 
 /**
- * Ask for a suggestion and never fail: the injected helper first (Bedrock or rules, per TRIAGE_MODEL_ID); if it throws or returns
+ * Ask for a suggestion and never fail: the injected helper first (the Anthropic API, Bedrock or rules, per the environment); if it throws or returns
  * something we cannot use, the keyword rules directly. Returns a clean suggestion.
  */
 async function suggest(triage, input, log = console) {

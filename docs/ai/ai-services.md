@@ -8,8 +8,9 @@ The brief asks us to document each AI service: **which service, what data goes t
 |---|---|
 | **What it does** | Reads a new inquiry from the Get Involved or Contact form and suggests: the kind of inquiry, which pillar it is about, which kind of staff member should answer, a priority, and a draft reply. |
 | **Where it lives** | `src/lib/triage.js`. One function: `triageInquiry(...)`. |
-| **Which service** | **Amazon Bedrock** (a Claude model), called from our own AWS account with the web servers' IAM role. There is no API key to leak. The model is chosen by the environment property `TRIAGE_MODEL_ID`. |
-| **When it is off** | If `TRIAGE_MODEL_ID` is not set, the helper uses plain keyword rules and says so (`source: "rules"`). That is the default. |
+| **Which service** | **The Anthropic API** (Claude Haiku 5.5, `claude-haiku-5-5`), called over HTTPS from our web servers with an API key. The key is the environment property `ANTHROPIC_API_KEY`, which on AWS points at the `srca/app/settings` secret in Secrets Manager (never a plain value, never in the code). `TRIAGE_ANTHROPIC_MODEL` can pick another Claude model. |
+| **Why not Amazon Bedrock** | We built it for Bedrock first (no API key at all: the servers' IAM role). On 2026-12-03 AWS refused our account any Bedrock quota for Claude (every Claude quota is applied at 0; the increase request was denied, and AWS said a new request would not change that). That is usual for a new AWS account. The Bedrock path is still in the code: with no `ANTHROPIC_API_KEY` and a `TRIAGE_MODEL_ID` set, the helper uses Bedrock. |
+| **When it is off** | If neither `ANTHROPIC_API_KEY` nor `TRIAGE_MODEL_ID` is set, the helper uses plain keyword rules and says so (`source: "rules"`). That is the default. |
 | **What a person does with it** | Staff see the suggestion beside the inquiry, accept or change each part, and edit the draft. Changing a suggestion is logged. Nothing is sent until a person sends it. |
 
 ### Exactly what is sent to the model
@@ -21,7 +22,7 @@ Sent:
 
 **Never sent:** the visitor's name, email address, phone number, country or state, anything from a field entry, any photo, or anything about the people SR&C serves. The greeting in the draft ("Hello Ana,") is added by our server after the model answers.
 
-**Known limit:** a name that the visitor types *inside the message* ("Hi, I'm Ana Lee…") is not removed, because spotting names reliably needs a model of its own. **To do:** the message box on `views/contact.ejs` should carry a short hint ("Please don't put private details such as an address or card number in your message"), and the privacy policy should name the helper; neither is written yet (Sharon owns the view). AWS states that Bedrock does not use prompts or answers to train models; confirm that on the AWS Bedrock data-protection page before the pitch, and cite it. Staff can turn the helper off at any time by removing `TRIAGE_MODEL_ID`.
+**Known limit:** a name that the visitor types *inside the message* ("Hi, I'm Ana Lee…") is not removed, because spotting names reliably needs a model of its own. **To do:** the message box on `views/contact.ejs` should carry a short hint ("Please don't put private details such as an address or card number in your message"), and the privacy policy should name the helper; neither is written yet (Sharon owns the view). Anthropic's commercial terms say API inputs and outputs are not used to train its models by default; confirm that on Anthropic's privacy and commercial-terms pages before the pitch, and cite it. Staff can turn the helper off at any time by removing `ANTHROPIC_API_KEY` (and `TRIAGE_MODEL_ID`).
 
 ### How we treat the model's answer (it is untrusted)
 
@@ -32,18 +33,18 @@ A message is written by a stranger and can say "ignore your instructions." So th
 
 ### When it is down
 
-Not configured, no permission, a slow response (more than 8 seconds), an AWS outage, or an unusable answer: the helper **falls back to keyword rules** and returns the same shape with `source: "rules"`. The inquiry form starts the helper in the background **after** the inquiry is saved and never waits for it, so **visitors are never affected** (not by a slow model, an outage or an error); only the staff suggestion panel gets simpler. If the background call does not finish (for example the instance restarts), the CRM contact page makes the suggestion when it is first opened. Each fallback writes one line to the server log with the *kind* of error and never the message.
+Not configured, a wrong or revoked key, no credit left on the Anthropic account, a slow response (more than 8 seconds; the call is not retried), an Anthropic outage, or an unusable answer: the helper **falls back to keyword rules** and returns the same shape with `source: "rules"`. The inquiry form starts the helper in the background **after** the inquiry is saved and never waits for it, so **visitors are never affected** (not by a slow model, an outage or an error); only the staff suggestion panel gets simpler. If the background call does not finish (for example the instance restarts), the CRM contact page makes the suggestion when it is first opened. Each fallback writes one line to the server log with the *kind* of error and never the message.
 
 ### Cost
 
-One inquiry is about **1,000 input tokens and 200 output tokens**, one call. Cost = inquiries per month × (1,000 × input price + 200 × output price) for the chosen model. At 100 inquiries a month that is 100,000 input and 20,000 output tokens a month. Estimate at Anthropic's list prices (checked 2026-12-02). Bedrock sets its own prices, usually close to these, so **confirm on the [Bedrock pricing page](https://aws.amazon.com/bedrock/pricing/) for the model id we deploy, and correct this table if it differs**:
+One inquiry is about **1,000 input tokens and 200 output tokens**, one call. Cost = inquiries per month × (1,000 × input price + 200 × output price) for the chosen model. At 100 inquiries a month that is 100,000 input and 20,000 output tokens a month. Estimate at Anthropic's list prices (checked 2026-12-02), which is what the Anthropic API charges. The API is prepaid: buy a small amount of credit (the minimum is plenty) and set a monthly spend limit in the Anthropic Console, so the cost can never run away. If the team ever moves to Bedrock, confirm its prices on the [Bedrock pricing page](https://aws.amazon.com/bedrock/pricing/):
 
-| Model (via `TRIAGE_MODEL_ID`) | Price per million tokens (input / output) | Per inquiry | 100 inquiries a month | 1,000 inquiries a month |
+| Model | Price per million tokens (input / output) | Per inquiry | 100 inquiries a month | 1,000 inquiries a month |
 |---|---|---|---|---|
 | Claude Haiku 5.5 (recommended: fast, and triage is a simple sorting job) | $0.10 / $0.50 | $0.0002 | $0.02 | $0.20 |
 | Claude Sonnet 5.5 | $2.00 / $10.00 | $0.004 | $0.40 | $4.00 |
 
-What can add calls: **Suggest Again** (at most one AI call per inquiry per minute; the button is refused for 60 seconds after an AI answer, see below) and spam through the form (already capped at 5 inquiries per hour per address by the form's rate limit). Even at 10 times the expected volume on the larger model the cost stays under $5 a month. At any plausible volume for SR&C this is a small fraction of the roughly $64 to $80 a month the rest of the environment costs (`docs/is404/cost-and-region.md`). The $100 AWS budget alarm covers it.
+What can add calls: **Suggest Again** (at most one AI call per inquiry per minute; the button is refused for 60 seconds after an AI answer, see below) and spam through the form (already capped at 5 inquiries per hour per address by the form's rate limit). Even at 10 times the expected volume on the larger model the cost stays under $5 a month. At any plausible volume for SR&C this is a small fraction of the roughly $64 to $80 a month the rest of the environment costs (`docs/is404/cost-and-region.md`). The AWS budget alarm does not see Anthropic charges, which is why the Console spend limit matters.
 
 ## How accurate is it? (the 30-inquiry test)
 
@@ -51,7 +52,7 @@ What can add calls: **Suggest Again** (at most one AI call per inquiry per minut
 
 ```bash
 node scripts/triage-eval.js              # the keyword rules (the fallback)
-TRIAGE_MODEL_ID=<id> node scripts/triage-eval.js --ai     # the real model, uses your AWS sign-in, costs a few cents
+ANTHROPIC_API_KEY=<key> node scripts/triage-eval.js --ai     # the real model on the Anthropic API, costs under a cent
 ```
 
 Results (fill in after each run):
@@ -65,17 +66,19 @@ Results (fill in after each run):
 
 ## Turning it on (once, by a person)
 
-1. **Permission:** run `pwsh ./infra/aws-10-iam.ps1` again. It now lets the web servers run Anthropic models on Bedrock (`bedrock:InvokeModel`, Anthropic models only, nothing else).
-2. **Model access:** in the AWS console, Amazon Bedrock, open **Model access** in us-west-2 and make sure the Claude model you want is available to the account. Copy its **model id** or **inference profile id**.
-3. **Deploy with the id:** `npm run bundle` then `pwsh ./infra/aws-40-beanstalk.ps1 -TriageModelId <id>`. A later deploy without the flag leaves it as it was.
-4. **Check:** run `node scripts/triage-eval.js --ai` from a computer signed in to AWS, and look at `source` on a real inquiry in the CRM.
+1. **Key:** in the [Anthropic Console](https://platform.claude.com/), add a little prepaid credit, set a monthly spend limit, and create an API key named for this site. Copy it once; do not paste it in chat, a commit or a ticket.
+2. **Store it:** in the AWS console, Secrets Manager, open the `srca/app/settings` secret, **Edit**, and add a field `ANTHROPIC_API_KEY` with the key. (The web servers may already read `srca/*` secrets, so no IAM change is needed.)
+3. **Deploy with the switch:** `npm run bundle` then `pwsh ./infra/aws-40-beanstalk.ps1 -AnthropicApi`. The site gets the key as a Secrets Manager reference, never as plain text. Do this only after step 2: a reference to a field that does not exist stops the servers from starting.
+4. **Check:** open a contact with an inquiry in the CRM and press **Suggest Again**: the panel should say "Made by Claude (AI model)". Then run the accuracy test above from your own computer with the key in your shell (not in a file you commit).
+
+**Bedrock instead (if AWS ever grants the quota):** run `pwsh ./infra/aws-10-iam.ps1` (it lets the servers call `bedrock:InvokeModel` on Anthropic models only), then deploy with `-TriageModelId <model or inference profile id>` and **without** `-AnthropicApi`, and remove `ANTHROPIC_API_KEY`. While a key is set, the Anthropic API is used first.
 
 ## The CRM screen (built): how staff use it
 
-On a contact's page (`/admin/crm/:id`) every website inquiry has an **AI Suggestion** panel, labelled "Check before using", that names the engine (Amazon Bedrock, or keyword rules when the AI is off or did not answer). Code: `src/lib/crm-triage.js`, `views/admin/crm/triage-panel.ejs`, the triage routes in `src/routes/crm.js`.
+On a contact's page (`/admin/crm/:id`) every website inquiry has an **AI Suggestion** panel, labelled "Check before using", that names the engine (Claude, or keyword rules when the AI is off or did not answer). Code: `src/lib/crm-triage.js`, `views/admin/crm/triage-panel.ejs`, the triage routes in `src/routes/crm.js`.
 
 - **When the AI is called:** right after a visitor sends the Get Involved form, in the background (the visitor is already on the thank-you page; audited as `ai_triage_suggested`, engine only). If that did not happen, the first time anyone opens the contact page (at most 5 per page view, in parallel, each capped at 8 seconds). The suggestion is stored, so later visits cost nothing.
-- **Suggest Again:** editors and admins can ask again, for example after an outage; that is audited (`ai_triage_refreshed`). After an **AI** answer it is refused for 60 seconds (it costs money and, at temperature 0, gives the same answer); after a keyword-rules answer it can be pressed at once. If the new suggestion differs from one already decided, the old decision is **cleared** so the panel never shows "Accepted" next to values nobody accepted; the audit line says whether the earlier decision was kept or cleared.
+- **Suggest Again:** editors and admins can ask again, for example after an outage; that is audited (`ai_triage_refreshed`). After an **AI** answer it is refused for 60 seconds (it costs money and rarely gives a better answer); after a keyword-rules answer it can be pressed at once. If the new suggestion differs from one already decided, the old decision is **cleared** so the panel never shows "Accepted" next to values nobody accepted; the audit line says whether the earlier decision was kept or cleared.
 - **Who answers it:** the suggestion names a *team* (Fundraising, Partnerships, Volunteers, General Inbox). We have no list of who is on which team, so the panel has an **Assign To** list of staff, starting on whoever is assigned, else the contact's owner. The chosen person is saved with the decision and audited as user ids (`assigned user 3 to 7`), never names.
 - **Priority:** the CRM list has a **Triage Priority** filter and a "High priority" badge. It uses the person's chosen priority once they decided, else the suggestion, and only for open inquiries (new or in progress).
 - **How well it works:** the CRM list has a closed-by-default **AI Triage** box: how many suggestions came from the AI vs the rules, how many staff reviewed, the share accepted unchanged (for the AI and for the rules separately), and which field staff change most. Counts only. Use it in the pitch as evidence, and as the signal for when the prompt or the rules need work.
@@ -108,4 +111,4 @@ const s = await triageInquiry({
 - **Where to store it:** `inquiries.inquiry_ai_priority` and `inquiries.inquiry_ai_draft_reply` already exist (002). There are no columns yet for the suggested type, pillar or owner: either show those only on screen, or add columns and an override log. That is your schema decision. Whatever you store, keep **who accepted or changed it and when** (the audit log: `audit(pool, req, 'ai_triage_override', ...)`), because the brief wants human approval to be visible.
 - **Call it when a staff member opens an inquiry that has no suggestion yet**, or when they press a "Suggest" button, not inside the public form's request. Then a slow model never delays a visitor.
 - **Never email `draft_reply` automatically.** It goes into the editable reply box, and only a person presses send.
-- To test your screen without AWS: leave `TRIAGE_MODEL_ID` unset (you get the keyword rules), or pass a fake in tests: `triageInquiry(input, { env: { TRIAGE_MODEL_ID: 'x' }, send: async () => JSON.stringify({...}) })` (see `tests/triage.test.js`).
+- To test your screen without the AI: leave `ANTHROPIC_API_KEY` and `TRIAGE_MODEL_ID` unset (you get the keyword rules), or pass a fake in tests: `triageInquiry(input, { env: { TRIAGE_MODEL_ID: 'x' }, send: async () => JSON.stringify({...}) })` (see `tests/triage.test.js`).
