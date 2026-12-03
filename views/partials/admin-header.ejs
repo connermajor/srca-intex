@@ -12,6 +12,7 @@
     { href: '/admin/metrics', label: 'Metrics', iconName: 'chart', on: here('/admin/metrics') },
     { href: '/admin/crm', label: 'CRM', iconName: 'heart', on: here('/admin/crm') },
     { href: '/admin/projects', label: 'Projects', iconName: 'compass', on: here('/admin/projects') },
+    { href: '/admin/page-text', label: 'Page Text', iconName: 'pencil', on: here('/admin/page-text') },
     { href: '/admin/review', label: 'Field Review' + (locals.pendingReview ? ` (${locals.pendingReview})` : ''), iconName: 'check', on: here('/admin/review') },
     { href: '/admin/partner_orgs', label: 'Organizations', iconName: 'building', on: here('/admin/partner_orgs') },
     ...(user.role === 'admin' ? [
