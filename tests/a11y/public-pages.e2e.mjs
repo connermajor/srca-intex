@@ -22,7 +22,7 @@ const { saveInquiry } = require('../../src/lib/crm');
 
 if (!process.env.TEST_DATABASE_URL) { console.log('Skipping accessibility tests: set TEST_DATABASE_URL.'); process.exit(0); }
 
-const PAGES = ['/', '/about', '/our-work', '/our-work/education', '/our-work/clean-water-and-shelter', '/our-work/jobs', '/accountability', '/where-we-work', '/privacy', '/get-involved', '/get-involved?path=volunteer', '/get-involved?path=university', '/get-involved?path=donor#errors', '/get-involved?path=organization#errors', '/get-involved/thanks', '/login', '/field/'];
+const PAGES = ['/', '/about', '/our-work', '/our-work/education', '/our-work/clean-water-and-shelter', '/our-work/jobs', '/accountability', '/where-we-work', '/our-businesses', '/privacy', '/get-involved', '/get-involved?path=volunteer', '/get-involved?path=university', '/get-involved?path=donor#errors', '/get-involved?path=organization#errors', '/get-involved/thanks', '/login', '/field/'];
 const quiet = { log() {}, warn() {}, error() {} };
 
 const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });

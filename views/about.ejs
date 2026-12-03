@@ -92,6 +92,35 @@
   </div>
 </section>
 
+<%# Legal status, partners and leadership: only what SR&C's own briefing says (src/lib/content.js). What they have not told us yet is written as "to be confirmed", not invented. %>
+<section class="section tight" aria-labelledby="legal-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Who We Are</p>
+      <h2 id="legal-h">Legal Status, Partners and Leadership</h2>
+    </div>
+    <div class="about-grid">
+      <article class="card about-card" data-about="legal">
+        <span class="pillar-mark"><%- icon('building', 22) %></span>
+        <h3>Legal Status</h3>
+        <p><%= legal.summary %></p>
+        <p class="asof"><%= legal.toConfirm %></p>
+      </article>
+      <article class="card about-card" data-about="leadership">
+        <span class="pillar-mark"><%- icon('users', 22) %></span>
+        <h3>Board and Leadership</h3>
+        <p><%= leadershipToConfirm %></p>
+      </article>
+    </div>
+    <h3 id="partners-h" class="partners-title">Current and Possible Partners</h3>
+    <ul class="partner-list" aria-labelledby="partners-h" data-partners="<%= partners.length %>">
+      <% partners.forEach((p) => { %>
+        <li class="card about-card"><h4><%= p.name %></h4><p class="crm-sub"><%= p.role %></p><p><%= p.detail %></p></li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+
 <%# SR&C's own photos (src/lib/content.js, FIELD_PHOTOS). Lazy-loaded and sized by srcset (480 or 800 px wide), so the
     eight photos add about 300 KB, and only as the reader scrolls to them. %>
 <section class="section tight" aria-labelledby="gallery-h">
