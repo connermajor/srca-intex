@@ -101,7 +101,7 @@ try {
     // The CRM pages too, including a form shown again with errors ("#submit" sends the empty Add form first).
     const crmPages = ['/admin/crm', '/admin/crm?triage=1', '/admin/crm/new', '/admin/crm/new#submit', `/admin/crm/${contactId}`, `/admin/crm/${contactId}/edit`, '/admin/partner_orgs', '/admin/partner_orgs/new'];
     // Last: the public home page while signed in, then "#logout" logs out from the staff sidebar and checks the home page with its sign-out pop-up.
-    for (const path of ['/admin', '/admin/metrics', '/admin/users', '/admin/audit', '/admin/review', `/admin/review/${reviewEntry.field_entry_id}`, '/admin/review?status=approved', '/admin/projects', '/admin/projects/new', '/admin/projects/new#errors', `/admin/projects/${reviewProject.project_id}/edit`, ...crmPages, '/', '/#logout']) {
+    for (const path of ['/admin', '/admin/metrics', '/admin/users', '/admin/audit', '/admin/review', `/admin/review/${reviewEntry.field_entry_id}`, '/admin/review?status=approved', '/admin/projects', '/admin/projects/new', '/admin/projects/new#errors', `/admin/projects/${reviewProject.project_id}/edit`, '/admin/page-text', '/admin/page-text/pillar-education', '/admin/page-text/pillar-education/history', ...crmPages, '/', '/#logout']) {
       const page = await context.newPage();
       await page.goto(base + (path === '/#logout' ? '/admin' : path), { waitUntil: 'networkidle' });
       if (path === '/#logout') { if (await page.locator('.admin-nav-toggle').isVisible()) await page.click('.admin-nav-toggle'); await Promise.all([page.waitForURL(`${base}/?signedout=1`), page.click('.admin-side form[action="/logout"] button')]); await page.waitForSelector('[data-toast]'); }
