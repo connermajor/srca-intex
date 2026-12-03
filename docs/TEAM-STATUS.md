@@ -31,8 +31,10 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 | Replace the Unsplash stock photos | Third-party hotlinks, two show people | Real photos with consent | |
 | New logo | Current one is a placeholder | Sharon (said she will add it) | **Done**: Sharon (#25, #28) |
 | Real-phone tests: QR code for two-step sign-in, field app on a low-cost Android | Not yet done on any real phone | A phone | **Ready to do.** The live site is on HTTPS and deployed (2026-12-02), so a phone can now install the field app. Needs a person with an Android phone |
-| Email from the SR&C domain (SPF, DKIM, DMARC) | Graded requirement | The domain `solomonrise-care.org` (it is at Squarespace) | **Open.** The domain exists. Needs Amazon SES set up and the DNS records added at Squarespace. Until then emails print to the server log |
+| Email from the SR&C domain (SPF, DKIM, DMARC) | Graded requirement | The domain `solomonrise-care.org` (DNS is at Squarespace, Heber's account) | **In progress.** SES script, DNS checker and guide are merged (#60, #61). The SES domain exists; AWS production access is requested and AWS asked for more detail (answered). **Blocked on the six DNS records at Squarespace** (see `docs/is404/email-setup-guide.md`, step 3). Until then emails print to the server log |
 | Custom domain + HTTPS with redirect | IS 404 requirement | A domain | **Done**: Heber and Conner (#36). `https://www.solomonrise-care.org` is live, HTTP redirects to HTTPS, the bare domain redirects to `www`, listener settings kept in `.ebextensions/https.config` |
+| Site management: staff edit page text with drafts, publishing and history | Graded requirement | Heber's OK on the new table | **Built as Page Text, PR #53.** Needs Heber to approve `db/migrations/004_page_versions.sql`, then a deploy with the database step |
+| AI inquiry triage: type, pillar, owner, priority, draft reply | Graded requirement | A Bedrock model switched on | **Built and merged** (#52 service, #55 CRM panel, Heber). Runs on keyword rules until `TRIAGE_MODEL_ID` is set. 30-inquiry test with the model still to run |
 | Backup restore test (one, with a screenshot) | IS 404 / brief requirement | Database exists | **Open.** The database exists and takes daily backups; the restore has not been tested yet |
 | Pijin language toggle (optional stretch) | Faculty mentioned it | A fluent reviewer | |
 
@@ -40,7 +42,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 
 ## Conner
 
-**Working on now:** the home page headline numbers (calculate them from approved field entries instead of the typed kickoff baseline), then the real-phone test of the field app on the live site.
+**Working on now:** getting email and the AI model switched on in one deploy (waiting on the DNS records and Heber's model ID), the IS 404 evidence, and Thursday's final assembly.
 
 **Done and merged**
 - [x] Repo, protected `main`, CI, local setup guide (#1, #7)
@@ -64,13 +66,21 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 - [x] Field staff can add a project or business from the phone (also offline); it arrives Planned with no map position for office staff to review
 - [x] Projects screen: staff add the projects and places the field app records against and the public map shows (without it the live field app had nothing to choose)
 - [x] Live deploy 2026-12-02: database updated with the CRM change (migration 003), then all of the above released to `https://www.solomonrise-care.org`
+- [x] Public results calculated from approved entries, with an "as of" date; SR&C's November totals shown as a labeled baseline
+- [x] AI inquiry triage service with keyword fallback and its documentation (#52)
+- [x] IS 404 handoff corrected against the real deployment, rolling deploys and log streaming in the deploy script, one-run evidence script (#56)
+- [x] Pitch deck and judge Q&A filled in with the facts that are true (#57)
+- [x] Email: SES setup script, DNS checker, deploy flags, click-by-click guide (#60, #61)
+- [x] Page Text (site management) built: **PR #53 open, waiting on Heber** for migration 004
 
 **Still to do**
 - [ ] Run the spending alarm (`pwsh ./infra/aws-05-budget.ps1 -Email ...`) and confirm AWS's email
-- [ ] Headline numbers on the home page calculated from approved entries (see the "Public results" row above)
+- [x] Headline numbers on the home page calculated from approved entries
 - [x] Two-step sign-in tested on the live site with a real phone's authenticator app (set up, signed out, signed in again with a code)
 - [ ] Real-phone test: install the field app, record entries in airplane mode, reconnect, check the review queue
-- [ ] Email: Amazon SES and DNS records at Squarespace (SPF, DKIM, DMARC)
+- [ ] Email: get the six DNS records added (Heber), run `node scripts/check-email-dns.js` until OK, then `aws-50-ses.ps1`, send a test, screenshot the headers, deploy with `-EmailFrom`
+- [ ] Switch on the AI model: Heber enables a Bedrock model; then `aws-10-iam.ps1` and `aws-40 -TriageModelId <id>`, run `scripts/triage-eval.js --ai`, fill the red FILLs in the pitch and `docs/ai/ai-services.md`
+- [ ] One redeploy for all of it: `npm run bundle`, `aws-10`, `aws-40` (and the database step if Page Text, #53, is merged)
 - [ ] Backup restore test with a screenshot
 - [ ] Commit the AWS evidence screenshots (`docs/is404/evidence/`) and fill in the red `[FILL]` blanks in the IS 404 handoff
 - [ ] Delete the temporary AWS access key and the teammates' users after the project
@@ -82,6 +92,12 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 **Working on now:** _(add a line, for example: "Design pass on the Get Involved page, branch `feat/...`")_
 
 **Done and merged** _(filled in from the merged PRs; Heber, please correct)_
+- [x] About page: Meet the Family, Photos from the Field (#38)
+- [x] Get Involved page: ways to help, a per-type inquiry form (#43), in two steps with photo buttons (#59)
+- [x] Staff dashboard and the Metrics page with weekly trend charts (#46)
+- [x] AI triage panel in the CRM: suggestion with accept or override, logged (#55)
+- [x] Field app redesign: one step per screen with picture buttons (#58)
+- [ ] Where We Work project cards from approved field entries (PR #62, open)
 - [x] Design system, blue and yellow palette, photo hero, credibility wording (#16)
 - [x] Schema v1: 3NF data model (migration 002), sample data, IS 402 notes, ERD (#19)
 - [x] Where We Work map of approved field entries and consented photos (#27)
@@ -98,6 +114,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 **Working on now:** _(add a line)_
 
 **Done and merged** _(filled in from the merged PRs; Sharon, please correct and add your IS 401 work)_
+- [x] Website follow-ups, SR&C branding, homepage and navigation redesign (#40, #48)
 - [x] Official brand identity on the website (#25) and the selected logo in the header, favicon and footer (#28)
 - [ ] _(add yours: for example the IS 401 matrix and the daily PNGs)_
 
