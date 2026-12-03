@@ -27,7 +27,7 @@ const METRICS_BY_TYPE = {
 };
 const ALL_METRICS = ['people_served', 'employees', 'hours', 'monthly_revenue'];
 const METRIC_LABELS = { people_served: 'People Served', employees: 'Employees', hours: 'Hours', monthly_revenue: 'Revenue (SBD)' };
-const PILLARS = { education: ['Education', '/field/pillar-education.jpg'], basic_human_needs: ['Basic Human Needs', '/field/pillar-basic-needs.jpg'], job_creation: ['Job Creation', '/field/pillar-jobs.jpg'] };
+const PILLARS = { education: ['Education', '/field/pillar-education.jpg'], basic_human_needs: ['Clean Water & Shelter', '/field/pillar-basic-needs.jpg'], job_creation: ['Small-Business Job Creation', '/field/pillar-jobs.jpg'] };
 const TYPES = { visit: ['Visit', 'i-visit'], people_served: ['People Served', 'i-people'], business_metrics: ['Business Numbers', 'i-chart'], story: ['Story', 'i-story'] };
 
 // The steps of a new entry, in order. "numbers" and "consent" are skipped when they do not apply.
@@ -188,7 +188,7 @@ function onProjectChosen(event) {
   const b = event.target.closest('button[data-target]');
   if (!b) return;
   draft.target = b.dataset.target; draft.targetLabel = b.dataset.label; draft.targetKind = b.dataset.kind;
-  if (b.dataset.kind === 'business' && !draft.pillar) draft.pillar = 'job_creation';    // a business is always Job Creation; it is shown already chosen
+  if (b.dataset.kind === 'business' && !draft.pillar) draft.pillar = 'job_creation';    // a business is always Small-Business Job Creation; it is shown already chosen
   go('pillar');
 }
 
@@ -200,7 +200,7 @@ async function onAddProject(event) {
   const pillar = document.querySelector('#np-pillars [aria-pressed="true"]')?.dataset.npPillar || '';
   const town = $('np-town').value.replace(/\s+/g, ' ').trim(), province = $('np-province').value.replace(/\s+/g, ' ').trim();
   if (name.length < 2) { setText('np-error', 'Enter the name (at least 2 letters).'); return; }
-  if (!pillar) { setText('np-error', 'Choose the pillar. Job Creation means a business.'); return; }
+  if (!pillar) { setText('np-error', 'Choose the pillar. Small-Business Job Creation means a business.'); return; }
   if ((town && !province) || (province && !town)) { setText('np-error', 'Enter both the town and the province, or leave both blank.'); return; }
   const project = { client_project_id: crypto.randomUUID(), created_at: new Date().toISOString(), status: 'pending', server_id: null, error: null,
     kind: pillar === 'job_creation' ? 'business' : 'project', name, pillar, town, province };
