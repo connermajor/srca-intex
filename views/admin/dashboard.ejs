@@ -63,6 +63,8 @@
   <div class="container">
     <h1>Dashboard</h1>
     <p class="lead">Welcome back<%= first ? `, ${first}` : '' %>. <%= open === 0 ? 'Nothing is waiting on you today.' : `${plural(open, 'thing needs', 'things need')} you today.` %></p>
+    <%# For new staff: the how-to video. Also in the sidebar as Help. %>
+    <p class="help-link"><a href="/admin/help"><%- icon('book', 16) %> New here? Watch the two-minute guide to the staff site</a></p>
   </div>
 </section>
 

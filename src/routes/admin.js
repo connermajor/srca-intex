@@ -4,6 +4,7 @@
 //   GET  /admin                     the staff dashboard: an overview card for each section of the admin area
 //   GET  /admin/insights            the headline metric (field entries waiting for review), trends, impact, supporters and field operations
 //   GET  /admin/metrics             the page's old address: a permanent redirect to /admin/insights (keeps old links and bookmarks working)
+//   GET  /admin/help                the how-to video for staff, with captions and a transcript (every role)
 //   GET  /admin/:table              READ    a table of every row (with search)
 //   GET  /admin/:table/new          a blank form to add a row
 //   POST /admin/:table              CREATE  saves the new row
@@ -32,6 +33,7 @@ const { projectRoutes } = require('./projects');
 const { pageTextRoutes } = require('./page-text');
 const { crmSummary, followUpsDue, STAGES, CONTACT_TYPES } = require('../lib/crm');
 const { SUPPORT_TYPES } = require('../lib/inquiry');
+const helpVideo = require('../lib/help-video');
 
 const notFound = () => Object.assign(new Error('That page could not be found.'), { status: 404 });
 const forbidden = () => Object.assign(new Error('Your role does not allow that. Ask an admin if you need it.'), { status: 403 });
@@ -151,6 +153,12 @@ function adminRoutes(pool, deps = {}) {
       pool.query('SELECT audit_id, created_at, actor_email, action, detail, ip FROM audit_log ORDER BY audit_id DESC LIMIT 300'),
       getDashboardMetrics(pool, req.session.user)]);
     res.render('admin/audit', { title: 'Audit Log', rows, security: metrics.admin });
+  });
+
+  // ---- Help: the narrated how-to video and its transcript (src/lib/help-video.js). Every signed-in role may watch it. ---------------
+  // Registered before ":table" so "help" is never looked up as a table.
+  router.get('/help', (req, res) => {
+    res.render('admin/help', { title: 'Help', video: helpVideo.VIDEO, chapters: helpVideo.transcript(), clock: helpVideo.clock });
   });
 
   // ---- the lite CRM (its own screens; registered before ":table" so "crm" is never looked up as a table) ----------------

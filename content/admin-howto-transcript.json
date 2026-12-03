@@ -1,0 +1,47 @@
+[
+  {
+    "title": "Introduction",
+    "start": 0,
+    "text": "Here is how to use the Solomon Rise and Care staff site, one task at a time."
+  },
+  {
+    "title": "Signing In",
+    "start": 7.5,
+    "text": "Go to the staff sign-in page and enter your email and password. Next comes the six-digit code from your authenticator app. Never share either one."
+  },
+  {
+    "title": "The Dashboard",
+    "start": 19.3,
+    "text": "The Dashboard is your home page. Each card says whether that part needs you today, and follow-ups due this week are listed below."
+  },
+  {
+    "title": "Field Review",
+    "start": 30.1,
+    "text": "Field Review holds entries sent from the field app. Open the oldest one and check the numbers, the photo, and that consent was recorded. Then approve it, or reject it with a reason. Only approved entries count on the public site."
+  },
+  {
+    "title": "The CRM",
+    "start": 46.9,
+    "text": "The CRM keeps donors, partners and volunteers. Filter the list, then open a contact. A new inquiry comes with a suggested sorting and a draft reply. For now these come from keyword rules, so check them before you accept. Log each call or email, and record consent when someone agrees or opts out. CSV exports are for admins, and each one is audited."
+  },
+  {
+    "title": "Projects",
+    "start": 74.9,
+    "text": "Projects lists what the field app records against. Add one with its pillar and town, and it shows up on the phones."
+  },
+  {
+    "title": "Page Text",
+    "start": 85.2,
+    "text": "Page Text changes the words on the pillar pages. Save a draft to keep working privately, then publish to make it live. History shows every version and can bring an old one back."
+  },
+  {
+    "title": "Users and the Audit Log",
+    "start": 98.8,
+    "text": "Admins also see Users, to add staff and set each role, and the Audit Log, which records who signed in and who changed or exported what."
+  },
+  {
+    "title": "Where to Find This Video",
+    "start": 111.2,
+    "text": "You can watch this guide again any time from Help in the staff menu."
+  }
+]
