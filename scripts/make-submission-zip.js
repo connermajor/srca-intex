@@ -17,9 +17,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-/** Files that must never be in a shared zip, by name. Checked on the path git tracks. */
+/** Files that must never be in a shared zip, by name. Checked on the path git tracks. A .pem is NOT here: ours is Amazon's public certificate bundle (the database
+ *  connection needs it), and a .pem that holds a PRIVATE key is caught by the content scan below instead. */
 const FORBIDDEN_PATH = [
-  /(^|\/)\.env(\..*)?$/i, /\.(pem|key|p12|pfx|jks)$/i, /(^|\/)id_(rsa|ed25519|ecdsa)(\.pub)?$/, /(^|\/)node_modules\//, /(^|\/)dist\//,
+  /(^|\/)\.env(\..*)?$/i, /\.(key|p12|pfx|jks)$/i, /(^|\/)id_(rsa|ed25519|ecdsa)(\.pub)?$/, /(^|\/)node_modules\//, /(^|\/)dist\//,
   /(^|\/)aws-resources\.json$/, /(^|\/)network-outputs\.json$/, /(^|\/)email-dns-records\.(json|txt)$/, /(^|\/)\.DS_Store$/,
 ];
 // Not secrets, just not part of the code we hand in (the IS 404 screenshots go in the IS 404 PDF, and they show the AWS account number). Left out quietly.

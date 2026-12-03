@@ -52,7 +52,7 @@ test('SAFETY: a secret in a tracked file stops the build, names the file and lin
 });
 
 test('SAFETY: a tracked .env, key file or generated AWS file stops the build; .env.example is fine', { skip }, () => {
-  for (const bad of ['.env', 'keys/server.pem', 'infra/aws-resources.json', 'infra/email-dns-records.json']) {
+  for (const bad of ['.env', 'keys/server.key', 'infra/aws-resources.json', 'infra/email-dns-records.json']) {
     const r = repo({ [bad]: 'x' });
     try { assert.throws(() => buildSubmissionZip({ root: r.dir, outDir: r.out }), /must never be shared/, bad); } finally { r.done(); }
   }
@@ -86,4 +86,11 @@ test('scanText: key formats are errors; env-var names, placeholders and test fix
 test('isForbiddenPath', () => {
   for (const p of ['.env', 'a/.env.local', 'x.pem', 'infra/aws-resources.json', 'node_modules/a/b.js', '.DS_Store']) assert.ok(isForbiddenPath(p), p);
   for (const p of ['.env.example', 'src/env.js', 'docs/environment.md', 'public/js/site.js']) assert.ok(!isForbiddenPath(p), p);
+});
+
+test('a .pem of PUBLIC certificates is allowed (the database needs one), but a .pem holding a private key stops the build', { skip }, () => {
+  const cert = repo({ 'database/certs/bundle.pem': '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n' });
+  try { assert.ok(listing(buildSubmissionZip({ root: cert.dir, outDir: cert.out }).out).includes('srca-intex/database/certs/bundle.pem')); } finally { cert.done(); }
+  const priv = repo({ 'keys/server.pem': ['-----BEGIN RSA', 'PRIVATE KEY-----'].join(' ') + '\nMIIE\n' });
+  try { assert.throws(() => buildSubmissionZip({ root: priv.dir, outDir: priv.out }), /keys\/server\.pem:1.*private key/); } finally { priv.done(); }
 });
