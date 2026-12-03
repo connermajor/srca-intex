@@ -78,11 +78,22 @@ try {
     const ids = [...stub.state.entries.values()].map((e) => e.client_id);
     assert.equal(new Set(ids).size, 10);
   });
-  await context.close();
 
   // ------------------------------------------------------------------------------------------------
   // Part 2: speed rules, measured on a COLD load (nothing cached) under Chrome's "Slow 3G" settings.
   // ------------------------------------------------------------------------------------------------
+
+  await step('Send Now shows it is working: the button says Sending (and its icon spins), then a clear result appears', async () => {
+    await page.evaluate(() => { window.location.hash = '#/sync'; });
+    await page.click('#send-now');
+    assert.equal(await page.locator('#send-now').getAttribute('aria-busy'), 'true', 'the button is marked busy straight after the tap');
+    assert.match(await page.locator('#send-label').innerText(), /Sending/i, 'and its words change to Sending');
+    assert.equal(await page.locator('#send-now').isDisabled(), true, 'and it cannot be pressed twice');
+    await page.waitForFunction(() => document.querySelector('#send-now').getAttribute('aria-busy') === 'false', null, { timeout: 8000 });
+    assert.match(await page.locator('#send-label').innerText(), /Send Now/i, 'it goes back to Send Now');
+    assert.match(await page.locator('#sync-line').innerText(), /Nothing was waiting|Done\. Sent/i, 'and a result is written for the person to read');
+  });
+  await context.close();
   await step('cold load on slow 3G: under 1 MB and readable within 5 seconds', async () => {
     const cold = await browser.newContext(); const coldPage = await cold.newPage();
     const cdp = await cold.newCDPSession(coldPage);
