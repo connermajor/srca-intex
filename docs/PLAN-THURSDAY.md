@@ -4,9 +4,9 @@
 
 ## Where We Are
 
-About **72%** of the official checklist is done. All the AWS requirements are met, the field app works end to end, and the CRM, review queue, map and contact form are live at https://www.solomonrise-care.org.
+About **72%** of the official checklist was done on Wednesday night; more has landed since (see the lists below). All the AWS requirements are met, the field app works end to end, and the CRM, review queue, map and contact form are live at https://www.solomonrise-care.org.
 
-**What's left, biggest first:** the AI features (none built), site management (staff editing pages and stories), the Our Businesses page, the IS 404 PDF items, email setup, the backup restore test, and the final documents.
+**What's left, biggest first (updated Thu 12/3, early morning):** the one deploy that turns on email and the AI model, the six DNS records for email (Heber), the Our Businesses page, the IS 402 workbook and SQL script, the IS 404 evidence and restore test, the real-phone test, and the final documents. Site management and the AI features are built and waiting on a person (Heber's OK on one table, a Bedrock model).
 
 ## Rules So We Don't Collide
 
@@ -22,9 +22,9 @@ About **72%** of the official checklist is done. All the AWS requirements are me
 
 ## Sharon: Frontend and Product Owner (about 10 to 12 hours)
 
-- [ ] **Our Businesses page:** a profile for each business. Conner adds a helper tonight that gives you the data.
+- [ ] **Our Businesses page:** a profile for each business. Conner adds a helper tonight that gives you the data. _Not built yet: there is no page or route. The data helper is ready (`src/lib/businesses.js`, #49)._
 - [ ] **About page additions:** board, legal status, partners (use placeholders marked clearly if SR&C hasn't sent them).
-- [ ] **Logos:** finish the full and compact versions in color, black and white, and the exports (SVG, PNG, PDF).
+- [~] **Logos:** finish the full and compact versions in color, black and white, and the exports (SVG, PNG, PDF). _Files are in `brand/` (color, black and white; PNG, PDF, SVG): Sharon, please confirm and tick._
 - [ ] **IS 401 package:** the daily FigJam PNGs, the problem/solution matrix (a draft is in `docs/is401/`), the Trello burndown.
 - [ ] **Pitch deck design:** Conner writes the content (`docs/pitch/`); you make it look right.
 - [ ] **Keyboard check on your pages:** can you reach and use everything with only the Tab key?
@@ -32,19 +32,19 @@ About **72%** of the official checklist is done. All the AWS requirements are me
 
 ## Heber: CRM, Database and IS 402 (about 9 to 11 hours)
 
-- [ ] **Get Involved and the donation inquiry form** (in progress).
+- [x] **Get Involved and the inquiry form:** done (#43, #59). There is no donation payment flow, by design: the brief's Q&A said only inquiries and the CRM.
 - [ ] **IS 402 package:** the final 3NF spreadsheet (one tab per step), the surrogate keys tab, the ERD, and the SQL script, plus a test that the script runs cleanly on an empty database.
-- [ ] **AI triage screen in the CRM:** a suggestion panel (type, pillar, owner) with an override that is logged. Conner builds the service behind it and gives you one function to call.
+- [x] **AI triage screen in the CRM:** done (#55). It names the engine that made each suggestion and logs accepts and overrides.
 - [ ] **Maintain screens** for tables that don't have one yet.
 - [ ] **Dry run of the admin guide:** follow `docs/admin-guide.md` as if you were SR&C staff with no developer: publish an update, approve a field entry, export the CRM. Write down anything confusing.
-- [ ] **Agree with Conner on one new table** for site management (Thursday morning).
+- [ ] **Approve the site-management table:** `db/migrations/004_page_versions.sql` in PR #53 (one new table, `page_versions`). Then add it to the ERD and the 3NF workbook.
 
 ## Conner: AWS, Backend and Submission (about 14 to 16 hours, with his AI assistant)
 
-- [ ] **Email setup** (SES, SPF, DKIM, DMARC) and the **backup restore test.**
-- [ ] **IS 404 PDF items:** the saved Beanstalk configuration, the CloudShell outputs, the remaining blanks in the handoff.
-- [ ] **Site management:** staff can edit stories and page text, with drafts, publishing and version history.
-- [ ] **The AI service,** its documentation (service, data, cost, behavior when down), and the **30-inquiry accuracy test.**
+- [ ] **Email setup** (SES, SPF, DKIM, DMARC) and the **backup restore test.** _Script, checker and guide are merged (#60, #61); waiting on the six DNS records at Squarespace (Heber), then verify, test, deploy. The restore test has not been done._
+- [ ] **IS 404 PDF items:** the saved Beanstalk configuration, the CloudShell outputs, the remaining blanks in the handoff. _Handoff text corrected and `infra/cloudshell-evidence.sh` written (#56). Still to do: run it in CloudShell, take the RDS Databases list screenshot, the restore result, then build with `--final`._
+- [~] **Site management:** built as **Page Text** (PR #53). Waiting on Heber's OK for the migration, then a deploy with the database step.
+- [~] **The AI service,** its documentation (service, data, cost, behavior when down), and the **30-inquiry accuracy test.** _Built and documented (#52, `docs/ai/ai-services.md`). Still to do: switch on a Bedrock model (Heber is enabling it), run the 30-inquiry test with the model, and add 10 inquiries each from Sharon and Heber so the test is not only our own wording._
 - [ ] **Real-phone test** of the field app, the spending alarm, and **asking SR&C** for contact names, the Messenger link and reports.
 - [ ] **Assembling** the AI disclosure, the pitch content, the final PDF, the code zip, and the submission.
 
