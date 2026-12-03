@@ -91,4 +91,27 @@ function staffNotification({ inquiry, adminUrl, logoUrl }) {
   return { subject, html, text };
 }
 
-module.exports = { autoReply, staffNotification, subjectSafe };
+/**
+ * The note a staff member gets when a contact is assigned to them. The brief: "notify the assigned staff member by email".
+ * Everything that came from a person (names) goes through escapeHtml in the HTML and stays plain text in the text version.
+ * @param {{ contactName: string, typeLabel?: string, stageLabel?: string, assignedBy?: string, adminUrl?: string, logoUrl?: string }} data
+ */
+function assignmentNotice({ contactName, typeLabel, stageLabel, assignedBy, adminUrl, logoUrl }) {
+  const subject = subjectSafe(`Assigned to you: ${contactName || 'a contact'}`);
+  const who = assignedBy ? `${assignedBy} assigned` : 'A teammate assigned';
+  const detail = [typeLabel && `Type: ${typeLabel}`, stageLabel && `Stage: ${stageLabel}`].filter(Boolean).join('. ');
+  const link = adminUrl ? `<p style="margin:0 0 14px 0;"><a href="${escapeHtml(adminUrl)}" target="_blank" style="display:inline-block;background-color:#12456f;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:bold;">Open in the Admin Site</a></p>` : '';
+  const html = shell({
+    preheader: `${contactName || 'A contact'} is now yours in the SR&C admin site.`,
+    heading: 'A contact is now yours',
+    logoUrl,
+    bodyHtml: p(`${escapeHtml(who)} <strong>${escapeHtml(contactName || 'a contact')}</strong> to you.${detail ? ` ${escapeHtml(detail)}.` : ''}`) + link
+      + p('Please make contact and keep the record up to date. An inquiry with no reply after five business days is flagged as overdue in the admin site.'),
+    footerHtml: `Sent automatically when a contact is assigned to you. ${escapeHtml(ORG)}`,
+  });
+  const text = [`${who} ${contactName || 'a contact'} to you.`, detail, '', adminUrl ? `Open in the admin site: ${adminUrl}` : '', 'Please make contact and keep the record up to date. An inquiry with no reply after five business days is flagged as overdue.']
+    .filter((l, i) => l !== '' || i > 0).join('\n');
+  return { subject, html, text };
+}
+
+module.exports = { autoReply, staffNotification, assignmentNotice, subjectSafe };
