@@ -76,10 +76,10 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 - Sign in with a password and a code from the phone (two-step)
 - [FILL: review queue: approve an entry; the public number changes and shows today's date]
-- [FILL: the CRM: an inquiry arrives, the AI suggests a category and drafts a reply, a person edits and sends]
+- [FILL: the CRM: an inquiry arrives, the AI suggests a category and drafts a reply, a person edits the draft and copies it into their own email; nothing is sent from the CRM]
 - The audit log shows who did what
 
-**Say:** Show the staff experience is simple (faculty asked for simplicity). Sign in. Approve one field entry and refresh the public home page: the number moves. Open the CRM, show an inquiry, the suggested category and drafted reply, edit one sentence, send. Open the audit log and show your own actions in it. Carlos can say how a staff member with no developer help does this (admin guide). [FILL] items depend on features still being built; cut any that are not finished and say so.
+**Say:** Show the staff experience is simple (faculty asked for simplicity). Sign in. Approve one field entry and refresh the public home page: the number moves. Open the CRM, show an inquiry, the suggested category and drafted reply, edit one sentence, then copy it into your own email and set the status to Responded (the CRM never sends it for you: say so, it is a safety feature). Open the audit log and show your own actions in it. Carlos can say how a staff member with no developer help does this (admin guide). [FILL] items depend on features still being built; cut any that are not finished and say so.
 
 ## 7. Built for Cheap Phones and Slow Data  (1 min, Conner)
 
