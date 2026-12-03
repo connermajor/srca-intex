@@ -703,7 +703,7 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .about-carousel-controls { position: absolute; z-index: 2; right: 18px; bottom: 15px; left: 18px; display: flex; align-items: center; justify-content: space-between; }
 .about-carousel-toggle { border: 1px solid rgba(255,255,255,.65); border-radius: 999px; padding: 5px 12px; color: #fff; background: rgba(0,0,0,.42); font: inherit; font-size: .8rem; cursor: pointer; }
 .about-carousel-dots { display: flex; gap: 8px; }
-.about-carousel-dots button { width: 9px; height: 9px; padding: 0; border: 1px solid #fff; border-radius: 50%; background: transparent; cursor: pointer; }
+.about-carousel-dots button { width: 24px; height: 24px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: transparent; cursor: pointer; }
 .about-carousel-dots button[aria-current="true"] { background: var(--sun); border-color: var(--sun); }
 .about-carousel button:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
 /* The quick facts sit within the mission feature so they don't interrupt the requested page sequence. */
