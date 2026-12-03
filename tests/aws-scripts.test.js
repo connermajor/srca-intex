@@ -308,3 +308,90 @@ test('aws-00: names what is missing and saves nothing when this is the wrong acc
   assert.equal(r.code, 1); assert.match(r.out, /Could not find:/); assert.match(r.out, /photo bucket/); assert.match(r.out, /different account/);
   assert.ok(!fs.existsSync(path.join(s.dir, 'infra', 'aws-resources.json')), 'nothing was saved');
 });
+
+// ------------------------------------------------------------------------------------------------------------------ email: aws-40 flags
+test('aws-40 email: a new environment sends nothing by default; -EmailFrom turns on SES with the settings the site reads', { skip }, () => {
+  const plainNs = 'aws:elasticbeanstalk:application:environment';
+  const off = readyForStep4(); assert.equal(off.run('aws-40-beanstalk.ps1', ['-Yes']).code, 0);
+  const offOptions = JSON.parse(off.read('eb-options.json'));
+  assert.equal(opt(offOptions, plainNs, 'EMAIL_TRANSPORT'), 'console', 'a new environment writes email to the log instead of sending'); assert.equal(opt(offOptions, plainNs, 'EMAIL_FROM'), undefined);
+  const on = readyForStep4();
+  const r = on.run('aws-40-beanstalk.ps1', ['-Yes', '-EmailFrom', 'SR&C <no-reply@solomonrise-care.org>', '-EmailReplyTo', 'hello@solomonrise-care.org', '-NotifyEmail', 'a@x.org, b@x.org']); assert.equal(r.code, 0, r.out);
+  const o = JSON.parse(on.read('eb-options.json'));
+  assert.equal(opt(o, plainNs, 'EMAIL_TRANSPORT'), 'ses'); assert.equal(opt(o, plainNs, 'EMAIL_FROM'), 'SR&C <no-reply@solomonrise-care.org>');
+  assert.equal(opt(o, plainNs, 'EMAIL_REPLY_TO'), 'hello@solomonrise-care.org'); assert.equal(opt(o, plainNs, 'INQUIRY_NOTIFY_EMAIL'), 'a@x.org,b@x.org', 'addresses are trimmed and joined');
+});
+
+test('aws-40 email: a plain redeploy of a RUNNING site can never switch real email back off', { skip }, () => {
+  const plainNs = 'aws:elasticbeanstalk:application:environment';
+  const s = readyForStep4(); assert.equal(s.run('aws-40-beanstalk.ps1', ['-Yes', '-EmailFrom', 'no-reply@solomonrise-care.org']).code, 0);
+  const again = s.run('aws-40-beanstalk.ps1', ['-Yes']); assert.equal(again.code, 0, again.out);
+  const refreshed = JSON.parse(s.read('eb-update-options.json'));
+  assert.equal(opt(refreshed, plainNs, 'EMAIL_TRANSPORT'), undefined, 'the update does not touch EMAIL_TRANSPORT unless asked');
+  assert.equal(opt(refreshed, plainNs, 'EMAIL_FROM'), undefined);
+  const asked = s.run('aws-40-beanstalk.ps1', ['-Yes', '-EmailFrom', 'no-reply@solomonrise-care.org']); assert.equal(asked.code, 0, asked.out);
+  assert.equal(opt(JSON.parse(s.read('eb-update-options.json')), plainNs, 'EMAIL_TRANSPORT'), 'ses', 'but asking for it on a running site does apply');
+});
+
+test('aws-40 email: a bad address stops before anything is created', { skip }, () => {
+  for (const bad of [['-EmailFrom', 'not an address'], ['-EmailReplyTo', 'nope'], ['-NotifyEmail', 'good@x.org,bad']]) {
+    const s = readyForStep4(); const r = s.run('aws-40-beanstalk.ps1', ['-Yes', ...bad]);
+    assert.equal(r.code, 1, bad.join(' ')); assert.match(r.out, /not a valid address|is not valid/); assert.doesNotMatch(s.calls(), /create-environment/);
+  }
+});
+
+// ------------------------------------------------------------------------------------------------------------------ email: aws-50-ses.ps1
+const records = (s) => JSON.parse(fs.readFileSync(path.join(s.dir, 'infra', 'email-dns-records.json'), 'utf8')).records;
+
+test('aws-50: -CheckOnly changes nothing', { skip }, () => {
+  const s = sandbox(); const r = s.run('aws-50-ses.ps1', ['-CheckOnly']); assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(s.calls(), /create-email-identity|put-email-identity|put-account-details|send-email/); assert.ok(!s.has('ses-identity'));
+});
+
+test('aws-50: creates the domain identity with DKIM once, sets the MAIL FROM domain, and lists exactly the DNS records to add', { skip }, () => {
+  const s = sandbox(); const r = s.run('aws-50-ses.ps1', ['-Yes', '-DmarcReportEmail', 'reports@solomonrise-care.org']); assert.equal(r.code, 0, r.out);
+  assert.match(s.calls(), /sesv2 create-email-identity --email-identity solomonrise-care\.org/); assert.match(s.read('ses-dkim-args.txt'), /RSA_2048_BIT/);
+  assert.equal(s.read('ses-mailfrom').trim(), 'mail.solomonrise-care.org');
+  const recs = records(s);
+  assert.deepEqual(recs.filter((x) => x.type === 'CNAME').map((x) => [x.name, x.value]), ['tok1aaa', 'tok2bbb', 'tok3ccc'].map((t) => [`${t}._domainkey.solomonrise-care.org`, `${t}.dkim.amazonses.com`]));
+  assert.deepEqual(recs.filter((x) => x.type === 'MX').map((x) => [x.name, x.value]), [['mail.solomonrise-care.org', '10 feedback-smtp.us-west-2.amazonses.com']]);
+  assert.ok(recs.some((x) => x.type === 'TXT' && x.name === 'mail.solomonrise-care.org' && x.value === 'v=spf1 include:amazonses.com ~all'), 'SPF for the MAIL FROM domain');
+  const dmarc = recs.find((x) => x.name === '_dmarc.solomonrise-care.org'); assert.equal(dmarc.type, 'TXT'); assert.match(dmarc.value, /^v=DMARC1; p=none; fo=1; rua=mailto:reports@solomonrise-care\.org$/, 'starts in watch-only mode');
+  assert.ok(recs.filter((x) => x.type === 'CNAME').every((x) => !x.host.includes('solomonrise-care.org')), 'the HOST column is relative to the domain, which is what the registrar wants');
+  assert.match(r.out, /SANDBOX/); assert.match(r.out, /not yet/);
+  assert.ok(fs.existsSync(path.join(s.dir, 'infra', 'email-dns-records.txt')));
+});
+
+test('aws-50: running it again creates nothing a second time; a stricter DMARC policy is applied', { skip }, () => {
+  const s = sandbox(); s.run('aws-50-ses.ps1', ['-Yes']);
+  const again = s.run('aws-50-ses.ps1', ['-Yes', '-DmarcPolicy', 'quarantine']); assert.equal(again.code, 0, again.out);
+  assert.equal((s.calls().match(/create-email-identity/g) || []).length, 1, 'one identity'); assert.equal((s.calls().match(/put-email-identity-mail-from-attributes/g) || []).length, 1, 'MAIL FROM set once');
+  assert.match(records(s).find((x) => x.name.startsWith('_dmarc')).value, /p=quarantine/);
+});
+
+test('aws-50: a bad domain or address stops before anything is created', { skip }, () => {
+  for (const bad of [['-Domain', 'not a domain'], ['-Domain', 'localhost'], ['-DmarcReportEmail', 'nope'], ['-TestTo', 'nope'], ['-MailFromSubdomain', 'a.b']]) {
+    const s = sandbox(); const r = s.run('aws-50-ses.ps1', ['-Yes', ...bad]); assert.equal(r.code, 1, bad.join(' ')); assert.doesNotMatch(s.calls(), /create-email-identity/);
+  }
+});
+
+test('aws-50: -RequestProduction asks AWS once, for transactional email only, and not at all when already in production', { skip }, () => {
+  const s = sandbox(); const r = s.run('aws-50-ses.ps1', ['-Yes', '-RequestProduction']); assert.equal(r.code, 0, r.out);
+  const req = s.read('ses-production-request.txt'); assert.match(req, /--production-access-enabled/); assert.match(req, /--mail-type TRANSACTIONAL/); assert.match(req, /--website-url https:\/\/www\.solomonrise-care\.org/);
+  assert.match(req, /No marketing/, 'the request says what we will not do'); assert.doesNotMatch(req, /newsletter/i, 'and does not promise anything we have not built');
+  const prod = sandbox(); prod.write('ses-production'); prod.run('aws-50-ses.ps1', ['-Yes', '-RequestProduction']);
+  assert.doesNotMatch(prod.calls(), /put-account-details/);
+});
+
+test('aws-50: -TestTo sends nothing until the domain is verified, then sends one message from our own address; the sandbox refusal is explained', { skip }, () => {
+  const s = sandbox(); const early = s.run('aws-50-ses.ps1', ['-Yes', '-TestTo', 'me@example.org']); assert.equal(early.code, 0, early.out);
+  assert.match(early.out, /Not sent/); assert.doesNotMatch(s.calls(), /sesv2 send-email/);
+  s.write('ses-verified'); const ok = s.run('aws-50-ses.ps1', ['-Yes', '-TestTo', 'me@example.org']); assert.equal(ok.code, 0, ok.out);
+  assert.match(s.read('ses-send.txt'), /--from-email-address SR&C <no-reply@solomonrise-care\.org>/); assert.match(s.read('ses-send.txt'), /ToAddresses=me@example\.org/);
+  assert.match(ok.out, /Can send:\s+yes/);
+  s.write('ses-sandbox-reject'); const refused = s.run('aws-50-ses.ps1', ['-Yes', '-TestTo', 'stranger@example.org']); assert.equal(refused.code, 0, refused.out); assert.match(refused.out, /sandbox/i);
+});
+
+test('every infra script (now including aws-50) refuses to run when not signed in to AWS', { skip }, () => {
+  const s = sandbox(); s.write('nologin'); const r = s.run('aws-50-ses.ps1', ['-Yes']); assert.equal(r.code, 1); assert.doesNotMatch(s.calls(), /create-email-identity/);
+});
