@@ -6,3 +6,4 @@
 *.pptx binary
 *.woff2 binary
 *.pem text eol=lf
+*.mp4 binary

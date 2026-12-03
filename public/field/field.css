@@ -38,6 +38,9 @@ h2:focus { outline: none; }
 .tile-new { color: #fff; background: var(--brand); border-color: var(--brand); }
 .badge { margin-left: auto; padding: 4px 12px; border-radius: 999px; font-size: 1rem; background: var(--gold); color: var(--ink); }
 .badge[data-waiting="0"] { background: #E9F1EB; color: var(--green); }
+/* the small "How-to Video" link under the tiles: text only (see index.html for why it is not a video here) */
+.howto { margin: 20px 4px 0; color: var(--gray); font-size: 1rem; }
+.howto a { display: inline-block; min-height: 24px; padding: 4px 0; font-weight: 700; color: var(--brand-dark); }
 
 /* ---- the big choice buttons (projects, pillars, entry types) ---- */
 .choices { display: grid; gap: 12px; }
