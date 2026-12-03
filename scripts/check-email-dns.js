@@ -33,8 +33,11 @@ async function checkRecords(records, resolver = dns) {
   }
   const warnings = [];
   for (const name of [...new Set(records.filter((r) => r.type === 'TXT').map((r) => r.name))]) {
-    const spf = (await lookup({ type: 'TXT', name }, resolver)).filter((t) => /^v=spf1\b/i.test(t));
+    const found = await lookup({ type: 'TXT', name }, resolver);
+    const spf = found.filter((t) => /^v=spf1\b/i.test(t));
     if (spf.length > 1) warnings.push(`${name} has ${spf.length} SPF records. There must be exactly one: merge them into a single record.`);
+    const dmarc = found.filter((t) => /^v=dmarc1\b/i.test(t));
+    if (dmarc.length > 1) warnings.push(`${name} has ${dmarc.length} DMARC records. There must be exactly one: delete the extra one, and EDIT the other (a second record makes mail systems ignore DMARC).`);
   }
   return { results, warnings };
 }
@@ -49,6 +52,7 @@ async function main() {
   for (const { record, status, found } of results) {
     console.log(`${status.padEnd(8)} ${record.type.padEnd(6)} ${record.name}`);
     if (status === 'WRONG') console.log(`           expected: ${record.value}\n           found:    ${found.join('  |  ')}`);
+    if (status === 'WRONG' && record.name.startsWith('_dmarc.')) console.log('           A DMARC record is already there (registrars add one). EDIT that record to the expected value; do NOT add a second one.');
   }
   for (const w of warnings) console.log(`\nWARNING: ${w}`);
   const bad = results.filter((r) => r.status !== 'OK').length;
