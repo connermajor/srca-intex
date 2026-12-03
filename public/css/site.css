@@ -552,14 +552,38 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .way-actions { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-top: 6px; }
 .choice-row { display: flex; flex-wrap: wrap; }
 .field.has-error .radio-list, .field.has-error .choice-row { border-left: 3px solid var(--err-ink); padding-left: 10px; }
-.gi-section { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 8px; }
-/* A legend normally sits ON a fieldset's top border; floating it puts it below the line, like a heading. */
-.gi-section > legend { float: left; width: 100%; }
-.gi-section > legend + * { clear: both; }
-fieldset.gi-first > legend { font-family: var(--font-head); font-size: 1.25rem; font-weight: 400; margin-bottom: 8px; }
-.only-for { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--color-secondary-soft); color: var(--color-secondary-dark);
-  font-family: var(--font); font-size: var(--text-small); font-weight: 600; vertical-align: middle; }
-.js .gi-nojs-note { display: none; }
+/* Get Involved form, in two steps (views/contact.ejs). The card runs the full width of the page; short fields sit two to a row
+   (.field-row) on wide screens and stack on phones. */
+.gi-card { padding: clamp(20px, 4vw, 40px); }
+.gi-card h2 { margin: 4px 0 6px; }
+.gi-card h2:focus { outline: none; }
+.gi-step { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: var(--text-small); font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; }
+.gi-chosen { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.gi-chosen .way-icon { width: 26px; height: 26px; border-radius: 8px; }
+.gi-change { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.gi-intro { color: var(--ink-2); margin: 0 0 var(--space-5); }
+.gi-required-note { margin: 0 0 var(--space-5); }
+/* Step 1: six large buttons (links) with a photo each, two across, one column on a phone. */
+.gi-paths { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.gi-path { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
+.gi-path-photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--sand); }
+.gi-path-body { display: flex; align-items: flex-start; gap: 12px; padding: 16px; flex: 1; }
+@media (max-width: 640px) { .gi-paths { grid-template-columns: 1fr; } }
+.gi-path:hover { border-color: var(--ocean); box-shadow: var(--shadow-1, 0 4px 14px rgba(11, 45, 84, 0.1)); transform: translateY(-1px); }
+.gi-path:focus-visible { outline: 3px solid var(--ocean); outline-offset: 2px; }
+.gi-path-text { display: grid; gap: 4px; flex: 1; }
+.gi-path-text strong { font-size: 1.02rem; }
+.gi-path-text span { font-size: 0.9rem; color: var(--ink-2); line-height: 1.45; }
+.gi-path-go { color: var(--ocean); margin-top: 6px; flex: none; }
+@media (prefers-reduced-motion: reduce) { .gi-path { transition: none; } .gi-path:hover { transform: none; } }
+/* Step 2: sections separated by a line, with the legend as a heading below it. */
+.gi-card .form-section { border-top: 1px solid var(--line); padding-top: 18px; margin: 8px 0 14px; }
+.gi-card .form-section > legend { float: left; width: 100%; }
+.gi-card .form-section > legend + * { clear: both; }
+.gi-card .field-row { align-items: start; }
+.gi-card #f-pillars { margin-bottom: 18px; }
+.gi-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: var(--space-5) 0 0; }
 .is-dynamic [hidden] { display: none; }
 .timeline { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
 .timeline-item { position: relative; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--ocean-line); border-radius: var(--radius-sm); padding: 14px 16px; }
