@@ -3,6 +3,6 @@
 <% const pp = photo(key); %>
 <% if (pp) { %>
   <div class="container">
-    <figure class="page-photo"><img src="<%= pp.src %>" srcset="<%= pp.srcset %>" sizes="(max-width: 1200px) 100vw, 1150px" alt="<%= pp.alt %>" width="1800" height="686"></figure>
+    <figure class="page-photo<%= ['education', 'jobs'].includes(key) ? ` page-photo-${key}` : '' %>"><img src="<%= pp.src %>" srcset="<%= pp.srcset %>" sizes="(max-width: 1200px) 100vw, 1150px" alt="<%= pp.alt %>" width="1800" height="1350"></figure>
   </div>
 <% } %>

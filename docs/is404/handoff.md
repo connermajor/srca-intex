@@ -32,7 +32,7 @@ Results from AWS CloudShell on 2026-12-03 (09:25 UTC), outside any company netwo
 
 ```text
 $ curl -sS -i --max-time 20 https://www.solomonrise-care.org/health/live
-HTTP/2 200 
+HTTP/2 200
 date: Thu, 03 Dec 2026 09:25:24 GMT
 content-type: application/json; charset=utf-8
 content-length: 17
@@ -64,7 +64,7 @@ Location: https://www.solomonrise-care.org:443/health/live
 ...
 
 $ curl -sS -i --max-time 20 https://www.solomonrise-care.org/health/ready
-HTTP/2 200 
+HTTP/2 200
 date: Thu, 03 Dec 2026 09:25:24 GMT
 content-type: application/json; charset=utf-8
 {"status":"ready"}

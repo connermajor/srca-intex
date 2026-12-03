@@ -24,6 +24,30 @@
   </div>
 </section>
 
+<section class="section tight">
+  <div class="container">
+    <div class="about-hero-photo about-carousel" data-about-carousel role="region" aria-roledescription="carousel" aria-label="SR&C in the Solomon Islands">
+      <div class="about-carousel-stage">
+        <% aboutPhotos.forEach((item, index) => { %>
+          <figure class="about-carousel-slide<%= index === 0 ? ' is-active' : '' %>" data-slide aria-label="Photo <%= index + 1 %> of <%= aboutPhotos.length %>" <%= index === 0 ? '' : 'hidden' %>>
+            <img src="<%= item.src %>" alt="<%= item.alt %>" width="1200" height="900" <%= index === 0 ? 'fetchpriority="high"' : 'loading="lazy"' %>>
+            <figcaption><%= item.caption %></figcaption>
+          </figure>
+        <% }); %>
+      </div>
+      <button class="about-carousel-arrow about-carousel-prev" type="button" data-prev aria-label="Previous photo">‹</button>
+      <button class="about-carousel-arrow about-carousel-next" type="button" data-next aria-label="Next photo">›</button>
+      <div class="about-carousel-controls">
+        <button class="about-carousel-toggle" type="button" data-toggle aria-label="Pause photo rotation">Pause</button>
+        <div class="about-carousel-dots" aria-label="Choose a photo">
+          <% aboutPhotos.forEach((item, index) => { %><button type="button" data-goto="<%= index %>" aria-label="Show photo <%= index + 1 %>" <%= index === 0 ? 'aria-current="true"' : '' %>></button><% }); %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script src="/js/about-carousel.js" defer></script>
+
 <%# Meet the Family. Words and photos come from src/lib/content.js (FOUNDERS), which records where each one came from.
     All text uses the escaping tag even though it is ours, so moving it into the database later stays safe. %>
 <section class="section section-tint founders" aria-labelledby="founders-h">

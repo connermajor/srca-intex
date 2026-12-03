@@ -43,7 +43,7 @@
       <nav id="site-nav" class="site-nav" aria-label="Main">
         <a href="/" <%- path === '/' ? 'aria-current="page"' : '' %>>Home</a>
         <a href="/about" <%- path.startsWith('/about') ? 'aria-current="page"' : '' %>>About</a>
-        <a href="/where-we-work" <%- path.startsWith('/where-we-work') ? 'aria-current="page"' : '' %>>Where We Work</a>
+        <a href="/where-we-work" <%- path.startsWith('/where-we-work') || path.startsWith('/our-work') ? 'aria-current="page"' : '' %>>Where We Work</a>
         <a href="/our-businesses" <%- path.startsWith('/our-businesses') ? 'aria-current="page"' : '' %>>Our Businesses</a>
         <a href="/get-involved" <%- path.startsWith('/get-involved') ? 'aria-current="page"' : '' %>>Get Involved</a>
       </nav>
