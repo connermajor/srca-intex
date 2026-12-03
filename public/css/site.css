@@ -1403,3 +1403,14 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
 /* /field-help: the field app how-to video (vertical, so it is capped in width and never taller than the screen) */
 .howto-video { display: block; width: 100%; max-width: 360px; height: auto; max-height: 80vh; margin: 0 0 12px; background: #10305A; border-radius: 12px; }
 .howto-transcript li { margin-bottom: 10px; }
+
+/* ---------- Staff Help page (views/admin/help.ejs) and its link on the dashboard ----------
+   The video keeps its 16:9 shape at any width (width/height attributes plus height: auto), and the transcript reads as a plain numbered list. */
+.help-link { margin-top: var(--space-3); }
+.help-link a { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; }
+.help-video { margin: 0; max-width: 1000px; }
+.help-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #0A1620; border-radius: var(--radius-sm); }
+.help-video figcaption { margin-top: var(--space-3); }
+.help-chapters { max-width: 70ch; padding-left: 1.4rem; display: grid; gap: var(--space-4); }
+.help-chapter-title { font-size: 1.1rem; margin: 0 0 .25rem; }
+.help-chapters p { margin: 0 0 .5rem; }
