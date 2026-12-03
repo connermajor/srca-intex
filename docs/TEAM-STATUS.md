@@ -93,6 +93,8 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 
 **Done and merged** _(filled in from the merged PRs; Heber, please correct)_
 - [x] About page: Meet the Family, Photos from the Field (#38)
+- [x] About page: legal status, partners and leadership from the client's briefing (Conner, Our Businesses PR)
+- [x] Our Businesses page, built by Conner while Sharon was away: **Sharon, please review the design and adjust the styling**
 - [x] Get Involved page: ways to help, a per-type inquiry form (#43), in two steps with photo buttons (#59)
 - [x] Staff dashboard and the Metrics page with weekly trend charts (#46)
 - [x] AI triage panel in the CRM: suggestion with accept or override, logged (#55)

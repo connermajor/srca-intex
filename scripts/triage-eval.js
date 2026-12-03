@@ -22,7 +22,11 @@ async function main() {
   }
   const n = fixtures.length;
   const pct = (x) => `${x}/${n} (${Math.round((100 * x) / n)}%)`;
-  console.log(`Engine: ${useAi ? `AI (${process.env.TRIAGE_MODEL_ID})` : 'keyword rules'}${fellBack ? `, ${fellBack} fell back` : ''}`);
+  if (useAi && fellBack === fixtures.length) {
+    console.log(`The model never answered: all ${fellBack} messages fell back to the keyword rules (see the [triage] lines above for why).`);
+    console.log('The scores below are the KEYWORD RULES, not the AI. Do not report them as AI accuracy.\n');
+  }
+  console.log(`Engine: ${useAi && fellBack < fixtures.length ? `AI (${process.env.TRIAGE_MODEL_ID})` : 'keyword rules'}${fellBack ? `, ${fellBack} of ${fixtures.length} fell back` : ''}`);
   console.log(`Inquiry type: ${pct(score.inquiry_type)}\nPillar:       ${pct(score.pillar)}\nPriority:     ${pct(score.priority)}\nAll three:    ${pct(score.all3)}`);
   if (misses.length) console.log(`\nMisses:\n${misses.join('\n')}`);
 }
