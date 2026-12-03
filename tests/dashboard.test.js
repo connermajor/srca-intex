@@ -1,4 +1,5 @@
-// tests/dashboard.test.js: the staff dashboard (/admin, an overview), the Metrics page (/admin/metrics) and their numbers (src/lib/metrics.js),
+// tests/dashboard.test.js: the staff dashboard (/admin, an overview), the Insights page (/admin/insights, formerly /admin/metrics) and their
+// numbers (src/lib/metrics.js),
 // against a real PostgreSQL.
 // What matters: the headline counts only PENDING entries (approved, rejected and "not required" never count), the goal and the
 // "this time last week" figure use the right time windows, the sync panel's 7-day windows are right, admin-only data stays admin-only,
@@ -7,8 +8,8 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
-const { startApp, browser } = require('./helpers');
-const { getReviewBacklog, getSyncHealth, getWaitingBreakdown } = require('../src/lib/metrics');
+const { startApp, browser, attr } = require('./helpers');
+const { getReviewBacklog, getSyncHealth, getWaitingBreakdown, getInsights } = require('../src/lib/metrics');
 
 const skip = process.env.TEST_DATABASE_URL ? false : 'TEST_DATABASE_URL is not set';
 const DAY = 24 * 60 * 60 * 1000;
@@ -85,65 +86,110 @@ test('sync health: the last 7 UTC days (today included) against the 7 before, wi
   await q('DELETE FROM field_entries');
 });
 
-test('both pages need a sign-in; the Metrics page shows the headline, its as-of time, the panels and (for an admin) recent activity', { skip }, async () => {
-  for (const path of ['/admin', '/admin/metrics']) {
+test('both pages need a sign-in; the Insights page shows the headline, its as-of time and the panels, but no admin-only data', { skip }, async () => {
+  for (const path of ['/admin', '/admin/insights', '/admin/metrics']) {
     const anon = await browser(app.base).get(path);
     assert.equal(anon.status, 302, path); assert.equal(anon.location, '/login', path);
   }
   await entry({ synced: new Date(Date.now() - 5 * DAY) });                  // real clock here: the page uses "now"
   const admin = browser(app.base); await admin.login();
-  const page = (await admin.get('/admin/metrics')).text;
-  assert.match(page, /<h1>Metrics<\/h1>/);
+  const page = (await admin.get('/admin/insights')).text;
   assert.match(page, /Field Entries Waiting for Review/);
   assert.match(page, /class="metric-hero-value">1</);
   assert.match(page, /1 past goal/);
   assert.match(page, /As of [A-Z][a-z]{2} \d+, \d{4}, .* UTC\. Calculated live/);
   assert.match(page, /href="\/admin\/review\?status=pending"/, 'the metric links to where the work happens');
   assert.match(page, /Review the Oldest First/);
-  assert.match(page, /Where the Waiting Entries Are/); assert.match(page, /Field App Sync/); assert.match(page, /People Waiting on Us/);
-  assert.match(page, /Account Security/); assert.match(page, /Recent Activity/); assert.match(page, /href="\/admin\/audit"/);
-  assert.match(page, /href="\/admin\/metrics" aria-current="page"/, 'the sidebar marks Metrics as the current page');
+  for (const id of ['today-h', 'impact-h', 'supporters-h', 'trends-h', 'field-h', 'where-h', 'sync-h', 'crm-h']) assert.match(page, new RegExp(`id="${id}"`), id);
+  assert.doesNotMatch(page, /Account Security|Recent Activity/, 'admin-only panels moved to the Audit Log page');
+  assert.match(page, /href="\/admin\/insights" aria-current="page"/, 'the sidebar marks Insights as the current page');
   assert.doesNotMatch(page, /style="/, 'no inline styles (the Content-Security-Policy would block them)');
+  // The old address still works: a permanent redirect, keeping only a known period.
+  const old = await admin.get('/admin/metrics?weeks=26');
+  assert.equal(old.status, 301); assert.equal(old.location, '/admin/insights?weeks=26');
+  assert.equal((await admin.get('/admin/metrics?weeks=%22%3E%3Cscript%3E')).location, '/admin/insights', 'anything else is dropped, never echoed');
+  // The account-security numbers are on the Audit Log page for an admin.
+  const audit = (await admin.get('/admin/audit')).text;
+  assert.match(audit, /Staff with two-step sign-in on/); assert.match(audit, /Failed sign-ins in the last 7 days/);
 });
 
-test('the dashboard is an overview: one card per section, the headline number linking to Metrics, and admin-only cards for admins', { skip }, async () => {
+test('the dashboard: the to-do list leads with the review queue, a snapshot links to Insights, and a card per sidebar item', { skip }, async () => {
   const admin = browser(app.base); await admin.login();
   const dash = (await admin.get('/admin')).text;
-  assert.match(dash, /<h1>Dashboard<\/h1>/);
-  for (const id of ['ov-metrics', 'ov-crm', 'ov-projects', 'ov-review', 'ov-orgs', 'ov-users', 'ov-audit']) assert.match(dash, new RegExp(`id="${id}"`), id);
-  assert.match(dash, /class="overview-count">1 <span>field entry waiting for review/);
-  assert.match(dash, /href="\/admin\/metrics">See All Metrics/);
-  assert.match(dash, /Follow-Ups Due This Week/); assert.match(dash, /At a Glance/);
-  assert.doesNotMatch(dash, /Where the Waiting Entries Are|Field App Sync|Recent Activity/, 'the detailed panels live on the Metrics page');
+  for (const id of ['today-h', 'todo-review', 'todo-overdue', 'todo-followups', 'todo-drafts', 'todo-twostep', 'todo-failed', 'snap-h',
+    'follow-h', 'glance-h', 'ov-insights', 'ov-crm', 'ov-projects', 'ov-pages', 'ov-team']) assert.match(dash, new RegExp(`id="${id}"`), id);
+  assert.match(dash, /id="todo-review"[^]*?data-count="1"/, 'the first row is the headline number: one entry waiting');
+  const doneAt = dash.indexOf('<details class="todo-done"');
+  assert.ok(doneAt > 0, 'finished items fold into a Done dropdown');
+  assert.ok(dash.indexOf('id="todo-review"') < doneAt, 'an item with work waiting stays open, above the dropdown');
+  assert.ok(dash.indexOf('id="todo-overdue"') > doneAt, 'an item at zero (no inquiries yet) is checked off into the dropdown');
+  assert.match(dash, /href="\/admin\/review\?status=pending"/);
+  assert.match(dash, /href="\/admin\/insights"/);
+  assert.doesNotMatch(dash, /Where the Waiting Entries Are|Field App Sync|Recent Activity/, 'the detailed panels live on the Insights page');
   assert.doesNotMatch(dash, /style="/);
 });
 
 test('a viewer gets read-only pages with no admin cards or audit activity; an editor can act but sees no audit activity either', { skip }, async () => {
   const viewer = browser(app.base); await viewer.login('viewer@dash.test', 'Dash-test-pw-1');
-  const v = (await viewer.get('/admin/metrics')).text;
-  assert.equal((await viewer.get('/admin/metrics')).status, 200);
+  const v = (await viewer.get('/admin/insights')).text;
+  assert.equal((await viewer.get('/admin/insights')).status, 200);
   assert.match(v, /Field Entries Waiting for Review/);
   assert.match(v, /See the Waiting Entries/); assert.doesNotMatch(v, /Review the Oldest First/);
   assert.match(v, /an editor or admin approves entries/);
   assert.doesNotMatch(v, /Recent Activity|Account Security/); assert.doesNotMatch(v, /href="\/admin\/(audit|users)"/);
+  assert.equal((await viewer.get('/admin/audit')).status, 403, 'the audit log (and its security numbers) stay admin-only');
   assert.doesNotMatch(v, /admin@|ta@preptip\.test/, 'no audit rows (with emails) leak to a viewer');
   const vd = (await viewer.get('/admin')).text;
-  assert.doesNotMatch(vd, /id="ov-(users|audit)"/); assert.doesNotMatch(vd, /href="\/admin\/(audit|users)"/);
+  assert.doesNotMatch(vd, /id="(ov-team|todo-twostep|todo-failed)"/, 'no admin-only rows or cards'); assert.doesNotMatch(vd, /href="\/admin\/(audit|users)"/);
   assert.match(vd, /See the Waiting Entries/); assert.doesNotMatch(vd, /Mark Done|href="\/admin\/(crm|projects|partner_orgs)\/new"/, 'no buttons that change data');
 
   const editor = browser(app.base); await editor.login('editor@dash.test', 'Dash-test-pw-1');
-  const e = (await editor.get('/admin/metrics')).text;
+  const e = (await editor.get('/admin/insights')).text;
   assert.match(e, /Review the Oldest First/); assert.doesNotMatch(e, /Recent Activity/);
   assert.match((await editor.get('/admin')).text, /href="\/admin\/projects\/new"/, 'an editor can add from the dashboard');
 });
 
-test('when two-step sign-in is required, a correct password alone does not reach the dashboard or the metrics', { skip }, async () => {
+// Runs after the page tests above, which expect exactly one waiting entry.
+test('Impact counts only APPROVED entries, by pillar and province; Supporters counts contacts by stage and inquiries in the period', { skip }, async () => {
+  const add = async (status, people) => {
+    const { rows: [e] } = await q(`INSERT INTO field_entries (field_entry_client_id, project_id, field_entry_type, field_entry_date, field_entry_review_status,
+        field_entry_reviewed_at, field_entry_captured_at, field_entry_synced_at)
+      VALUES (gen_random_uuid(), $1, 'people_served', $2::timestamptz::date, $3, $4, $2, $2) RETURNING field_entry_id`,
+      [projectId, ago(3), status, status === 'pending' ? null : ago(1)]);
+    await q("INSERT INTO field_entry_metrics (field_entry_id, metric_type, metric_value) VALUES ($1, 'people_served', $2)", [e.field_entry_id, people]);
+  };
+  await add('approved', 12); await add('approved', 5); await add('pending', 100); await add('rejected', 1000);
+  await q(`INSERT INTO contacts (contact_first_name, contact_email, contact_stage) VALUES ('A', 'a@ins.test', 'new'), ('B', 'b@ins.test', 'partner_donor'), ('C', 'c@ins.test', 'partner_donor')`);
+  const contact = (await q("SELECT contact_id FROM contacts WHERE contact_email = 'a@ins.test'")).rows[0].contact_id;
+  const inquiry = async (when) => (await q(`INSERT INTO inquiries (contact_id, inquiry_type, inquiry_message, inquiry_consent_to_contact, inquiry_submitted_at)
+      VALUES ($1, 'donor', 'hello', TRUE, $2) RETURNING inquiry_id`, [contact, when])).rows[0].inquiry_id;
+  const recent = await inquiry(ago(3));
+  await inquiry(ago(200));                                                   // outside a 12-week period: not counted
+  await q("INSERT INTO inquiry_pillars (inquiry_id, pillar_code) VALUES ($1, 'education')", [recent]);
+
+  const ins = await getInsights(app.pool, { now: NOW, weeks: 12 });
+  assert.equal(ins.impact.totalEntries, 2, 'pending and rejected entries never count toward impact');
+  assert.equal(ins.impact.totalPeople, 17);
+  const edu = ins.impact.byPillar.find((r) => r.code === 'education');
+  assert.equal(edu.people, 17); assert.equal(edu.places, 1);
+  assert.equal(ins.impact.byPillar.length, 3, 'every pillar is listed, even at zero');
+  assert.deepEqual(ins.impact.byProvince.map((r) => [r.label, r.entries, r.people]), [['Guadalcanal', 2, 17]]);
+  assert.deepEqual(ins.supporters.stages.map((r) => r.n), [1, 0, 0, 2, 0], 'every stage, in pipeline order');
+  assert.equal(ins.inquiries.received, 1, 'only inquiries inside the period');
+  assert.equal(ins.inquiries.byPillar.find((r) => r.label === 'Education').n, 1);
+
+  const page = (await (async () => { const b = browser(app.base); await b.login(); return b.get('/admin/insights'); })()).text;
+  assert.equal(attr(page, 'data-approved-entries'), '2');
+  assert.equal(attr(page, 'data-people-served'), '17');
+});
+
+test('when two-step sign-in is required, a correct password alone does not reach the dashboard or the insights', { skip }, async () => {
   await app.close();
   app = await startApp({ mfa: true });
   const b = browser(app.base);
   const r = await b.login();
   assert.notEqual(r.location, '/admin', 'the password step sends you to the second step, not the dashboard');
-  for (const path of ['/admin', '/admin/metrics']) {
+  for (const path of ['/admin', '/admin/insights']) {
     const res = await b.get(path);
     assert.equal(res.status, 302, path); assert.equal(res.location, '/login', path);
   }
