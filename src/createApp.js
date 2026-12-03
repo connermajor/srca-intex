@@ -10,6 +10,7 @@ const { publicRoutes } = require('./routes/public');
 const { authRoutes } = require('./routes/auth');
 const { adminRoutes } = require('./routes/admin');
 const { triageInquiry } = require('./lib/triage');
+const { createGeocoder } = require('./lib/geocode');
 const { fieldRoutes } = require('./routes/field');
 const { contactRoutes } = require('./routes/contact');
 const { createMailer, transportFromEnv } = require('./lib/mailer');
@@ -32,6 +33,7 @@ const LINKS = {
  * @param getUsdToSbd  optional replacement for the exchange-rate lookup (tests pass a fake so they never use the internet)
  * @param triage   optional replacement for the AI triage helper the CRM calls (tests pass a fake that fails, to prove the fallback);
  *                 the default is src/lib/triage.js with this env (Bedrock when TRIAGE_MODEL_ID is set, keyword rules otherwise)
+ * @param geocode  the place search on the Projects form (src/lib/geocode.js). Tests set GEOCODER_URL to a fake server instead.
  * @param ensureReady  an async function that resolves once the database is prepared (tables, starter content). The first
  *                     request waits for it (up to 25 seconds). On a serverless host there is no "startup", so this is
  *                     how the very first visit gets the database ready. Tests prepare the database themselves.
@@ -43,7 +45,8 @@ function defaultMailer(env) {
 }
 
 function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter, getUsdToSbd, photoStore = createPhotoStore(env), mailer = defaultMailer(env),
-  inquiryLimiter = createLoginLimiter({ max: 5, windowMs: 60 * 60 * 1000 }), triage = (input) => triageInquiry(input, { env }) }) {
+  inquiryLimiter = createLoginLimiter({ max: 5, windowMs: 60 * 60 * 1000 }), triage = (input) => triageInquiry(input, { env }),
+  geocode = createGeocoder(env.GEOCODER_URL ? { baseUrl: env.GEOCODER_URL, minGapMs: 0 } : {}) }) {
   const app = express();
   const production = env.NODE_ENV === 'production';
 
@@ -132,7 +135,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.use('/', publicRoutes(pool, { photoStore: photoStore || createPhotoStore(env) }));
   app.use('/', contactRoutes(pool, { env, mailer, limiter: inquiryLimiter }));
   app.use('/', authRoutes(pool, limiter, env));
-  app.use('/admin', adminRoutes(pool, { getUsdToSbd, photoStore, triage }));
+  app.use('/admin', adminRoutes(pool, { getUsdToSbd, photoStore, triage, geocode }));
 
   // Anything that did not match above is a 404.
   app.use((req, res, next) => next(Object.assign(new Error('That page could not be found.'), { status: 404 })));

@@ -146,7 +146,7 @@ function adminRoutes(pool, deps = {}) {
   // ---- the field review queue: approve or reject what the field app sent (also before ":table") ------------------------------
   router.use('/review', reviewRoutes(pool, { photoStore: deps.photoStore }));
   // ---- the projects the field app records against, and their places (also before ":table") ---------------------------------------
-  router.use('/projects', projectRoutes(pool));
+  router.use('/projects', projectRoutes(pool, { geocode: deps.geocode }));
 
   // ---- READ: the list -------------------------------------------------------------------------------
   router.get('/:table', async (req, res) => {

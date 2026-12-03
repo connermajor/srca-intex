@@ -9,7 +9,8 @@
 // =====================================================================================================
 const PILLAR_OPTIONS = [['education', 'Education'], ['basic_human_needs', 'Clean Water and Shelter'], ['job_creation', 'Job Creation']];
 const STATUS_OPTIONS = [['planned', 'Planned'], ['active', 'Active'], ['paused', 'Paused'], ['completed', 'Completed']];
-const LIMITS = { name: 160, town: 80, province: 80 };
+const LIMITS = { name: 160, town: 80, province: 80, description: 400 };
+const { checkPublicText } = require('./public-text');
 
 const oneLine = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim() : '');
 
@@ -48,6 +49,11 @@ function validateProject(body = {}) {
     if (n === null || n < 0 || n > 9_999_999_999) errors.project_budget_usd = 'Enter the budget as a plain number in US dollars, for example 2500.50, or leave it blank.';
     else values.project_budget_usd = Math.round(n * 100) / 100;
   }
+
+  // A sentence or two for the project's card on the public map. Public text: no contact details (src/lib/public-text.js).
+  const description = checkPublicText(body.project_public_description, { max: LIMITS.description, label: 'Public Description' });
+  values.project_public_description = description.ok ? description.value : String(body.project_public_description || '');
+  if (!description.ok) errors.project_public_description = description.error;
 
   // The place. Town and province go together; the map position is optional but latitude and longitude go together.
   const town = oneLine(body.location_town), province = oneLine(body.location_province);

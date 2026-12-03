@@ -6,7 +6,7 @@
 // =====================================================================================================
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startApp, browser } = require('./helpers');
+const { startApp, browser, plainText } = require('./helpers');
 
 if (!process.env.TEST_DATABASE_URL) {
   console.log('Skipping map tests: set TEST_DATABASE_URL to a throwaway PostgreSQL database to run them.');
@@ -65,11 +65,12 @@ test('GET /api/map counts only approved entries and lists only consented photos'
   assert.deepEqual(site.metrics.map((m) => [m.type, m.value]), [['students_registered', 30]], 'metrics are summed over approved entries only');
   assert.deepEqual(site.pillars, ['education']);
 
-  const shown = site.recent.flatMap((e) => e.photos.map((p) => p.id)).sort((a, b) => a - b);
-  assert.deepEqual(shown, [ids.approvedConsent, ids.notjpeg].sort((a, b) => a - b), 'only photos from approved entries WITH consent');
-  assert.ok(!shown.includes(ids.approvedNoConsent), 'no photo from an approved entry without consent');
-  assert.ok(!shown.includes(ids.pending) && !shown.includes(ids.rejected), 'no photo from an unapproved entry');
-  assert.equal(site.recent.length, 3, 'an approved entry without consent still shows, just without its photo');
+  // The project card's cover is a photo from an approved entry WITH consent; the photo route (below) serves only those.
+  const [card] = map.projects;
+  assert.ok([ids.approvedConsent, ids.notjpeg].includes(card.photo.id), 'the cover is a consented photo from an approved entry');
+  assert.equal(card.photoCount, 2, 'only the two consented, approved photos count as shared');
+  assert.deepEqual(card.photos.map((ph) => ph.id).sort(), [ids.approvedConsent, ids.notjpeg].sort(), 'the photo viewer gets only those two');
+  assert.doesNotMatch(res.text, /2026-11-20/, 'the exact day of an entry is never published');
 
   // No personal information or free text anywhere in the public JSON.
   assert.doesNotMatch(res.text, /Consent Person|Secret note|Mere Tome|private note|approvedConsent\.jpg/, 'no consent names, notes or storage keys');
@@ -102,8 +103,8 @@ test('the Where We Work page lists the places without JavaScript and shows no pe
   assert.match(res.text, /<h1>Where We Work<\/h1>/);
   assert.match(res.text, /href="#site-\d+"/, 'the list links to each place');
   assert.match(res.text, /Tetere School Fees/);
-  assert.match(res.text, /As of /);
-  assert.match(res.text, new RegExp(`/where-we-work/photos/${ids.approvedConsent}"`));
+  assert.match(plainText(res.text), /as of /i);
+  assert.match(res.text, new RegExp(`/where-we-work/photos/(${ids.approvedConsent}|${ids.notjpeg})"`), 'the card shows a consented cover photo');
   assert.doesNotMatch(res.text, new RegExp(`/where-we-work/photos/${ids.approvedNoConsent}"`));
   assert.doesNotMatch(res.text, /Consent Person|Secret note|Mere Tome|Hidden Project/);
   assert.match(res.text, /aria-current="page">Where We Work</, 'the main nav marks the page');
