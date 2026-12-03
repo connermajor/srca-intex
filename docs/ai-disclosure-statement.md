@@ -6,7 +6,7 @@
 
 ## 1. Summary
 
-We used AI tools, mainly Claude (Anthropic) through Claude Code, as a pair-programming and writing assistant on most parts of this project. AI wrote a large share of the first drafts of code, tests, documentation, and slides. The team decided what to build and why, chose the stack, set the rules the AI had to follow (for example, no secrets or personal data given to it and no AWS credentials touched by it), read and tested what it produced, ran every AWS step ourselves, and rejected or corrected AI output when it was wrong. We own everything we submit, and each of us can explain any part of it. [FILL: confirm this paragraph is true for the whole team; edit if not.]
+We used AI tools, mainly Claude (Anthropic) through Claude Code, as a pair-programming and writing assistant on most parts of this project. Sharon also used Gemini (Google) and ChatGPT (OpenAI) [CONFIRM: Sharon]. AI wrote a large share of the first drafts of code, tests, documentation, and slides. The team decided what to build and why, chose the stack, set the rules the AI had to follow (for example, no secrets or personal data given to it and no AWS credentials touched by it), read and tested what it produced, ran every AWS step ourselves, and rejected or corrected AI output when it was wrong. We own everything we submit, and each of us can explain any part of it. [FILL: confirm this paragraph is true for the whole team; edit if not.]
 
 ## 2. Tools Used
 
@@ -15,7 +15,7 @@ We used AI tools, mainly Claude (Anthropic) through Claude Code, as a pair-progr
 | Claude (Anthropic), through Claude Code on a laptop | Conner | Planning, code, tests, documentation, the logo files, the pitch skeleton, checks (details below) |
 | Amazon Bedrock (a Claude model), called from our own AWS account | Part of the product, not a tool a teammate uses | Suggesting an inquiry's type, pillar, owner and priority, and drafting a reply for staff to edit. Not running today: AWS refused model access for our account, so keyword rules are used (see section 8) |
 | Claude (Anthropic), through Claude Code | Heber | Design system and pages (home, About, Get Involved, the map, the staff dashboard and metrics), the data-model migration and notes, the lite CRM, the AI suggestion panel, and the custom-domain and HTTPS setup (from his own log entries) [CONFIRM: Heber] |
-| [FILL: Sharon, which AI tool or tools?] | Sharon | The brand palette, the homepage and navigation redesign, and applying the chosen logo (from her commits on 2026-12-01 and 12-02) [FILL: Sharon, confirm what the AI did for you] |
+| Gemini (Google) and ChatGPT (OpenAI) [CONFIRM: Sharon, is this right?] | Sharon | The brand palette, the homepage and navigation redesign, and applying the chosen logo (from her commits on 2026-12-01 and 12-02) [FILL: Sharon, confirm what the AI did for you] |
 
 The repository's `AI-DISCLOSURE.md` is the running log: one line per meaningful use, with what the AI did and what we did ourselves.
 
@@ -53,7 +53,7 @@ These are the areas where AI produced a first draft that a person then reviewed.
 - Set up the custom domain in the AWS and Squarespace consoles: the certificate, the DNS records, the HTTPS listener and the redirect.
 
 **Sharon** (from her commits; the log has no entries from her) [FILL: Sharon]
-- Moved the site to the official brand palette, redesigned the homepage and navigation, and applied the chosen logo. [FILL: Sharon, name the AI tool you used for this and say what it did and what you did yourself.]
+- Moved the site to the official brand palette, redesigned the homepage and navigation, and applied the chosen logo. [FILL: Sharon, say what Gemini and ChatGPT each did for this, and what you did yourself.]
 
 ## 4. What We Did Ourselves
 
@@ -120,7 +120,7 @@ The brief asks for AI features that save staff time, and requires the following.
 
 Each teammate writes a short paragraph in their own words. Honest and specific beats long.
 
-**Sharon:** I used [FILL: Sharon, the AI tool] for [CONFIRM: the official brand palette, the homepage and navigation redesign, and applying the chosen logo]. What I did myself: [FILL: Sharon]. One thing the AI got wrong, or that I changed: [FILL: Sharon].
+**Sharon:** I used Gemini and ChatGPT [CONFIRM: Sharon] for [CONFIRM: the official brand palette, the homepage and navigation redesign, and applying the chosen logo]. What I did myself: [FILL: Sharon]. One thing the AI got wrong, or that I changed: [FILL: Sharon].
 
 **Heber:** I used Claude Code to build and restyle the site's pages, the map, the CRM, the dashboard and the AI suggestion panel, and to build the 2NF and 3NF tabs and the migration from my own 1NF. I chose the direction (colors, photos and wording), checked every sentence about SR&C against what they told us, kept the accessibility contrast, and ran the accessibility, page-weight and test checks before merging. I designed the normalization steps myself and review the SQL before it merges. [CONFIRM: Heber, put this in your own words.] One thing the AI got wrong, or that I changed: [FILL: Heber].
 
