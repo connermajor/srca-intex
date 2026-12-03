@@ -55,5 +55,4 @@ Body: raw JPEG bytes, `Content-Type: image/jpeg`. `404` if the entry has not bee
 - **Editing an existing record and conflict choice.** The brief wants: if two people edit the same record before syncing, staff see both versions and choose. The phone already stores `conflict` status and the server contract reserves `409` plus a `base_version`, but there is no edit screen yet.
 - **Signing in from the field app.** Today the app expects a session cookie from the admin login. Needs a sign-in screen that works from `/field/`, and a plan for sessions that expire while a phone is offline (entries stay queued; the app asks to sign in again).
 - **Background Sync.** Sync runs when the app is open (on load, on reconnect, every 30 seconds, and the Send Now button). The browser Background Sync API could also send while the app is closed, but it only works on some browsers.
-- **PNG icons** for the install prompt, and a real SR&C logo.
 - **Real-phone testing** on a low-cost Android.
