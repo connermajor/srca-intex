@@ -76,7 +76,7 @@ test('the IS 404 screenshots are left out quietly, even when tracked', { skip },
 
 test('scanText: key formats are errors; env-var names, placeholders and test fixtures are not', () => {
   assert.equal(scanText(`const k = "${FAKE_AWS_KEY}";`, 'src/a.js').errors.length, 1);
-  assert.equal(scanText('-----BEGIN RSA PRIVATE KEY-----', 'src/a.js').errors.length, 1);
+  assert.equal(scanText(['-----BEGIN RSA', 'PRIVATE KEY-----'].join(' '), 'src/a.js').errors.length, 1);
   const calm = scanText("const p = process.env.DATABASE_PASSWORD;\nconst s = 'SESSION_SECRET';\nconst example = { password: 'your-password-here' };", 'src/a.js');
   assert.deepEqual([calm.errors.length, calm.warnings.length], [0, 0]);
   assert.equal(scanText("const password = 'hunter2hunter2';", 'src/a.js').warnings.length, 1, 'a hard-coded password is flagged for a person to look at');
@@ -84,8 +84,8 @@ test('scanText: key formats are errors; env-var names, placeholders and test fix
 });
 
 test('isForbiddenPath', () => {
-  for (const p of ['.env', 'a/.env.local', 'x.pem', 'infra/aws-resources.json', 'node_modules/a/b.js', '.DS_Store']) assert.ok(isForbiddenPath(p), p);
-  for (const p of ['.env.example', 'src/env.js', 'docs/environment.md', 'public/js/site.js']) assert.ok(!isForbiddenPath(p), p);
+  for (const p of ['.env', 'a/.env.local', 'x.key', 'infra/aws-resources.json', 'node_modules/a/b.js', '.DS_Store']) assert.ok(isForbiddenPath(p), p);
+  for (const p of ['database/certs/global-bundle.pem', '.env.example', 'src/env.js', 'docs/environment.md', 'public/js/site.js']) assert.ok(!isForbiddenPath(p), p);
 });
 
 test('a .pem of PUBLIC certificates is allowed (the database needs one), but a .pem holding a private key stops the build', { skip }, () => {
