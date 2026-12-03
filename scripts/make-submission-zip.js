@@ -51,7 +51,8 @@ function scanText(text, file) {
     for (const [what, re] of SECRET_FORMATS) if (re.test(content)) errors.push({ line: i + 1, what });
     if (!inTests) {
       const m = SUSPECT_ASSIGNMENT.exec(content);
-      if (m && !PLACEHOLDER.test(m[2]) && !PLACEHOLDER.test(content)) warnings.push({ line: i + 1, what: `a value assigned to "${m[1]}" (check it is not a real secret)` });
+      // A snake_case word (form_token, app_password) is a name, not a value. A real-looking value still gets flagged.
+      if (m && !PLACEHOLDER.test(m[2]) && !PLACEHOLDER.test(content) && !/^[a-z]+(_[a-z0-9]+)+$/.test(m[2])) warnings.push({ line: i + 1, what: `a value assigned to "${m[1]}" (check it is not a real secret)` });
     }
   });
   return { errors, warnings };

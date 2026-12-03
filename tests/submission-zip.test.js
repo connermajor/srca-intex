@@ -81,6 +81,7 @@ test('scanText: key formats are errors; env-var names, placeholders and test fix
   assert.deepEqual([calm.errors.length, calm.warnings.length], [0, 0]);
   assert.equal(scanText("const password = 'hunter2hunter2';", 'src/a.js').warnings.length, 1, 'a hard-coded password is flagged for a person to look at');
   assert.equal(scanText("const password = 'hunter2hunter2';", 'tests/auth.test.js').warnings.length, 0, 'but test fixtures are not');
+  assert.equal(scanText("const TOKEN_FIELD = 'form_token'; const q = \"ALTER ROLE x PASSWORD :'app_password'\";", 'src/a.js').warnings.length, 0, 'a snake_case name is not a secret value');
 });
 
 test('isForbiddenPath', () => {
