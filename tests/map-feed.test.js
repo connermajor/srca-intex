@@ -61,7 +61,7 @@ test('a project typed into the admin, with a saved position but no approved work
   const { map, text } = await getMap();
   assert.equal(map.sites.length, 0, 'no approved entry anywhere, so no pin');
   assert.doesNotMatch(text, /Typed In Only School/);
-  const page = (await browser(app.base).get('/where-we-work')).text;
+  const page = (await browser(app.base).get('/our-work')).text;
   assert.ok(page.includes('data-no-places'), 'the page says there are no places yet');
   assert.doesNotMatch(page, /Typed In Only School/);
 });
@@ -89,7 +89,7 @@ test('a place added from the phone appears once a reviewer approves its work, at
   assert.deepEqual(site.projects.map((p) => p.name), ['Malu\'u Water Tank']);
 
   // Nothing private: no raw reading, no note, no consent names, no reviewer.
-  const page = (await browser(app.base).get('/where-we-work')).text;
+  const page = (await browser(app.base).get('/our-work')).text;
   for (const out of [text, page]) {
     assert.doesNotMatch(out, /8\.355|8\.357|160\.639|160\.644|9\.9000|10\.500/, 'no single GPS reading');
     assert.doesNotMatch(out, /Mere Tome|Joseph|her house|Eddie|Reviewer|editor@srca/, 'no note, consent name or staff');
@@ -109,5 +109,5 @@ test('a saved town position wins over the phone readings, and reopening every en
     WHERE p.project_name = 'Malu''u Water Tank' AND fe.field_entry_review_status = 'approved'`);
   for (const { id } of rows) assert.equal((await decide(id, 'reopen')).status, 302);
   assert.equal((await getMap()).map.sites.length, 0, 'no approved work left, so no pin');
-  assert.ok((await browser(app.base).get('/where-we-work')).text.includes('data-no-places'), 'the page is back to "no places yet"');
+  assert.ok((await browser(app.base).get('/our-work')).text.includes('data-no-places'), 'the page is back to "no places yet"');
 });

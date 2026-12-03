@@ -1,5 +1,5 @@
 // =====================================================================================================
-// public/js/map.js: the "Where We Work" map tool (views/partials/map-tool.ejs), on /where-we-work and the home page.
+// public/js/map.js: the "Our Work" map tool (views/partials/map-tool.ejs), on /our-work and the home page.
 //
 // The page already has every project card (photo, description, numbers) in its HTML. This script ADDS:
 //   1. the map (Leaflet, self-hosted in /vendor/leaflet): one labelled pin per place, showing each pillar's icon
@@ -285,7 +285,7 @@
   });
 
   render();
-  // A link straight to a place or a project (/where-we-work#site-3, #project-12) opens it.
+  // A link straight to a place or a project (/our-work#site-3, #project-12) opens it.
   var hash = /^#(site|project)-(\d+)$/.exec(location.hash);
   if (hash && hash[1] === 'site') choosePlace(Number(hash[2]));
   if (hash && hash[1] === 'project' && projectsById[Number(hash[2])]) {

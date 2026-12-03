@@ -1,4 +1,4 @@
-// src/lib/public-text.js: checks text that staff write FOR THE PUBLIC, such as a project's description on the Where We Work map.
+// src/lib/public-text.js: checks text that staff write FOR THE PUBLIC, such as a project's description on the Our Work map.
 // We cannot detect a person's name, so the form asks for none; we CAN refuse the obvious leaks: an email address or a phone number.
 
 /**

@@ -1,8 +1,8 @@
-Last updated: [date]
+Last updated: 3 December 2026
 
 Solomon Rise & Care Association ("SR&C", "we") helps families in the Solomon Islands with education, clean water and shelter, and jobs. This page explains what information we collect through this website and our field app, why, who can see it, how long we keep it, and what choices you have. We collect only what we need.
 
-Who to ask: [Named contact person, role], at [email address] [and phone or Messenger link].
+Who to ask: the SR&C team, through the Ask a Question form on our Get Involved page. A person reads every message.
 
 ## 1. What We Collect
 
@@ -22,9 +22,9 @@ Information about the people we serve, recorded by our field staff. Field staff 
 
 Staff accounts. For our own staff we keep a name, email, role, and sign-in security information (a password stored in scrambled form, and an authenticator-app secret stored encrypted). We keep a log of staff sign-ins and changes to protect the people whose information we hold.
 
-Technical information. We use your internet address briefly to limit spam and password guessing. We do not store it with your inquiry. [Staff sign-in and change logs do include the address staff connected from.]
+Technical information. We use your internet address briefly to limit spam and password guessing. We do not store it with your inquiry. Staff sign-in and change logs do include the address staff connected from.
 
-What we do not collect. We do not use advertising trackers. Visitors to the public pages do not receive a cookie. Staff receive one sign-in cookie. [If analytics are added later, update this section first.]
+What we do not collect. We do not use advertising trackers. Visitors to the public pages do not receive a cookie. Staff receive one sign-in cookie. If we ever add analytics, we will update this page first.
 
 ## 2. Why We Use It
 
@@ -47,13 +47,13 @@ Our website and database run on Amazon Web Services in the United States (Oregon
 
 ## 5. How Long We Keep It
 
-[SR&C to confirm these periods.]
-- Inquiries: [3 years] after the last contact, then deleted or made anonymous.
+These are the periods we start with, and we review them once a year.
+- Inquiries: 3 years after the last contact, then deleted or made anonymous.
 - Newsletter list: until you unsubscribe.
-- Field entries and approved results: [for as long as SR&C reports on that program]. Names of people who gave consent are kept for as long as the story or photo is used.
+- Field entries and approved results: for as long as SR&C reports on that program. Names of people who gave consent are kept for as long as the story or photo is used.
 - Photos and stories: until consent is withdrawn, or the program ends.
-- Backups: kept for [7] days, then replaced.
-- Sign-in and change logs: [2 years].
+- Backups: kept for 7 days, then replaced.
+- Sign-in and change logs: 2 years.
 
 ## 6. Your Choices and Rights
 
@@ -64,7 +64,7 @@ You can ask us to:
 - stop emailing you (every newsletter has an unsubscribe link), or
 - withdraw consent for a story or photo. If you are shown or quoted in one, you (or your parent or guardian) can ask us at any time, in person, through an SR&C staff member, or at the contact above. We take it off the website straight away.
 
-Contact [named person] at [email]. We aim to reply within [30 days]. We will treat your request the same way wherever you live.
+Contact the SR&C team through the Ask a Question form on our Get Involved page. We aim to reply within 30 days. We will treat your request the same way wherever you live.
 
 Please be aware: once a photo or story has been public, we cannot recall copies others have already saved. That is why we only publish with consent and keep it to what is needed.
 
@@ -74,7 +74,7 @@ Our website is not aimed at children, and the inquiry form is for adults. Field 
 
 ## 8. Security
 
-We protect information with: encrypted connections (HTTPS); staff sign-in with a password and a code from an authenticator app; roles so people see only what they need; a record of who signed in and who changed what; a private database that is not reachable from the internet and accounts that can only do what they need; and daily backups. No system is perfectly secure. If something goes wrong that could affect you, we will tell you [and the affected people] as soon as we can.
+We protect information with: encrypted connections (HTTPS); staff sign-in with a password and a code from an authenticator app; roles so people see only what they need; a record of who signed in and who changed what; a private database that is not reachable from the internet and accounts that can only do what they need; and daily backups. No system is perfectly secure. If something goes wrong that could affect you, we will tell you as soon as we can.
 
 ## 9. Changes
 
@@ -82,4 +82,4 @@ If we change this policy we will update the date at the top and, for important c
 
 ## 10. Contact
 
-[Named contact], Solomon Rise & Care Association, [address], [email], [phone or Messenger link].
+Solomon Rise & Care Association, Honiara, Solomon Islands. Reach the team through the Ask a Question form on our Get Involved page.
