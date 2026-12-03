@@ -42,7 +42,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 
 ## Conner
 
-**Working on now:** getting email switched on (waiting on the DNS records), the IS 404 submission, and Thursday's final assembly.
+**Working on now:** nothing in progress; resting before Thursday. Today's list is in `docs/PLAN-THURSDAY.md` ("Conner's list for Thursday"): live-site and iPhone checks, the demo data, the sign-off test, email if the DNS records arrive, the AI statement, then the zip and the submission.
 
 **Done and merged**
 - [x] Repo, protected `main`, CI, local setup guide (#1, #7)
@@ -71,19 +71,33 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 - [x] IS 404 handoff corrected against the real deployment, rolling deploys and log streaming in the deploy script, one-run evidence script (#56)
 - [x] Pitch deck and judge Q&A filled in with the facts that are true (#57)
 - [x] Email: SES setup script, DNS checker, deploy flags, click-by-click guide (#60, #61)
-- [x] Page Text (site management) built: **PR #53 open, waiting on Heber** for migration 004
+- [x] Page Text (site management): staff edit the three pillar pages with drafts, publishing and history; merged and live (#53)
+- [x] Our Businesses page and the About page's legal status, partners and leadership (#65)
+- [x] Backup restore test, with the result written into the handoff, runbook, setup guide, pitch and Q&A (#67)
+- [x] IS 404 handoff PDF: every blank filled from the real CloudShell evidence and the final 14-page PDF built (#56, #67; kept on Conner's computer because it shows the AWS account number)
+- [x] AI wording: AWS refused model access, keyword rules today, why no other AI service was added, what SR&C does later (#68)
+- [x] Friday demo run sheet and Thursday submission checklist (#69)
+- [x] Assigned-staff email ("Assigned to you") and new inquiries going to an existing owner; staff sign-off test script (#70)
+- [x] AI disclosure statement drafted for everyone, with CONFIRM and FILL markers (#71)
+- [x] Docs and pitch describe the three people finishing the project; Heber recorded as Scrum Master (#66, #67)
 
 **Still to do**
 - [x] Spending alarm: budget `srca-project-cap` ($100 a month, alerts at $25, $50, $75 and $90) exists
 - [x] Headline numbers on the home page calculated from approved entries
 - [x] Two-step sign-in tested on the live site with a real phone's authenticator app (set up, signed out, signed in again with a code)
-- [ ] Real-phone test: install the field app, record entries in airplane mode, reconnect, check the review queue
+- [ ] Real-phone test: install the field app, record entries in airplane mode, reconnect, check the review queue (20 minutes)
 - [ ] Email: get the six DNS records added (Heber), run `node scripts/check-email-dns.js` until OK, then `aws-50-ses.ps1`, send a test, screenshot the headers, deploy with `-EmailFrom`
 - [x] AI model: **not available** (AWS refused every model for our account, 2026-12-03). Decided not to add another AI service; documented in `docs/ai/ai-services.md` and the disclosure statement
 - [x] Redeploy done 2026-12-03 (Health Green, rolling): the new field app, Page Text, the CRM AI panel, project cards, Our Businesses and About additions are live. Email and an AI model stay off
 - [x] Backup restore test with a screenshot (2026-12-03)
 - [x] IS 404 handoff blanks all filled and the final PDF built. The evidence screenshots stay on Conner's computer on purpose (they show the AWS account number); they are not committed
-- [ ] Delete the temporary AWS access key and the teammates' users after the project
+- [ ] Check the live site on a phone on cellular, then add the two demo projects and check Field Review (15 minutes; `docs/DEMO-RUN-SHEET.md`)
+- [ ] Staff sign-off test with a stand-in tester (40 minutes; `docs/STAFF-SIGNOFF-TEST.md`)
+- [ ] Chase Heber (DNS records, Excel with surrogate keys and `page_versions`, burndown and time) and Sharon (FigJam PNG with matrix part 2, total time, design review)
+- [ ] Your parts of the AI statement, and make sure the others finish theirs (30 minutes)
+- [ ] Last pass on the pitch blanks, then rehearse the demo twice on a non-Domo laptop (70 minutes)
+- [ ] Build the zip last (`node scripts/make-submission-zip.js --verify`) and submit the six items by 10 PM (`docs/SUBMISSION.md`)
+- [ ] After the project: delete the temporary AWS access key and the teammates' users
 
 ---
 
