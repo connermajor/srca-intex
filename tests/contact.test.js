@@ -74,7 +74,7 @@ test('the Get Involved page: ways to help, named-contact placeholders, Messenger
   assert.match(html, /name="consent_to_contact"[^>]*required/); assert.doesNotMatch(html, /name="consent_to_contact"[^>]*checked/);
   assert.match(html, /Name coming soon/); assert.match(html, /Messenger/); assert.match(html, /href="\/privacy"/);
   assert.match(html, /There is no donation page/);
-  assert.match(html, /<script src="\/js\/get-involved.js" defer><\/script>/);
+  assert.match(html, /<script[^>]*src="\/js\/get-involved\.js(\?v=[0-9a-f]+)?"/, 'the page loads its script (the address may carry a version stamp, and the tag may gain attributes)');
   assert.doesNotMatch(html, /name="involvement"[^>]*checked/, 'nothing is chosen for the visitor');
 });
 
