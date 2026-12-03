@@ -2,7 +2,7 @@
 
 *Due with everything else on Thursday 12/3, 11:59 PM. The brief says: "Include an AI disclosure statement explaining what you used AI for and what you did yourselves." This draft is built from our running log (`AI-DISCLOSURE.md`) and from the project history, so every claim here can be checked. **Red `[FILL ...]` items are for each teammate to complete about their own work. Do not submit while any remain, and delete any sentence that is not true for you.***
 
-**Team:** Sharon, Heber, Conner. A fourth teammate, Carlos, was on the team at the start and is no longer working on the project [FILL: Conner, confirm the wording and add the date]. **Project:** the SR&C website, admin site, and field app.
+**Team:** Sharon, Heber, Conner. A fourth teammate, Carlos, was on the team at the start and is no longer working on the project [FILL: Conner, add the date if you want it stated]. **Project:** the SR&C website, admin site, and field app.
 
 ## 1. Summary
 
@@ -53,7 +53,7 @@ These are the areas where AI produced a first draft that a person then reviewed.
 - **Review.** Every change reached the main branch through a pull request that was read and approved by a team member, with automated checks passing.
 - **AWS.** Only people touched the AWS console and credentials. We ran every AWS step ourselves. [FILL: who did which step, and what you changed from the guide.]
 - **Data.** Heber designed the data model (the normalization workbook, the ERD, and the SQL script). [FILL: Heber, describe your own work and any AI help.]
-- **Product ownership and process.** Sharon led the problem/solution matrix and the daily FigJam submissions. [FILL: who has run Trello, the burndown and time tracking since Carlos stopped, and who is the Scrum Master now.]
+- **Product ownership and process.** Sharon led the problem/solution matrix and the daily FigJam submissions. Heber is the Scrum Master, and Sharon is the Product Owner; both also build. Carlos held the Scrum Master role at the start and stopped working on the project. [FILL: Heber, confirm who has run the Trello burndown and time tracking since.]
 - **Testing on real devices.** [FILL: who tested the sign-in QR code with an authenticator app, and who tried the field app on an Android phone, and what you found.]
 - **Pitch and rehearsal.** [FILL: who rehearsed what, and what you changed from the skeleton.]
 

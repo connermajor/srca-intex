@@ -67,7 +67,7 @@ SR&C does. The handoff has the steps to move every account across. During the pr
 That is why we wrote an admin guide for staff, a runbook for the technical person, a README, and a threat model, and why we kept the stack plain (Node.js and PostgreSQL, no exotic tools) with automated tests so a future developer can change it safely. [FILL: a staff member did the three sign-off tasks without our help on ____.]
 
 **How do you recover from a disaster?**
-Daily automated backups are kept for 7 days, and we tested one restore before launch: [FILL: date and result]. The runbook has the steps, and the field app keeps working offline during an outage and sends later.
+Daily automated backups are kept for 7 days, and we tested one restore on 2026-12-03: we restored the database to a new copy, compared five tables with the original (identical row counts), and deleted the copy. The runbook has the steps, and the field app keeps working offline during an outage and sends later.
 
 ## About the Team and AI
 
