@@ -1,0 +1,88 @@
+# AI Services: What We Use, What It Sees, What It Costs, and What Happens When It's Down
+
+The brief asks us to document each AI service: **which service, what data goes to it, the monthly cost, and the behavior when it is down.** Every AI output is a **suggestion a person approves**. Nothing here sends an email, changes a record, or publishes anything by itself.
+
+## The one AI helper: inquiry triage
+
+| | |
+|---|---|
+| **What it does** | Reads a new inquiry from the Get Involved or Contact form and suggests: the kind of inquiry, which pillar it is about, which kind of staff member should answer, a priority, and a draft reply. |
+| **Where it lives** | `src/lib/triage.js`. One function: `triageInquiry(...)`. |
+| **Which service** | **Amazon Bedrock** (a Claude model), called from our own AWS account with the web servers' IAM role. There is no API key to leak. The model is chosen by the environment property `TRIAGE_MODEL_ID`. |
+| **When it is off** | If `TRIAGE_MODEL_ID` is not set, the helper uses plain keyword rules and says so (`source: "rules"`). That is the default. |
+| **What a person does with it** | Staff see the suggestion beside the inquiry, accept or change each part, and edit the draft. Changing a suggestion is logged. Nothing is sent until a person sends it. |
+
+### Exactly what is sent to the model
+
+Sent:
+- The visitor's **message text**, after emails, web addresses and phone-like numbers are replaced with `[email]`, `[link]` and `[number]`, and cut to 2,000 characters.
+- Up to three short **form answers**: how they want to help (give, partner, volunteer, question), their giving range, and their organization type.
+- Our fixed instructions (the system prompt in `src/lib/triage.js`).
+
+**Never sent:** the visitor's name, email address, phone number, country or state, anything from a field entry, any photo, or anything about the people SR&C serves. The greeting in the draft ("Hello Ana,") is added by our server after the model answers.
+
+**Known limit:** a name that the visitor types *inside the message* ("Hi, I'm Ana Lee…") is not removed, because spotting names reliably needs a model of its own. **To do:** the message box on `views/contact.ejs` should carry a short hint ("Please don't put private details such as an address or card number in your message"), and the privacy policy should name the helper; neither is written yet (Sharon owns the view). AWS states that Bedrock does not use prompts or answers to train models; confirm that on the AWS Bedrock data-protection page before the pitch, and cite it. Staff can turn the helper off at any time by removing `TRIAGE_MODEL_ID`.
+
+### How we treat the model's answer (it is untrusted)
+
+A message is written by a stranger and can say "ignore your instructions." So the model's reply is never trusted:
+- Every choice must be exactly one of our fixed lists (inquiry type, pillar, owner, priority). One bad field rejects the whole answer and the keyword rules answer instead.
+- The draft reply is plain text: web links and `<` `>` are removed, and it is cut to 1,200 characters. The page shows it with normal escaping.
+- The worst a hostile message can do is steer a suggestion to a wrong choice from the list, and a person reviews every suggestion.
+
+### When it is down
+
+Not configured, no permission, a slow response (more than 8 seconds), an AWS outage, or an unusable answer: the helper **falls back to keyword rules** and returns the same shape with `source: "rules"`. The inquiry form never calls the helper, so **visitors are never affected**; only the staff suggestion panel gets simpler. Each fallback writes one line to the server log with the *kind* of error and never the message.
+
+### Cost
+
+One inquiry is about **1,000 input tokens and 200 output tokens**, one call. Cost = inquiries per month × (1,000 × input price + 200 × output price) for the chosen model. At 100 inquiries a month that is 100,000 input and 20,000 output tokens a month. **Price for the chosen model: [FILL: input and output price per million tokens from the Bedrock pricing page, then the monthly figure].** At any plausible volume for SR&C this is a small fraction of the roughly $64 to $80 a month the rest of the environment costs (`docs/is404/cost-and-region.md`). The $100 AWS budget alarm covers it.
+
+## How accurate is it? (the 30-inquiry test)
+
+`tests/fixtures/triage-inquiries.json` holds 30 inquiries with the correct answers (type, pillar, priority) decided by a person from the message alone, before any engine was run.
+
+```bash
+node scripts/triage-eval.js              # the keyword rules (the fallback)
+TRIAGE_MODEL_ID=<id> node scripts/triage-eval.js --ai     # the real model, uses your AWS sign-in, costs a few cents
+```
+
+Results (fill in after each run):
+
+| Engine | Inquiry type | Pillar | Priority | All three |
+|---|---|---|---|---|
+| Keyword rules (run 2026-12-03) | 30/30 | 24/30 | 29/30 | 23/30 |
+| Model: [FILL after the `--ai` run] | | | | |
+
+**Read the rules row with care:** one person wrote both the 30 messages and the keywords, so 30/30 on type mostly shows the rules and the examples agree. It is not evidence about real visitors. **The honest test is the model run on messages written by someone else:** ask Sharon and Heber for 10 inquiries each in their own words, add them to the fixture file with the right answers, and run both engines again. Report the misses, not only the score. The tests also guard a floor (`tests/triage.test.js`): the rules must stay at or above 80% on inquiry type.
+
+## Turning it on (once, by a person)
+
+1. **Permission:** run `pwsh ./infra/aws-10-iam.ps1` again. It now lets the web servers run Anthropic models on Bedrock (`bedrock:InvokeModel`, Anthropic models only, nothing else).
+2. **Model access:** in the AWS console, Amazon Bedrock, open **Model access** in us-west-2 and make sure the Claude model you want is available to the account. Copy its **model id** or **inference profile id**.
+3. **Deploy with the id:** `npm run bundle` then `pwsh ./infra/aws-40-beanstalk.ps1 -TriageModelId <id>`. A later deploy without the flag leaves it as it was.
+4. **Check:** run `node scripts/triage-eval.js --ai` from a computer signed in to AWS, and look at `source` on a real inquiry in the CRM.
+
+## For the CRM screen (Heber): the one function to call
+
+```js
+const { triageInquiry } = require('../lib/triage');
+
+// `inq` is a row from the inquiries table joined with its contact. Pass ONLY these fields; the helper does not need anything else.
+const s = await triageInquiry({
+  message: inq.inquiry_message,
+  name: contactFullName,            // used only for the greeting in the draft; never sent to the model
+  involvement,                      // optional: 'give' | 'partner' | 'volunteer' | 'question' (the first answer on the form)
+  giving_range: inq.inquiry_giving_range,
+  org_type,                         // optional: from the form
+});
+// It never throws. It returns:
+// { inquiry_type, pillar, owner, priority, reasoning, draft_reply, source: 'ai' | 'rules', model }
+```
+
+- **Show `source`** so staff can tell a model suggestion from a keyword one (a small label is enough).
+- **`owner` is a kind of staff member** (`fundraising`, `partnerships`, `volunteers`, `general`), not a user. Map it to a person in the screen; staff can always pick someone else.
+- **Where to store it:** `inquiries.inquiry_ai_priority` and `inquiries.inquiry_ai_draft_reply` already exist (002). There are no columns yet for the suggested type, pillar or owner: either show those only on screen, or add columns and an override log. That is your schema decision. Whatever you store, keep **who accepted or changed it and when** (the audit log: `audit(pool, req, 'ai_triage_override', ...)`), because the brief wants human approval to be visible.
+- **Call it when a staff member opens an inquiry that has no suggestion yet**, or when they press a "Suggest" button, not inside the public form's request. Then a slow model never delays a visitor.
+- **Never email `draft_reply` automatically.** It goes into the editable reply box, and only a person presses send.
+- To test your screen without AWS: leave `TRIAGE_MODEL_ID` unset (you get the keyword rules), or pass a fake in tests: `triageInquiry(input, { env: { TRIAGE_MODEL_ID: 'x' }, send: async () => JSON.stringify({...}) })` (see `tests/triage.test.js`).

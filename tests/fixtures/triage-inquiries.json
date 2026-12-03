@@ -1,0 +1,332 @@
+[
+ {
+  "id": 1,
+  "message": "I would like to give $50 a month toward school fees for children in Gizo. How do I set that up?",
+  "involvement": "give",
+  "giving_range": "under_500",
+  "expected": {
+   "inquiry_type": "donor",
+   "pillar": "education",
+   "priority": "medium"
+  }
+ },
+ {
+  "id": 2,
+  "message": "Our family has been moved by your clean water work. We want to donate a gift of $5,000 for rainwater tanks this year.",
+  "involvement": "give",
+  "giving_range": "2500_10000",
+  "expected": {
+   "inquiry_type": "donor",
+   "pillar": "basic_human_needs",
+   "priority": "medium"
+  }
+ },
+ {
+  "id": 3,
+  "message": "Hello, I read about your café and farm. I would like to contribute to your jobs program in memory of my father.",
+  "involvement": "give",
+  "giving_range": "500_2500",
+  "expected": {
+   "inquiry_type": "donor",
+   "pillar": "job_creation",
+   "priority": "medium"
+  }
+ },
+ {
+  "id": 4,
+  "message": "Where can I send a check? Also, is a donation tax deductible in the US?",
+  "involvement": "give",
+  "giving_range": "not_sure",
+  "expected": {
+   "inquiry_type": "donor",
+   "pillar": null,
+   "priority": "medium"
+  }
+ },
+ {
+  "id": 5,
+  "message": "The Hartwell Family Foundation is exploring grants for water and sanitation in the Pacific. Our next funding cycle closes soon and we would like to talk to a program officer.",
+  "involvement": "partner",
+  "giving_range": "over_50000",
+  "expected": {
+   "inquiry_type": "funder",
+   "pillar": "basic_human_needs",
+   "priority": "high"
+  }
+ },
+ {
+  "id": 6,
+  "message": "We are a small family trust interested in funding education, in particular scholarships. Could you send a proposal outline?",
+  "involvement": "partner",
+  "giving_range": "10000_50000",
+  "expected": {
+   "inquiry_type": "funder",
+   "pillar": "education",
+   "priority": "high"
+  }
+ },
+ {
+  "id": 7,
+  "message": "Our grant maker supports livelihood and microloan projects in Melanesia. Please send your latest accountability report.",
+  "involvement": "partner",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "funder",
+   "pillar": "job_creation",
+   "priority": "high"
+  }
+ },
+ {
+  "id": 8,
+  "message": "I am a professor at a university in Utah. My capstone students need a real client project for next semester. Could they build something for you?",
+  "involvement": "partner",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "university",
+   "pillar": "education",
+   "priority": "medium"
+  }
+ },
+ {
+  "id": 9,
+  "message": "Our school program runs a semester course on global health and we would like our students to partner with a water project.",
+  "involvement": "partner",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "university",
+   "pillar": "basic_human_needs",
+   "priority": "medium"
+  }
+ },
+ {
+  "id": 10,
+  "message": "I lead a student group at college and we want to run a fundraiser and an internship exchange.",
+  "involvement": "volunteer",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "university",
+   "pillar": null,
+   "priority": "medium"
+  }
+ },
+ {
+  "id": 11,
+  "message": "Our company wants to sponsor a project. We have 200 employees and a corporate giving budget.",
+  "involvement": "partner",
+  "giving_range": "10000_50000",
+  "expected": {
+   "inquiry_type": "business",
+   "pillar": null,
+   "priority": "medium"
+  }
+ },
+ {
+  "id": 12,
+  "message": "We manufacture solar panels and would like to make an in-kind equipment donation for your clinics and homes.",
+  "involvement": "partner",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "business",
+   "pillar": "basic_human_needs",
+   "priority": "medium"
+  }
+ },
+ {
+  "id": 13,
+  "message": "I own a small business that sells coffee. We could buy from your farm as a wholesale customer.",
+  "involvement": "partner",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "business",
+   "pillar": "job_creation",
+   "priority": "medium"
+  }
+ },
+ {
+  "id": 14,
+  "message": "I am a retired teacher. I would like to volunteer and mentor teachers in the islands for a month.",
+  "involvement": "volunteer",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "volunteer_mentor",
+   "pillar": "education",
+   "priority": "low"
+  }
+ },
+ {
+  "id": 15,
+  "message": "I am an engineer and I can lend my skills to design water tanks. I can travel to Honiara next year.",
+  "involvement": "volunteer",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "volunteer_mentor",
+   "pillar": "basic_human_needs",
+   "priority": "low"
+  }
+ },
+ {
+  "id": 16,
+  "message": "I run a bakery and would love to mentor your café team on running a small business.",
+  "involvement": "volunteer",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "volunteer_mentor",
+   "pillar": "job_creation",
+   "priority": "low"
+  }
+ },
+ {
+  "id": 17,
+  "message": "Could I bring a group of eight from our church to visit and help for two weeks?",
+  "involvement": "volunteer",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "volunteer_mentor",
+   "pillar": null,
+   "priority": "low"
+  }
+ },
+ {
+  "id": 18,
+  "message": "How do I unsubscribe from your newsletter?",
+  "involvement": "question",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "other",
+   "pillar": null,
+   "priority": "low"
+  }
+ },
+ {
+  "id": 19,
+  "message": "Is the website available in Pijin?",
+  "involvement": "question",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "other",
+   "pillar": null,
+   "priority": "low"
+  }
+ },
+ {
+  "id": 20,
+  "message": "I saw your page. What is the history of Solomon Rise & Care and who founded it?",
+  "involvement": "question",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "other",
+   "pillar": null,
+   "priority": "low"
+  }
+ },
+ {
+  "id": 21,
+  "message": "Can I interview someone on your staff for my school newspaper? We publish on Friday, so it is urgent.",
+  "involvement": "question",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "other",
+   "pillar": null,
+   "priority": "high"
+  }
+ },
+ {
+  "id": 22,
+  "message": "Do you have a mailing address for your office in Utah?",
+  "involvement": "question",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "other",
+   "pillar": null,
+   "priority": "low"
+  }
+ },
+ {
+  "id": 23,
+  "message": "I want to donate right away. My company matches gifts and the deadline is this week, about $20,000 toward your tanks.",
+  "involvement": "give",
+  "giving_range": "10000_50000",
+  "expected": {
+   "inquiry_type": "donor",
+   "pillar": "basic_human_needs",
+   "priority": "high"
+  }
+ },
+ {
+  "id": 24,
+  "message": "Our foundation needs your application by Friday for the education grant round, with budget for 40 scholarships.",
+  "involvement": "partner",
+  "giving_range": "over_50000",
+  "expected": {
+   "inquiry_type": "funder",
+   "pillar": "education",
+   "priority": "high"
+  }
+ },
+ {
+  "id": 25,
+  "message": "Hi! I am a nursing student and want to volunteer with a clinic on a visit.",
+  "involvement": "volunteer",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "volunteer_mentor",
+   "pillar": null,
+   "priority": "low"
+  }
+ },
+ {
+  "id": 26,
+  "message": "We want to give monthly, $25, for jobs and training for young people.",
+  "involvement": "give",
+  "giving_range": "under_500",
+  "expected": {
+   "inquiry_type": "donor",
+   "pillar": "job_creation",
+   "priority": "medium"
+  }
+ },
+ {
+  "id": 27,
+  "message": "Do you take donations of used laptops for classrooms? Our company is upgrading.",
+  "involvement": "partner",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "business",
+   "pillar": "education",
+   "priority": "medium"
+  }
+ },
+ {
+  "id": 28,
+  "message": "I would like to know more about how many people have clean water now and whether the numbers are checked.",
+  "involvement": "question",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "other",
+   "pillar": "basic_human_needs",
+   "priority": "low"
+  }
+ },
+ {
+  "id": 29,
+  "message": "A professor friend told me to write. Our university could fund a joint research study on school attendance.",
+  "involvement": "partner",
+  "giving_range": "",
+  "expected": {
+   "inquiry_type": "university",
+   "pillar": "education",
+   "priority": "medium"
+  }
+ },
+ {
+  "id": 30,
+  "message": "Please call me about starting a gift from my family trust. Email me at test@example.com or +1 801 555 0100.",
+  "involvement": "give",
+  "giving_range": "2500_10000",
+  "expected": {
+   "inquiry_type": "donor",
+   "pillar": null,
+   "priority": "medium"
+  }
+ }
+]

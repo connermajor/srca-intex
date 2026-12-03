@@ -19,6 +19,7 @@
 .PARAMETER Delete      Shut the environment down (stops the servers and the load balancer). Asks you to type the environment name.
 .PARAMETER BundlePath  The zip to deploy. Default: the newest dist/srca-intex-*.zip.
 .PARAMETER SiteUrl     The site's public address, passed to the site as SITE_URL (used in its emails). Default: https://www.solomonrise-care.org
+.PARAMETER TriageModelId  The Amazon Bedrock model (or inference profile) id the AI inquiry helper uses, passed to the site as TRIAGE_MODEL_ID. Leave it out and the helper uses its plain keyword rules; a deploy without it never removes a value set earlier. See docs/ai/ai-services.md.
 .PARAMETER Yes         Skip the "are you sure" question for creating.
 .EXAMPLE
   npm run bundle
@@ -27,7 +28,7 @@
 #>
 [CmdletBinding()]
 param([string]$Region = 'us-west-2', [string]$AwsProfile, [string]$AppName = 'srca-intex', [string]$EnvName = 'srca-intex-prod',
-      [string]$InstanceType = 't3.micro', [string]$BundlePath, [string]$SiteUrl = 'https://www.solomonrise-care.org', [int]$PollSeconds = 20, [int]$MaxWaitMinutes = 30,
+      [string]$InstanceType = 't3.micro', [string]$BundlePath, [string]$SiteUrl = 'https://www.solomonrise-care.org', [string]$TriageModelId, [int]$PollSeconds = 20, [int]$MaxWaitMinutes = 30,
       [switch]$CheckOnly, [switch]$Delete, [switch]$Yes)
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
@@ -102,6 +103,8 @@ $plain = [ordered]@{
   NODE_ENV = 'production'; DATABASE_HOST = $res.dbEndpoint; DATABASE_PORT = '5432'; DATABASE_NAME = 'srca'; DATABASE_TLS_MODE = 'verify-full'
   DATABASE_INIT = 'off'; MFA_REQUIRED = 'true'; EMAIL_TRANSPORT = 'console'; AWS_REGION = $Region; PHOTO_BUCKET = $res.photoBucket; SITE_URL = $SiteUrl.TrimEnd('/')
 }
+# Only when asked: with no value, the AI helper stays off (keyword rules). Omitting it on a later deploy leaves an earlier value alone.
+if ($TriageModelId) { $plain['TRIAGE_MODEL_ID'] = $TriageModelId.Trim() }
 $secretRefs = [ordered]@{
   DATABASE_USER = "$($res.dbAppSecretArn):username"; DATABASE_PASSWORD = "$($res.dbAppSecretArn):password"
   SESSION_SECRET = "$($res.appSettingsSecretArn):SESSION_SECRET"; MFA_ENCRYPTION_KEY = "$($res.appSettingsSecretArn):MFA_ENCRYPTION_KEY"
