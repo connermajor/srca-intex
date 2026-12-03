@@ -55,3 +55,11 @@ test('an unexpected DNS failure is raised, not hidden as "missing"', async () =>
   const broken = { ...fake(GOOD), resolveCname: async () => { throw Object.assign(new Error('network down'), { code: 'ECONNREFUSED' }); } };
   await assert.rejects(checkRecords(RECORDS, broken), /network down/);
 });
+
+test('SAFETY: two DMARC records on one name are flagged (adding one next to the registrar\'s own would break DMARC), and an existing different one is WRONG, not OK', async () => {
+  const two = { ...GOOD, 'TXT _dmarc.example.org': [['v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s'], ['v=DMARC1; p=none; fo=1; rua=mailto:r@example.org']] };
+  const out = await checkRecords(RECORDS, fake(two));
+  assert.equal(out.results[3].status, 'OK'); assert.equal(out.warnings.length, 1); assert.match(out.warnings[0], /_dmarc\.example\.org.*2 DMARC records/);
+  const existing = await checkRecords(RECORDS, fake({ ...GOOD, 'TXT _dmarc.example.org': [['v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s']] }));
+  assert.equal(existing.results[3].status, 'WRONG'); assert.deepEqual(existing.warnings, []);
+});
