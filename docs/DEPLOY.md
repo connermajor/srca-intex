@@ -71,7 +71,7 @@ pwsh ./infra/aws-40-beanstalk.ps1
 
 Type `y` when it asks. It uploads the zip, registers it as a new version, deploys it, and waits. It ends with **`Health: Green`** and the address. If it says anything other than Green, wait two minutes and open the environment in the console (Elastic Beanstalk, `srca-intex-prod`, **Events**).
 
-**Then look at the live site:** open https://www.solomonrise-care.org and a page you changed. Press **Ctrl+Shift+R** (Windows) or **Cmd+Shift+R** (Mac) to skip your browser's saved copy.
+**Then look at the live site:** open https://www.solomonrise-care.org and a page you changed. Stylesheet and script addresses carry a fingerprint (`?v=...`) that changes whenever the file does, so a deploy can no longer leave a browser with the new page and the old style. **If a page still looks broken right after a deploy** (images far too big, text in the wrong place), it is one of two things: your browser kept a copy from *before the fingerprints were added*, so press **Ctrl+Shift+R** (Windows) or **Cmd+Shift+R** (Mac) once; or the page is waiting on data that does not exist yet (the map, for example, appears only after at least one active project has a place with a latitude and longitude).
 
 ## 3. If Your Change Included a Database Change
 

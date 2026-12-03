@@ -16,6 +16,7 @@ const { icon } = require('./lib/icons');
 const { clip, fmtDate, titleCase } = require('./lib/format');
 const { photo } = require('./lib/photos');
 const { createPhotoStore } = require('./lib/photo-store');
+const { createAssetHelper } = require('./lib/assets');
 
 // Links shown in the footer and available to every template as `links`.
 const LINKS = {
@@ -47,6 +48,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.set('views', path.join(__dirname, '..', 'views'));
   app.set('trust proxy', 1);          // we sit behind one proxy on AWS (the load balancer), so trust its X-Forwarded-* headers
   app.disable('x-powered-by');
+  app.locals.asset = createAssetHelper(path.join(__dirname, '..', 'public'));   // asset('/css/site.css') -> '/css/site.css?v=<fingerprint>': see src/lib/assets.js
   app.locals.icon = icon;             // lets every template call icon('shield')
   app.locals.clip = clip;
   app.locals.fmtDate = fmtDate;

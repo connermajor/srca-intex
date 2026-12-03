@@ -19,8 +19,8 @@
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <%# Headings use one self-hosted font file (21 KB, regular weight). Everything else uses the phone's own font, so nothing is fetched from another website. %>
   <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/source-serif-4-latin-400-normal.woff2">
-  <link rel="stylesheet" href="/css/site.css">
-  <script src="/js/boot.js"></script>
+  <link rel="stylesheet" href="<%= asset('/css/site.css') %>">
+  <script src="<%= asset('/js/boot.js') %>"></script>
 </head>
 <body class="<%= path === '/' ? 'home-page' : '' %><%= user ? ' has-admin-bar' : '' %>">
   <a class="skip-link" href="#main">Skip to content</a>
