@@ -66,7 +66,13 @@ try {
       const cdp = await context.newCDPSession(page);
       await cdp.send('Network.enable');
       cdp.on('Network.loadingFinished', (e) => { bytes += e.encodedDataLength; });
+      const scriptErrors = []; page.on('pageerror', (e) => scriptErrors.push(e.message));
       await page.goto(base + path, { waitUntil: 'networkidle' });
+      const loadBytes = bytes;                       // the weight of the FIRST load: measured before scrolling, which would pull in every lazy photo
+      // Scroll to the bottom and back: code that runs on scroll (the header that hides) must not throw. A visitor's scroll would hit it on every page.
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(150);
+      await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(150);
+      if (scriptErrors.length) { failures += 1; console.log(`FAIL ${viewport.width}px ${path}: JavaScript error while scrolling: ${scriptErrors[0]}`); }
       // The inquiry form's error state: wait past its 3-second anti-bot minimum, then send the empty form (or, with ?type=partner, an empty partner form).
       if (path.endsWith('#errors')) { await page.waitForTimeout(3300); await page.click('#inquiry-form button[type=submit]'); await page.waitForSelector('#error-summary'); }
       await page.evaluate(axeSource);
@@ -77,12 +83,12 @@ try {
       // It does not apply to donors or the admin pages. So /field/ keeps the strict 1 MB limit; the other public pages get a generous budget that
       // still catches an accidental 10 MB photo.
       const budget = path.startsWith('/field') ? 1024 * 1024 : 3 * 1024 * 1024;
-      if (bad.length || bytes >= budget) {
+      if (bad.length || loadBytes >= budget) {
         failures += 1;
-        console.log(`FAIL ${label}  (${(bytes / 1024).toFixed(0)} KB)`);
+        console.log(`FAIL ${label}  (${(loadBytes / 1024).toFixed(0)} KB)`);
         for (const v of bad) console.log(`     ${v.id} (${v.impact}): ${v.help}\n       ${v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')}`);
       } else {
-        console.log(`ok   ${label}  ${(bytes / 1024).toFixed(0)} KB, ${result.passes.length} rules passed`);
+        console.log(`ok   ${label}  ${(loadBytes / 1024).toFixed(0)} KB, ${result.passes.length} rules passed`);
       }
       await page.close();
     }
