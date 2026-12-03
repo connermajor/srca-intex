@@ -3,7 +3,9 @@
    The suggestion only sits here until a person decides: editors and admins Accept it or Save My Choices (the server logs suggested vs
    chosen); viewers see it read-only. The engine is always named, so nobody mistakes keyword rules for the AI model or the other way round.
    Everything from the helper (reason, draft) is shown with escaped output: it is untrusted text. The draft is never sent from here.
-   Locals: q (the inquiry, with q.triage from crm-triage.fromRow), contact, can, crm, triageLib, triageForm (errors to show again, or null).
+   Who answers it: the suggestion names a TEAM (we have no team list of people), so the person picks the staff member here. It starts on
+   whoever is assigned already, else the contact's owner, and is saved with the decision (audited as user ids).
+   Locals: q (the inquiry, with q.triage from crm-triage.fromRow), contact, can, crm, staff, triageLib, triageForm (errors to show again, or null).
    =================================================================================================== %>
 <%
   const T = q.triage;
@@ -16,16 +18,27 @@
   const start = s ? (again
     ? { type: again.values.triage_type, pillar: again.values.triage_pillar, owner: again.values.triage_owner, priority: again.values.triage_priority }
     : (T.chosen || s)) : {};
+  // Who answers it: what was just sent, else whoever is assigned, else the contact's owner (a starting point; the person decides).
+  const assignee = again ? again.values.triage_assigned_to : (q.inquiry_assigned_to ?? contact.contact_owner_id ?? '');
   const draft = again && typeof again.values.triage_draft === 'string' ? again.values.triage_draft : (q.inquiry_ai_draft_reply || '');
   const mark = (list, suggested) => list.map(([c, t]) => [c, c === suggested ? `${t} (suggested)` : t]);
   const pillarText = (p) => (p ? L(crm.PILLARS, p) : 'Not one pillar');
   const decided = (d) => new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
 %>
-<section class="triage-panel" aria-labelledby="<%= pid %>-h" data-triage-source="<%= s ? s.source : 'none' %>" data-triage-decision="<%= T && T.decision ? T.decision : 'none' %>">
+<%
+  // Once a person has decided, the panel shows what was decided and applied (green), and the form folds away under "Change this decision",
+  // so Accept visibly does something. It opens again by itself when a form comes back with errors.
+  const isDecided = Boolean(T && T.decision);
+  const justSaved = typeof triageSaved !== 'undefined' && triageSaved === q.inquiry_id;
+%>
+<section class="triage-panel<%= isDecided ? ' is-decided' : '' %>" id="<%= pid %>" aria-labelledby="<%= pid %>-h" data-triage-source="<%= s ? s.source : 'none' %>" data-triage-decision="<%= T && T.decision ? T.decision : 'none' %>">
   <div class="triage-head">
     <h3 class="triage-title" id="<%= pid %>-h"><%- icon('sparkles', 16) %> AI Suggestion</h3>
-    <span class="badge badge-warn">Check before using</span>
+    <% if (isDecided) { %><span class="badge badge-ok">Decided</span><% } else { %><span class="badge badge-warn">Check before using</span><% } %>
   </div>
+  <% if (justSaved) { %>
+    <p class="flash flash-success triage-saved" id="<%= pid %>-saved" role="status" tabindex="-1" data-triage-saved="yes"><%- icon('check', 16) %> Saved. The choices below are now on this inquiry.</p>
+  <% } %>
 
   <% if (!s) { %>
     <p class="triage-note" role="status">No suggestion right now. Nothing on this page depends on it: set the status and owner below as usual<%= can.write ? ', or press Suggest Again later' : '' %>.</p>
@@ -39,16 +52,19 @@
     </dl>
     <% if (s.reasoning) { %><p class="triage-reason"><strong>Why:</strong> <%= s.reasoning %></p><% } %>
 
-    <% if (T.decision) { %>
-      <p class="triage-decision <%= T.decision === 'accepted' ? 'ok-text' : '' %>" data-chosen-type="<%= T.chosen.type %>">
-        <%- icon('check', 14) %> <%= T.decision === 'accepted' ? 'Accepted' : 'Changed' %> by <%= T.decidedBy || 'a former staff member' %>, <%= decided(T.decidedAt) %>.
-        <% if (T.decision === 'overridden') { %>Chosen: <%= L(crm.INQUIRY_TYPES, T.chosen.type) %>, <%= pillarText(T.chosen.pillar) %>, <%= L(triageLib.OWNER_TEAMS, T.chosen.owner) %>, <%= L(triageLib.PRIORITY_LEVELS, T.chosen.priority) %> priority.<% } %>
-      </p>
+    <% if (isDecided) { %>
+      <div class="triage-decision is-done" data-chosen-type="<%= T.chosen.type %>">
+        <p><strong><%- icon('check', 14) %> <%= T.decision === 'accepted' ? 'Accepted' : 'Changed and saved' %></strong> by <%= T.decidedBy || 'a former staff member' %>, <%= decided(T.decidedAt) %>.</p>
+        <p>Now on this inquiry: <%= L(crm.INQUIRY_TYPES, T.chosen.type) %>, <%= pillarText(T.chosen.pillar) %>, answered by <%= L(triageLib.OWNER_TEAMS, T.chosen.owner) %>
+          (<%= q.assigned_name || 'nobody assigned yet' %>), <%= L(triageLib.PRIORITY_LEVELS, T.chosen.priority).toLowerCase() %> priority.</p>
+        <p class="crm-sub">Next: reply from your own email using the draft reply, then set the status to Responded.</p>
+      </div>
     <% } else { %>
       <p class="triage-decision">Not decided yet. Nothing has been changed on this inquiry.</p>
     <% } %>
 
     <% if (can.write) { %>
+      <% if (isDecided) { %><details class="triage-change"<%= Object.keys(errs).length ? ' open' : '' %>><summary>Change this decision or edit the draft</summary><% } %>
       <form class="triage-form" method="post" action="/admin/crm/<%= contact.contact_id %>/inquiries/<%= q.inquiry_id %>/triage" novalidate>
         <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
         <% if (Object.keys(errs).length) { %><p class="flash flash-error" role="alert">Nothing was saved. Please fix the choices below.</p><% } %>
@@ -58,6 +74,8 @@
           <%- include('field', { id: `${pid}-owner`, name: 'triage_owner', label: 'Team to Answer', type: 'select', value: start.owner, error: errs.owner, required: true, empty: null, options: mark(triageLib.OWNER_TEAMS, s.owner) }) %>
           <%- include('field', { id: `${pid}-priority`, name: 'triage_priority', label: 'Priority', type: 'select', value: start.priority, error: errs.priority, required: true, empty: null, options: mark(triageLib.PRIORITY_LEVELS, s.priority) }) %>
         </div>
+        <%- include('field', { id: `${pid}-assigned`, name: 'triage_assigned_to', label: 'Assign To', type: 'select', value: assignee, error: errs.assignedTo, empty: 'Nobody yet',
+              options: staff.map((u) => [u.user_id, u.name]), hint: `Suggested team: ${L(triageLib.OWNER_TEAMS, s.owner)}. Pick the person on that team who should reply.` }) %>
         <%- include('field', { id: `${pid}-draft`, name: 'triage_draft', label: 'Draft Reply (edit before you use it)', type: 'textarea', rows: 8, max: triageLib.MAX_DRAFT, value: draft, error: errs.draft,
               hint: 'Never sent from here. Copy it into your own email, check every fact, then set the status to Responded.' }) %>
         <div class="triage-actions">
@@ -66,6 +84,7 @@
           <button class="btn btn-secondary btn-sm" type="button" data-copy="<%= pid %>-draft" hidden>Copy Draft</button>
         </div>
       </form>
+      <% if (isDecided) { %></details><% } %>
     <% } else { %>
       <% if (draft) { %>
         <h4 class="triage-sub">Draft Reply</h4>
@@ -78,8 +97,8 @@
   <% if (can.write) { %>
     <form class="inline-form triage-refresh" method="post" action="/admin/crm/<%= contact.contact_id %>/inquiries/<%= q.inquiry_id %>/triage/refresh">
       <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
-      <button class="btn btn-secondary btn-sm" type="submit"><%- icon('sparkles', 14) %> Suggest Again<span class="sr-only"> for the inquiry from <%= fmtDate(q.inquiry_submitted_at) %></span></button>
-      <span class="crm-sub">Asks again, for example after the AI was down. A decision already made is kept.</span>
+      <button class="btn btn-secondary btn-sm" type="submit" data-triage-cooling="<%= T && T.cooling ? 'yes' : 'no' %>" <%= T && T.cooling ? 'disabled' : '' %>><%- icon('sparkles', 14) %> Suggest Again<span class="sr-only"> for the inquiry from <%= fmtDate(q.inquiry_submitted_at) %></span></button>
+      <span class="crm-sub"><%= T && T.cooling ? 'The AI just answered. You can ask again in a minute.' : 'Asks again, for example after the AI was down. If the new suggestion is different, it needs a fresh review.' %></span>
     </form>
   <% } %>
 </section>
