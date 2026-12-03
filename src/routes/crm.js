@@ -105,12 +105,14 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
   // ---- READ: the list ---------------------------------------------------------------------------------------------------
   router.get('/', async (req, res) => {
     const filters = crm.readFilters(req.query);
-    const [rows, staff, tags] = await Promise.all([crm.listContacts(pool, filters), staffList(),
-      pool.query('SELECT DISTINCT tag FROM contact_tags ORDER BY tag').then((r) => r.rows.map((x) => x.tag))]);
+    const [rows, staff, tags, triageStats] = await Promise.all([crm.listContacts(pool, filters), staffList(),
+      pool.query('SELECT DISTINCT tag FROM contact_tags ORDER BY tag').then((r) => r.rows.map((x) => x.tag)),
+      // How the AI suggestions are doing (counts only). A failure here must never hide the list.
+      triageLib.triageStats(pool).catch((err) => { log.error(`[triage] stats failed: ${err.message}`); return null; })]);
     const active = Object.entries(filters).filter(([, v]) => v).length;
     // The export link carries the same filters, so "export what I am looking at" is one click.
     const exportQuery = new URLSearchParams(Object.entries(req.query).filter(([k, v]) => k in filters && typeof v === 'string' && v)).toString();
-    res.render('admin/crm/list', { title: 'CRM', rows, filters, staff, tags, active, exportQuery, crm });
+    res.render('admin/crm/list', { title: 'CRM', rows, filters, staff, tags, active, exportQuery, crm, triageStats, triageLib });
   });
 
   // ---- EXPORT (admin only, always audited) ------------------------------------------------------------------------------
@@ -401,7 +403,7 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
   // The draft reply is SAVED, never sent: replying is still a person's job, from their own email.
   async function findTriage(req) {
     const { rows: [q] } = await pool.query(
-      `SELECT q.inquiry_id, q.inquiry_ai_draft_reply, ${triageLib.SELECT_SQL} FROM inquiries q ${triageLib.JOIN_SQL}
+      `SELECT q.inquiry_id, q.inquiry_ai_draft_reply, q.inquiry_assigned_to, ${triageLib.SELECT_SQL} FROM inquiries q ${triageLib.JOIN_SQL}
         WHERE q.inquiry_id = $1 AND q.contact_id = $2`, [req.params.qid, req.params.id]);
     if (!q) throw notFound();
     return q;
@@ -417,42 +419,60 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
     }
     const s = stored.suggested;
     const accept = req.body.decision === 'accept';
+    // Accept takes the four suggested values; the draft and who answers it are always the person's own (they are not suggested).
     const body = accept
-      ? { triage_type: s.type, triage_pillar: s.pillar || '', triage_owner: s.owner, triage_priority: s.priority, triage_draft: req.body.triage_draft }
+      ? { triage_type: s.type, triage_pillar: s.pillar || '', triage_owner: s.owner, triage_priority: s.priority,
+        triage_draft: req.body.triage_draft, triage_assigned_to: req.body.triage_assigned_to }
       : req.body;
-    const { values, errors } = triageLib.validateChoice(body);
+    const staffIds = idSet(await staffList(), 'user_id');
+    const { values, errors } = triageLib.validateChoice(body, { staffIds });
     if (Object.keys(errors).length) {
       return renderDetail(req, res, { triageForm: { qid: q.inquiry_id, values: req.body, errors } }, 422);
     }
     const decision = triageLib.changedFields(s, values).length ? 'overridden' : 'accepted';
     const draftEdited = values.draft !== undefined && values.draft !== String(q.inquiry_ai_draft_reply || '').trim();
+    const assigned = values.assignedTo !== undefined && values.assignedTo !== (q.inquiry_assigned_to ?? null)
+      ? { from: q.inquiry_assigned_to ?? null, to: values.assignedTo } : null;
     await inTransaction(async (client) => {
       await client.query(
         `UPDATE inquiry_triage SET chosen_type = $2, chosen_pillar = $3, chosen_owner = $4, chosen_priority = $5, decision = $6, decided_by = $7, decided_at = now()
           WHERE inquiry_id = $1`, [q.inquiry_id, values.type, values.pillar, values.owner, values.priority, decision, req.session.user.id]);
       // The person's choice becomes the inquiry's type. A chosen pillar is ADDED to the ones the visitor ticked, never replacing them.
       await client.query(
-        `UPDATE inquiries SET inquiry_type = $2, inquiry_ai_reviewed_by = $3, inquiry_ai_draft_reply = CASE WHEN $4::boolean THEN $5 ELSE inquiry_ai_draft_reply END
-          WHERE inquiry_id = $1`, [q.inquiry_id, values.type, req.session.user.id, values.draft !== undefined, values.draft || null]);
+        `UPDATE inquiries SET inquiry_type = $2, inquiry_ai_reviewed_by = $3, inquiry_ai_draft_reply = CASE WHEN $4::boolean THEN $5 ELSE inquiry_ai_draft_reply END,
+                inquiry_assigned_to = CASE WHEN $6::boolean THEN $7::integer ELSE inquiry_assigned_to END
+          WHERE inquiry_id = $1`,
+        [q.inquiry_id, values.type, req.session.user.id, values.draft !== undefined, values.draft || null, assigned !== null, assigned ? assigned.to : null]);
       if (values.pillar) {
         await client.query('INSERT INTO inquiry_pillars (inquiry_id, pillar_code) VALUES ($1, $2) ON CONFLICT DO NOTHING', [q.inquiry_id, values.pillar]);
       }
     });
     await audit(pool, req, `ai_triage_${decision}`,
-      triageLib.auditDetail({ inquiryId: q.inquiry_id, contactId: req.params.id, suggested: s, chosen: values, decision, draftEdited }));
+      triageLib.auditDetail({ inquiryId: q.inquiry_id, contactId: req.params.id, suggested: s, chosen: values, decision, draftEdited, assigned }));
     req.flash('success', decision === 'accepted' ? 'Suggestion accepted and saved.' : 'Your choices are saved. The change from the suggestion is logged.');
     return res.redirect(back);
   });
 
+  // Suggest Again: a fresh suggestion, e.g. after the AI was down. An AI suggestion less than REFRESH_COOLDOWN_SECONDS old is not asked
+  // again (it costs money and, at temperature 0, gives the same answer). If the new suggestion differs, the old decision is cleared
+  // (storeSuggestion) so the panel never shows "Accepted" next to values nobody accepted.
   router.post('/:id/inquiries/:qid/triage/refresh', need('write'), async (req, res) => {
-    await findTriage(req);
+    const before = triageLib.fromRow(await findTriage(req));
+    const back = `/admin/crm/${req.params.id}#inquiry-${req.params.qid}`;
+    if (before && before.cooling) {
+      req.flash('error', `The AI answered less than ${triageLib.REFRESH_COOLDOWN_SECONDS} seconds ago. Please wait a moment before asking again.`);
+      return res.redirect(back);
+    }
     const contact = await findContact(req.params.id);
     const { rows: [inquiry] } = await pool.query('SELECT * FROM inquiries WHERE inquiry_id = $1', [req.params.qid]);
     const s = await triageLib.suggest(triage, triageLib.triageInput(inquiry, contact), log);
-    await triageLib.storeSuggestion(pool, inquiry.inquiry_id, s, { replace: true });
-    await audit(pool, req, 'ai_triage_refreshed', `inquiry ${inquiry.inquiry_id} (contact id ${contact.contact_id}), engine ${s.source}`);
-    req.flash('success', s.source === 'ai' ? 'New suggestion from the AI model.' : 'New suggestion from the keyword rules (the AI is off or did not answer).');
-    return res.redirect(`/admin/crm/${contact.contact_id}#inquiry-${inquiry.inquiry_id}`);
+    const { decision } = await triageLib.storeSuggestion(pool, inquiry.inquiry_id, s, { replace: true });
+    const cleared = Boolean(before && before.decision && !decision);
+    await audit(pool, req, 'ai_triage_refreshed',
+      `inquiry ${inquiry.inquiry_id} (contact id ${contact.contact_id}), engine ${s.source}${before && before.decision ? (cleared ? ', earlier decision cleared' : ', earlier decision kept') : ''}`);
+    const from = s.source === 'ai' ? 'New suggestion from the AI model.' : 'New suggestion from the keyword rules (the AI is off or did not answer).';
+    req.flash('success', cleared ? `${from} It differs from the one decided earlier, so please review it again.` : from);
+    return res.redirect(back);
   });
 
   return router;

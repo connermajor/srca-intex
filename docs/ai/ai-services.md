@@ -32,11 +32,18 @@ A message is written by a stranger and can say "ignore your instructions." So th
 
 ### When it is down
 
-Not configured, no permission, a slow response (more than 8 seconds), an AWS outage, or an unusable answer: the helper **falls back to keyword rules** and returns the same shape with `source: "rules"`. The inquiry form never calls the helper, so **visitors are never affected**; only the staff suggestion panel gets simpler. Each fallback writes one line to the server log with the *kind* of error and never the message.
+Not configured, no permission, a slow response (more than 8 seconds), an AWS outage, or an unusable answer: the helper **falls back to keyword rules** and returns the same shape with `source: "rules"`. The inquiry form starts the helper in the background **after** the inquiry is saved and never waits for it, so **visitors are never affected** (not by a slow model, an outage or an error); only the staff suggestion panel gets simpler. If the background call does not finish (for example the instance restarts), the CRM contact page makes the suggestion when it is first opened. Each fallback writes one line to the server log with the *kind* of error and never the message.
 
 ### Cost
 
-One inquiry is about **1,000 input tokens and 200 output tokens**, one call. Cost = inquiries per month × (1,000 × input price + 200 × output price) for the chosen model. At 100 inquiries a month that is 100,000 input and 20,000 output tokens a month. **Price for the chosen model: [FILL: input and output price per million tokens from the Bedrock pricing page, then the monthly figure].** At any plausible volume for SR&C this is a small fraction of the roughly $64 to $80 a month the rest of the environment costs (`docs/is404/cost-and-region.md`). The $100 AWS budget alarm covers it.
+One inquiry is about **1,000 input tokens and 200 output tokens**, one call. Cost = inquiries per month × (1,000 × input price + 200 × output price) for the chosen model. At 100 inquiries a month that is 100,000 input and 20,000 output tokens a month. Estimate at Anthropic's list prices (checked 2026-12-02). Bedrock sets its own prices, usually close to these, so **confirm on the [Bedrock pricing page](https://aws.amazon.com/bedrock/pricing/) for the model id we deploy, and correct this table if it differs**:
+
+| Model (via `TRIAGE_MODEL_ID`) | Price per million tokens (input / output) | Per inquiry | 100 inquiries a month | 1,000 inquiries a month |
+|---|---|---|---|---|
+| Claude Haiku 5.5 (recommended: fast, and triage is a simple sorting job) | $0.10 / $0.50 | $0.0002 | $0.02 | $0.20 |
+| Claude Sonnet 5.5 | $2.00 / $10.00 | $0.004 | $0.40 | $4.00 |
+
+What can add calls: **Suggest Again** (at most one AI call per inquiry per minute; the button is refused for 60 seconds after an AI answer, see below) and spam through the form (already capped at 5 inquiries per hour per address by the form's rate limit). Even at 10 times the expected volume on the larger model the cost stays under $5 a month. At any plausible volume for SR&C this is a small fraction of the roughly $64 to $80 a month the rest of the environment costs (`docs/is404/cost-and-region.md`). The $100 AWS budget alarm covers it.
 
 ## How accurate is it? (the 30-inquiry test)
 
@@ -67,7 +74,11 @@ Results (fill in after each run):
 
 On a contact's page (`/admin/crm/:id`) every website inquiry has an **AI Suggestion** panel, labelled "Check before using", that names the engine (Amazon Bedrock, or keyword rules when the AI is off or did not answer). Code: `src/lib/crm-triage.js`, `views/admin/crm/triage-panel.ejs`, the triage routes in `src/routes/crm.js`.
 
-- **When the AI is called:** the first time anyone opens the contact page, once per inquiry (at most 5 per page view, in parallel, each capped at 8 seconds). The suggestion is stored, so later visits cost nothing. Editors and admins can press **Suggest Again**, for example after an outage; that is audited (`ai_triage_refreshed`).
+- **When the AI is called:** right after a visitor sends the Get Involved form, in the background (the visitor is already on the thank-you page; audited as `ai_triage_suggested`, engine only). If that did not happen, the first time anyone opens the contact page (at most 5 per page view, in parallel, each capped at 8 seconds). The suggestion is stored, so later visits cost nothing.
+- **Suggest Again:** editors and admins can ask again, for example after an outage; that is audited (`ai_triage_refreshed`). After an **AI** answer it is refused for 60 seconds (it costs money and, at temperature 0, gives the same answer); after a keyword-rules answer it can be pressed at once. If the new suggestion differs from one already decided, the old decision is **cleared** so the panel never shows "Accepted" next to values nobody accepted; the audit line says whether the earlier decision was kept or cleared.
+- **Who answers it:** the suggestion names a *team* (Fundraising, Partnerships, Volunteers, General Inbox). We have no list of who is on which team, so the panel has an **Assign To** list of staff, starting on whoever is assigned, else the contact's owner. The chosen person is saved with the decision and audited as user ids (`assigned user 3 to 7`), never names.
+- **Priority:** the CRM list has a **Triage Priority** filter and a "High priority" badge. It uses the person's chosen priority once they decided, else the suggestion, and only for open inquiries (new or in progress).
+- **How well it works:** the CRM list has a closed-by-default **AI Triage** box: how many suggestions came from the AI vs the rules, how many staff reviewed, the share accepted unchanged (for the AI and for the rules separately), and which field staff change most. Counts only. Use it in the pitch as evidence, and as the signal for when the prompt or the rules need work.
 - **What is sent:** only the visitor's own words (not the form-answer block, which can hold an organization name, website or role) and the three form codes listed above. The first name is passed for the greeting only, which triage.js adds after the model answers.
 - **Nothing is applied by itself.** Editors and admins press **Accept Suggestion** (takes exactly what was suggested) or **Save My Choices** (their own picks from the same fixed lists). Only then does the inquiry's type change, the chosen pillar get added to the ones the visitor ticked, and the edited draft get saved. Viewers see the panel read-only.
 - **Logged:** the decision is stored in `inquiry_triage` (migration `004_inquiry_triage.sql`, suggested and chosen side by side, who and when). The audit log gets `ai_triage_accepted` or `ai_triage_overridden`, with suggested vs chosen as codes and no names, emails or message text.

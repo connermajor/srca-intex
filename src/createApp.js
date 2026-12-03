@@ -129,7 +129,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.use(verifyCsrf);                                                 // every POST must carry the form token
 
   app.use('/', publicRoutes(pool, { photoStore: photoStore || createPhotoStore(env) }));
-  app.use('/', contactRoutes(pool, { env, mailer, limiter: inquiryLimiter }));
+  app.use('/', contactRoutes(pool, { env, mailer, limiter: inquiryLimiter, triage }));
   app.use('/', authRoutes(pool, limiter, env));
   app.use('/admin', adminRoutes(pool, { getUsdToSbd, photoStore, triage }));
 
