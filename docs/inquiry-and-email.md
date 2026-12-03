@@ -37,9 +37,10 @@ The form page itself must include: a hidden honeypot box named `website` (hidden
 
 ## Who Gets Told (the brief: "notify the assigned staff member")
 
-- **A new inquiry from someone who already has an owner** (a contact with a staff member assigned) goes to **that owner only**.
+- **A new inquiry from someone who already has an owner** (a contact with a staff member assigned) goes to **that owner and to the team address** (`INQUIRY_NOTIFY_EMAIL`, if one is set), so a notice cannot be lost in the inbox of someone who is not watching. No address is emailed twice.
 - **A new inquiry from a stranger** (no owner yet) goes to the address in `INQUIRY_NOTIFY_EMAIL`, or to every admin if that is not set.
 - **When a staff member assigns a contact to someone else** (when adding it, or by changing the owner), the **new owner gets an "Assigned to you" email** with a link to the record. Nobody is emailed about their own assignment, about a save that leaves the owner unchanged, or when the owner is cleared.
+- **If the automatic reply to the visitor could not be sent** (for example in the SES sandbox), the staff notice says so at the top, so staff reply by hand.
 - A failed email never blocks the save; it is written to the audit log as `assignment_email_failed` (or `inquiry_email_failed` for inquiries).
 - Until email sending is switched on (`EMAIL_TRANSPORT=ses`, see `docs/is404/email-setup-guide.md`), all of these are written to the server log instead of sent.
 

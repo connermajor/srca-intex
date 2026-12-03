@@ -41,7 +41,8 @@ function shell({ preheader, heading, bodyHtml, footerHtml, logoUrl }) {
 }
 
 const p = (html) => `<p style="margin:0 0 14px 0;">${html}</p>`;
-const quote = (text) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px 0;"><tr><td style="background-color:#f2efe6;border-left:4px solid #1b6f72;padding:12px 16px;font-size:15px;color:#3f4854;white-space:pre-wrap;">${escapeHtml(text)}</td></tr></table>`;
+// Line breaks become <br> because Outlook ignores the CSS rule white-space:pre-wrap, which ran a visitor's message and answers together in one line.
+const quote = (text) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px 0;"><tr><td style="background-color:#f2efe6;border-left:4px solid #1b6f72;padding:12px 16px;font-size:15px;color:#3f4854;white-space:pre-wrap;">${escapeHtml(text).replace(/\r?\n/g, '<br>')}</td></tr></table>`;
 
 /**
  * The confirmation a visitor gets right after sending the inquiry form.
@@ -70,7 +71,7 @@ function autoReply({ name, typeLabel, message, replyToEmail, logoUrl }) {
  * The note staff get when a new inquiry arrives.
  * @param {{ inquiry: object, adminUrl?: string, logoUrl?: string }} data  inquiry holds already-labelled text (labels, not codes)
  */
-function staffNotification({ inquiry, adminUrl, logoUrl }) {
+function staffNotification({ inquiry, adminUrl, logoUrl, autoReplyFailed = false }) {
   const rows = [['Type', inquiry.typeLabel], ['Name', inquiry.name], ['Email', inquiry.email], ['Phone', inquiry.phone], ['Organization and role', inquiry.organization_role],
     ['Country or state', inquiry.country_state], ['Pillars', inquiry.pillarsLabel], ['Ways to help', inquiry.supportLabel], ['Giving range', inquiry.givingLabel],
     ['University and program', inquiry.university_program],
@@ -84,10 +85,11 @@ function staffNotification({ inquiry, adminUrl, logoUrl }) {
     preheader: `${inquiry.name || 'Someone'} sent an inquiry. Please reply within five business days.`,
     heading: 'New inquiry',
     logoUrl,
-    bodyHtml: table + p('<strong>Message</strong>') + quote(snippet) + link + p('Please reply within five business days. After that the inquiry is flagged as overdue in the admin site.'),
+    bodyHtml: (autoReplyFailed ? p('<strong>The automatic reply to this person could not be sent</strong> (for example, their address is not yet allowed while our email account is in test mode). Please reply to them yourself.') : '')
+      + table + p('<strong>Message</strong>') + quote(snippet) + link + p('Please reply within five business days. After that the inquiry is flagged as overdue in the admin site.'),
     footerHtml: `Sent automatically to the staff member assigned to new inquiries. ${escapeHtml(ORG)}`,
   });
-  const text = ['New inquiry', '', ...rows.map(([k, v]) => `${k}: ${v}`), '', 'Message:', snippet, '', adminUrl ? `Open in the admin site: ${adminUrl}` : '', 'Please reply within five business days.'].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');
+  const text = ['New inquiry', '', ...(autoReplyFailed ? ['THE AUTOMATIC REPLY TO THIS PERSON COULD NOT BE SENT. Please reply to them yourself.', ''] : []), ...rows.map(([k, v]) => `${k}: ${v}`), '', 'Message:', snippet, '', adminUrl ? `Open in the admin site: ${adminUrl}` : '', 'Please reply within five business days.'].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');
   return { subject, html, text };
 }
 
