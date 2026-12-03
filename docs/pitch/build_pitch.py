@@ -40,8 +40,8 @@ SLIDES = [
       rows=[['Results typed on pages', 'Numbers go stale; funders do not trust them', 'Calculated from field entries a second person approved, each with an "as of" date'],
             ['A separate CRM tool', 'Inquiries get lost; two systems to learn', 'A lite CRM in the same admin site: one login, one audit log. Our build-vs-buy paper says when to buy instead'],
             ['AI that answers inquiries', 'Tiny staff, many inquiries', 'AI only drafts and sorts; a person approves everything; no personal details or photos reach it'],
-            ['A map of projects', 'Donors want proof it reached real places', '[FILL: what we built, or what we chose not to build and why]'],
-            ['A University Project Board', 'Match student teams to real needs', '[FILL: our decision (the board says "not this week"), said honestly, plus the next step]'],
+            ['A map of projects', 'Donors want proof it reached real places', 'Built: a map drawn only from approved field entries. It starts empty and fills as real places are approved'],
+            ['A University Project Board', 'Match student teams to real needs', 'Not built this week, on purpose. University groups already have a path on Get Involved into the CRM; the board comes next'],
             ['Pijin version of the site', 'Reach local readers', 'English for the main audience (NGOs, donors); Pijin is a documented next step that needs a fluent reviewer']],
       notes='Spend the most time here: the brief says explaining our reasoning is part of the grade. Pick the two or three changes you can defend best and tell each as a story: "He asked for X. The problem is Y. So we did Z, and here is what that cost us." Be honest about anything he asked for that we did not build and why. The table is the backup; do not read it aloud. Heber covers the data design choices (approved entries, one database, consent records).'),
  dict(kind='bullets', title='Demo 1: A Donor\'s View', minutes=2.0, who='Conner',
@@ -80,21 +80,21 @@ SLIDES = [
       bullets=['Sorts new inquiries by type and pillar; drafts a first reply',
                'A human reads and approves every output before it reaches anyone',
                'No names of people served and no photos are sent to the AI service',
-               '[FILL: accuracy on 30 or more inquiries: __ of __ correct; monthly cost: $__; which service]',
-               '[FILL: what the site does when the AI service is down]'],
+               'Service: Amazon Bedrock inside our own AWS account, called with the servers\' role (no key to leak). It only suggests; a person approves. Accuracy: [FILL: __ of 30 correct on the model run, plus __ of __ on messages teammates wrote]. Monthly cost: [FILL: $__]',
+               'When the AI is off or down, the CRM falls back to plain keyword rules and names the engine on screen. The public form never calls the AI, so visitors are never affected. Tested by simulating failures'],
       notes='The brief requires: human approval, no beneficiary personal information or non-consented photos to the AI, documentation of the service, data it receives, monthly cost, behavior when it is unavailable, and an accuracy test on at least 30 inquiries. Say each in plain words. If the AI features are not finished, say so and show the design instead; do not imply it works.'),
  dict(kind='arch', title='How It Is Built', minutes=1.5, who='Conner',
       bullets=[], notes='Walk the traffic path left to right: a visitor\'s browser asks DNS for our custom address; the load balancer ends the secure connection and redirects plain http to https; it sends the request to a healthy web server in one of two Availability Zones; the web server talks to a private database that nothing else can reach. Photos go to a private storage bucket, email goes out through SES from the client\'s domain, passwords and keys sit in Secrets Manager. Region: Oregon, the closest AWS region to most of the audience; AWS has no Solomon Islands region, so for staff there we made the app work offline instead, which matters more than server distance. [FILL: show the real diagram from the IS 404 handoff PDF once the environment exists].'),
  dict(kind='table', title='What It Costs to Run', minutes=0.75, who='Conner',
       header=['Item', 'Approximate per month'],
-      rows=[['Load balancer, servers, public addresses', '$36 to $56'], ['Database (small, single instance, 7-day backups)', '$14 to $18'], ['Photos, secrets, logs, domain, email', '$4 to $10'], ['AI service', '[FILL: $__]'],
-            ['Total, running all month', '[FILL: confirm after deploy; estimate $54 to $89]']],
+      rows=[['Load balancer, two servers, public addresses', '$48 to $54'], ['Database (small, single instance, 7-day backups)', '$14'], ['Photos, secrets, logs, domain, email', '$3 to $9'], ['AI service (optional)', '[FILL: $__ after the model run]'],
+            ['Total, running all month', 'About $64 to $80 (likeliest $67), from the AWS price list read on 2026-12-02. The project week costs about $10 to $15']],
       notes='Give the range and say what drives it. Say SR&C owns every account and the domain, and that we chose the cheaper database option (and why: no pause delay in a demo). Say plainly that for this week it is running only a few days, so the real spend is a fraction of this. Name the three biggest levers and what each would cost to change. Prices are approximate and must be re-checked in the AWS Pricing Calculator before presenting.'),
  dict(kind='bullets', title='What Is Finished, and What Is Not', minutes=1.25, who='Carlos',
-      bullets=['Finished and tested: [FILL: list at the end of Thursday]',
-               'Works but not fully tested on real devices: [FILL]',
-               'Not built: [FILL: for example editing the same record on two phones, Pijin, Impact Map details]',
-               'Known issues: [FILL]'],
+      bullets=['Finished and tested (as of 2026-12-03): the offline field app (10 entries with photos in airplane mode, none lost or doubled, in real Chrome), the review queue, results calculated from approved entries, the map, staff sign-in with two-step verification and roles, the audit log, the CRM and inquiry form, editable page text with drafts and history, and the AI suggestions with a keyword fallback',
+               'Works but not fully tested on real devices: the field app on a real low-cost phone (tested in Chrome with phone and slow-3G settings, and on the live site); the AI model with real messages (tested with a stand-in)',
+               'Not built, by choice: University Project Board, AI donor updates, the screen for choosing between two versions of one record edited on two phones, the Pijin toggle',
+               'Known issues: email is written to a log until Amazon SES is set up; the restore of a backup has not been tested yet. [FILL: re-check this slide after the last deploy on Thursday]'],
       notes='The brief asks us to be honest about what is finished, what is not, and known issues. Fill this in on Thursday night from the board, not from memory. Judges trust a team that says "this is not done, here is why, here is the next step" more than one that claims everything.'),
  dict(kind='bullets', title='How SR&C Takes Over', minutes=1.0, who='Carlos',
       bullets=['Admin guide for staff; runbook and README for the technical person',
@@ -145,7 +145,7 @@ def bullet_box(slide, items, x, y, w, h, size=22):
     box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h)); tf = box.text_frame; tf.word_wrap = True
     for i, item in enumerate(items):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph(); p.space_after = Pt(12)
-        fill = item.startswith('[FILL')
+        fill = '[FILL' in item
         r = p.add_run(); r.text = ('•  ' + item); r.font.size = Pt(size); r.font.name = BODY
         r.font.color.rgb = FILLRED if fill else INK; r.font.bold = fill
     return box
@@ -170,7 +170,7 @@ def table(slide, header, rows, x, y, w, col_w, size=14, max_h=5.1):
         cx = x
         for c, cw in zip(row, col_w):
             rect(slide, cx, cy, cw - 0.04, rh - 0.04, RGBColor(255, 255, 255) if i % 2 == 0 else RGBColor(0xF2, 0xEF, 0xE6))
-            text(slide, cx + 0.05, cy, cw - 0.14, rh - 0.04, c, size, FILLRED if c.startswith('[FILL') else INK, c.startswith('[FILL') or cx == x, anchor=MSO_ANCHOR.MIDDLE); cx += cw
+            text(slide, cx + 0.05, cy, cw - 0.14, rh - 0.04, c, size, FILLRED if '[FILL' in c else INK, '[FILL' in c or cx == x, anchor=MSO_ANCHOR.MIDDLE); cx += cw
         cy += rh
 
 def arch(slide):
@@ -198,7 +198,7 @@ def arch(slide):
     text(slide, 11.1, 1.6, 2.0, 0.5, 'Also used by the servers', 12, MUTED, True)
     box(11.1, 2.1, 1.9, 0.9, 'Photos\nprivate storage', MUTED, size=13); box(11.1, 3.2, 1.9, 0.9, 'Email\nAmazon SES', MUTED, size=13); box(11.1, 4.3, 1.9, 0.9, 'Passwords and keys\nSecrets Manager', MUTED, size=12)
     text(slide, 0.6, 4.7, 6.6, 1.2, 'Field staff\'s phones keep working with no signal and send later. That, not server distance, is what serves the Solomon Islands.', 17, INK)
-    text(slide, 0.6, 6.2, 11.0, 0.4, '[FILL: replace with the labeled diagram from the IS 404 handoff once the environment is built]', 14, FILLRED, True)
+    text(slide, 0.6, 6.2, 11.0, 0.4, 'The full labeled diagram, with every subnet and security group, is in the IS 404 handoff (section 6.5).', 14, FILLRED, True)
 
 for n, s in enumerate(SLIDES, 1):
     slide = prs.slides.add_slide(BLANK)

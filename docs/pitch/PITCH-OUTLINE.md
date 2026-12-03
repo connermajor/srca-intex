@@ -48,8 +48,8 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 | Results typed on pages | Numbers go stale; funders do not trust them | Calculated from field entries a second person approved, each with an "as of" date |
 | A separate CRM tool | Inquiries get lost; two systems to learn | A lite CRM in the same admin site: one login, one audit log. Our build-vs-buy paper says when to buy instead |
 | AI that answers inquiries | Tiny staff, many inquiries | AI only drafts and sorts; a person approves everything; no personal details or photos reach it |
-| A map of projects | Donors want proof it reached real places | [FILL: what we built, or what we chose not to build and why] |
-| A University Project Board | Match student teams to real needs | [FILL: our decision (the board says "not this week"), said honestly, plus the next step] |
+| A map of projects | Donors want proof it reached real places | Built: a map drawn only from approved field entries. It starts empty and fills as real places are approved |
+| A University Project Board | Match student teams to real needs | Not built this week, on purpose. University groups already have a path on Get Involved into the CRM; the board comes next |
 | Pijin version of the site | Reach local readers | English for the main audience (NGOs, donors); Pijin is a documented next step that needs a fluent reviewer |
 
 **Say:** Spend the most time here: the brief says explaining our reasoning is part of the grade. Pick the two or three changes you can defend best and tell each as a story: "He asked for X. The problem is Y. So we did Z, and here is what that cost us." Be honest about anything he asked for that we did not build and why. The table is the backup; do not read it aloud. Heber covers the data design choices (approved entries, one database, consent records).
@@ -106,8 +106,8 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 - Sorts new inquiries by type and pillar; drafts a first reply
 - A human reads and approves every output before it reaches anyone
 - No names of people served and no photos are sent to the AI service
-- [FILL: accuracy on 30 or more inquiries: __ of __ correct; monthly cost: $__; which service]
-- [FILL: what the site does when the AI service is down]
+- Service: Amazon Bedrock inside our own AWS account, called with the servers' role (no key to leak). It only suggests; a person approves. Accuracy: [FILL: __ of 30 correct on the model run, plus __ of __ on messages teammates wrote]. Monthly cost: [FILL: $__]
+- When the AI is off or down, the CRM falls back to plain keyword rules and names the engine on screen. The public form never calls the AI, so visitors are never affected. Tested by simulating failures
 
 **Say:** The brief requires: human approval, no beneficiary personal information or non-consented photos to the AI, documentation of the service, data it receives, monthly cost, behavior when it is unavailable, and an accuracy test on at least 30 inquiries. Say each in plain words. If the AI features are not finished, say so and show the design instead; do not imply it works.
 
@@ -119,20 +119,20 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 | Item | Approximate per month |
 |---|---|
-| Load balancer, servers, public addresses | $36 to $56 |
-| Database (small, single instance, 7-day backups) | $14 to $18 |
-| Photos, secrets, logs, domain, email | $4 to $10 |
-| AI service | [FILL: $__] |
-| Total, running all month | [FILL: confirm after deploy; estimate $54 to $89] |
+| Load balancer, two servers, public addresses | $48 to $54 |
+| Database (small, single instance, 7-day backups) | $14 |
+| Photos, secrets, logs, domain, email | $3 to $9 |
+| AI service (optional) | [FILL: $__ after the model run] |
+| Total, running all month | About $64 to $80 (likeliest $67), from the AWS price list read on 2026-12-02. The project week costs about $10 to $15 |
 
 **Say:** Give the range and say what drives it. Say SR&C owns every account and the domain, and that we chose the cheaper database option (and why: no pause delay in a demo). Say plainly that for this week it is running only a few days, so the real spend is a fraction of this. Name the three biggest levers and what each would cost to change. Prices are approximate and must be re-checked in the AWS Pricing Calculator before presenting.
 
 ## 12. What Is Finished, and What Is Not  (1.25 min, Carlos)
 
-- Finished and tested: [FILL: list at the end of Thursday]
-- Works but not fully tested on real devices: [FILL]
-- Not built: [FILL: for example editing the same record on two phones, Pijin, Impact Map details]
-- Known issues: [FILL]
+- Finished and tested (as of 2026-12-03): the offline field app (10 entries with photos in airplane mode, none lost or doubled, in real Chrome), the review queue, results calculated from approved entries, the map, staff sign-in with two-step verification and roles, the audit log, the CRM and inquiry form, editable page text with drafts and history, and the AI suggestions with a keyword fallback
+- Works but not fully tested on real devices: the field app on a real low-cost phone (tested in Chrome with phone and slow-3G settings, and on the live site); the AI model with real messages (tested with a stand-in)
+- Not built, by choice: University Project Board, AI donor updates, the screen for choosing between two versions of one record edited on two phones, the Pijin toggle
+- Known issues: email is written to a log until Amazon SES is set up; the restore of a backup has not been tested yet. [FILL: re-check this slide after the last deploy on Thursday]
 
 **Say:** The brief asks us to be honest about what is finished, what is not, and known issues. Fill this in on Thursday night from the board, not from memory. Judges trust a team that says "this is not done, here is why, here is the next step" more than one that claims everything.
 
