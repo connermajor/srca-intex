@@ -3,7 +3,7 @@
 // loose about wording (draft replies are checked for shape, never for sentences).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { triageInquiry, rulesTriage, redact, parseModelJson, validModelAnswer, OWNERS, PRIORITIES } = require('../src/lib/triage');
+const { triageInquiry, rulesTriage, redact, parseModelJson, validModelAnswer, pickEngine, DEFAULT_ANTHROPIC_MODEL, OWNERS, PRIORITIES } = require('../src/lib/triage');
 const { INQUIRY_TYPES, PILLARS } = require('../src/lib/inquiry');
 const fixtures = require('./fixtures/triage-inquiries.json');
 
@@ -95,6 +95,22 @@ test('a very long message is cut before it is sent', async () => {
 test('redact blanks emails, links and phone numbers', () => {
   const out = redact('mail a.b@c.org, call (801) 555-0100, see www.example.com and https://x.org/y');
   assert.ok(!/@|555|example|x\.org/.test(out));
+});
+
+test('ENGINE: an Anthropic API key wins over Bedrock, blank values mean off, and the key never reaches the model or the suggestion', async () => {
+  assert.equal(pickEngine({}), null, 'nothing configured: AI off');
+  assert.equal(pickEngine({ ANTHROPIC_API_KEY: '  ', TRIAGE_MODEL_ID: ' ' }), null, 'blank values count as not set');
+  assert.deepEqual(pickEngine({ TRIAGE_MODEL_ID: 'us.anthropic.x' }), { kind: 'bedrock', modelId: 'us.anthropic.x' });
+  const both = pickEngine({ ANTHROPIC_API_KEY: 'sk-test', TRIAGE_MODEL_ID: 'us.anthropic.x' });
+  assert.equal(both.kind, 'anthropic');
+  assert.equal(both.modelId, DEFAULT_ANTHROPIC_MODEL);
+  assert.equal(pickEngine({ ANTHROPIC_API_KEY: 'sk-test', TRIAGE_ANTHROPIC_MODEL: 'claude-sonnet-5-5' }).modelId, 'claude-sonnet-5-5');
+
+  let sent = '';
+  const r = await triageInquiry(input, { env: { ANTHROPIC_API_KEY: 'sk-test-SECRET' }, send: async (req) => { sent = JSON.stringify(req); return JSON.stringify(goodAnswer); }, log: quiet() });
+  assert.equal(r.source, 'ai');
+  assert.equal(r.model, DEFAULT_ANTHROPIC_MODEL, 'the panel names the model that answered');
+  assert.doesNotMatch(sent + JSON.stringify(r), /SECRET/, 'the API key is never part of the prompt or the stored suggestion');
 });
 
 test('parseModelJson and validModelAnswer', () => {

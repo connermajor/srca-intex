@@ -8,7 +8,7 @@
 //
 // When you change any file in the shell list: bump CACHE_VERSION so phones fetch the new copies.
 // =====================================================================================================
-const CACHE_VERSION = 'field-v7';
+const CACHE_VERSION = 'field-v8';
 const SHELL = [
   '/field/',
   '/field/app.js', '/field/db.js', '/field/image.js', '/field/sync.js',
