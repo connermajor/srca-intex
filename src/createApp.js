@@ -32,7 +32,7 @@ const LINKS = {
  * @param photoStore  where field photos are kept, read and written (S3 on AWS; in tests a fake or memory); see src/lib/photo-store.js
  * @param getUsdToSbd  optional replacement for the exchange-rate lookup (tests pass a fake so they never use the internet)
  * @param triage   optional replacement for the AI triage helper the CRM calls (tests pass a fake that fails, to prove the fallback);
- *                 the default is src/lib/triage.js with this env (Bedrock when TRIAGE_MODEL_ID is set, keyword rules otherwise)
+ *                 the default is src/lib/triage.js with this env (the Anthropic API when ANTHROPIC_API_KEY is set, else Bedrock when TRIAGE_MODEL_ID is set, else keyword rules)
  * @param geocode  the place search on the Projects form (src/lib/geocode.js). Tests set GEOCODER_URL to a fake server instead.
  * @param ensureReady  an async function that resolves once the database is prepared (tables, starter content). The first
  *                     request waits for it (up to 25 seconds). On a serverless host there is no "startup", so this is
@@ -82,6 +82,18 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
       },
     },
   }));
+
+  // Tells the browser which powerful features a page may use at all, so a script that somehow got in could not switch on the microphone or take payments.
+  // The field app needs the camera (taking photos) and location (the GPS stamp on an entry), so those stay on for our own pages and off for anything embedded.
+  app.use((req, res, next) => {
+    res.set('Permissions-Policy', 'camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), interest-cohort=()');
+    next();
+  });
+
+  // Signed-in and sign-in pages are never kept by the browser or a shared proxy. Without this, the Back button after signing out on a shared computer
+  // could show a cached CRM page with people's details. Public pages and files stay cacheable. (This sits before the static files only for the paths below.)
+  const PRIVATE_PATH = /^\/(admin|login|logout|account)(\/|$)/;
+  app.use((req, res, next) => { if (PRIVATE_PATH.test(req.path)) res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); next(); });
 
   // Health check for AWS (answers even before the database is ready).
   app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
@@ -138,7 +150,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.use(verifyCsrf);                                                 // every POST must carry the form token
 
   app.use('/', publicRoutes(pool, { photoStore: photoStore || createPhotoStore(env) }));
-  app.use('/', contactRoutes(pool, { env, mailer, limiter: inquiryLimiter }));
+  app.use('/', contactRoutes(pool, { env, mailer, limiter: inquiryLimiter, triage }));
   app.use('/', authRoutes(pool, limiter, env));
   app.use('/admin', adminRoutes(pool, { getUsdToSbd, photoStore, triage, geocode, mailer, siteUrl: (env.SITE_URL || '').replace(/\/+$/, '') }));
 

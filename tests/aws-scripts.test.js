@@ -217,6 +217,15 @@ test('aws-40: the AI model id reaches the site only when asked for, and a plain 
   assert.equal(opt(JSON.parse(on.read('eb-options.json')), plainNs, 'TRIAGE_MODEL_ID'), 'us.anthropic.test-model-v1');
 });
 
+test('aws-40: the Anthropic API key is a Secrets Manager reference, added only when asked, and its value is never in the script', { skip }, () => {
+  const secretNs = 'aws:elasticbeanstalk:application:environmentsecrets';
+  const off = readyForStep4(); assert.equal(off.run('aws-40-beanstalk.ps1', ['-Yes']).code, 0);
+  assert.equal(opt(JSON.parse(off.read('eb-options.json')), secretNs, 'ANTHROPIC_API_KEY'), undefined, 'no key unless asked');
+  const on = readyForStep4(); const r = on.run('aws-40-beanstalk.ps1', ['-Yes', '-AnthropicApi']); assert.equal(r.code, 0, r.out);
+  assert.match(opt(JSON.parse(on.read('eb-options.json')), secretNs, 'ANTHROPIC_API_KEY'), /^arn:aws:secretsmanager:.*:ANTHROPIC_API_KEY$/);
+  assert.equal(opt(JSON.parse(on.read('eb-options.json')), 'aws:elasticbeanstalk:application:environment', 'ANTHROPIC_API_KEY'), undefined, 'never a plain property');
+});
+
 test('aws-40: running it again deploys the new zip instead of making a second environment, and an already-present rule is fine', { skip }, () => {
   const s = readyForStep4(); s.run('aws-40-beanstalk.ps1', ['-Yes']); s.write('dupe');
   const again = s.run('aws-40-beanstalk.ps1', ['-Yes']); assert.equal(again.code, 0, again.out);

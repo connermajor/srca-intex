@@ -1,0 +1,31 @@
+<%# views/field-help.ejs: the field app how-to video, on its OWN page (not inside /field/, which must stay under 1 MB).
+   preload="none": nothing of the video downloads until the person presses play, so opening this page on a phone data plan
+   costs only the small poster picture. Captions are on by default (default track), and the full transcript is below for
+   anyone who cannot play sound. data-video-bytes is what tests read; the "MB" words are for people. %>
+<%- include('partials/header') %>
+<section class="page-head">
+  <div class="container narrow">
+    <h1>Field App How-to Video</h1>
+    <p class="section-lead">How to record your work with the SR&amp;C Field App, step by step, in about 2 minutes.</p>
+  </div>
+</section>
+<section class="section tight">
+  <div class="container narrow">
+    <p data-video-bytes="<%= howto.bytes %>">Video size: about <%= megabytes %> MB. Please use Wi-Fi if you can.</p>
+    <video class="howto-video" controls preload="none" playsinline width="360" height="640"
+           poster="<%= howto.poster %>" aria-describedby="howto-transcript-h">
+      <source src="<%= howto.video %>" type="video/mp4">
+      <track kind="captions" src="<%= howto.captions %>" srclang="en" label="English" default>
+      Your browser cannot play this video. The transcript below has every word.
+    </video>
+    <p><a href="<%= howto.video %>" download>Download the video (<%= megabytes %> MB)</a> &middot; <a href="/field/">Open the Field App</a></p>
+
+    <h2 id="howto-transcript-h">Transcript</h2>
+    <ol class="howto-transcript" data-transcript-steps="<%= howto.transcript.length %>">
+      <% for (const part of howto.transcript) { %>
+        <li><% if (part.step) { %><strong><%= part.step %></strong><br><% } %><%= part.said %></li>
+      <% } %>
+    </ol>
+  </div>
+</section>
+<%- include('partials/footer') %>
