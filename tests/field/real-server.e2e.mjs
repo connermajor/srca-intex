@@ -85,8 +85,10 @@ try {
     await page.waitForSelector('#h-type', { timeout: 8000 });                    // saved on the phone; the pillar was chosen, so the next step is the entry type
     // Step back to check what was chosen: the pillar, then the new business itself (a temporary "local:" one until the server knows it).
     await page.click('[data-screen="type"] [data-back]');
-    assert.equal(await page.getAttribute('#pillar-list [data-pillar="job_creation"]', 'aria-pressed'), 'true', 'its pillar is chosen too');
+    // Screens draw after the address changes, so WAIT for the chosen state instead of reading it at once (a fixed read was flaky in CI).
+    await page.waitForSelector('#pillar-list [data-pillar="job_creation"][aria-pressed="true"]', { timeout: 5000 });   // its pillar is chosen too
     await page.click('[data-screen="pillar"] [data-back]');
+    await page.waitForSelector('#project-list [aria-pressed="true"]', { timeout: 5000 });
     const chosen = page.locator('#project-list [aria-pressed="true"]');
     assert.match(await chosen.getAttribute('data-target'), /^local:[0-9a-f-]{36}$/, 'the new business is chosen for the next entry');
     assert.equal(await chosen.getAttribute('data-label'), 'Gizo Shave Ice');
