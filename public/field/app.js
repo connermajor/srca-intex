@@ -1,5 +1,11 @@
 // =====================================================================================================
-// public/field/app.js: the screen of the field app (the form, the list of saved entries, the Send button).
+// public/field/app.js: the screens of the field app.
+//
+// Design: ONE STEP PER SCREEN. Home has three big buttons (New Entry, Entry History, Sync Entries). A new entry walks through
+//   project -> pillar -> entry type -> numbers (only if the type has any) -> photos -> consent (only with photos or a story) -> check and save.
+// Each choice is a big button with a picture and is taken the moment it is tapped, because many field staff do not read easily.
+// The screen shown is named in the address (#/pillar), so the phone's own Back button works. The entry being filled in lives in memory
+// (`draft`) until Save; only then is it written to the phone's database.
 //
 // Rules for this file:
 //   * It only ever writes text with textContent (never innerHTML), so nothing typed or received can inject HTML.
@@ -11,7 +17,6 @@ import { compressImage } from './image.js';
 import { syncAll, refreshLookups } from './sync.js';
 
 const $ = (id) => document.getElementById(id);
-const form = $('entry-form');
 
 // Which number boxes each entry type needs. (The brief: people served, employees, hours, monthly revenue.)
 const METRICS_BY_TYPE = {
@@ -21,59 +26,177 @@ const METRICS_BY_TYPE = {
   story: [],
 };
 const ALL_METRICS = ['people_served', 'employees', 'hours', 'monthly_revenue'];
+const METRIC_LABELS = { people_served: 'People Served', employees: 'Employees', hours: 'Hours', monthly_revenue: 'Revenue (SBD)' };
+const PILLARS = { education: ['Education', '/field/pillar-education.jpg'], basic_human_needs: ['Basic Human Needs', '/field/pillar-basic-needs.jpg'], job_creation: ['Job Creation', '/field/pillar-jobs.jpg'] };
+const TYPES = { visit: ['Visit', 'i-visit'], people_served: ['People Served', 'i-people'], business_metrics: ['Business Numbers', 'i-chart'], story: ['Story', 'i-story'] };
 
-let location = null;          // { lat, lng, accuracy } once the phone gives us a position
-let pendingPhotos = [];       // compressed photos chosen for the entry being filled in
+// The steps of a new entry, in order. "numbers" and "consent" are skipped when they do not apply.
+const STEPS = ['project', 'pillar', 'type', 'numbers', 'photos', 'consent', 'review'];
+
+let gps = null;               // { lat, lng, accuracy } once the phone gives us a position
+let signedOut = false;        // true when the server said "sign in" the last time we asked
+let draft = newDraft();       // the entry being filled in
+
+function newDraft() {
+  return { target: '', targetLabel: '', targetKind: '', pillar: '', type: '', metrics: {}, photos: [], photosDone: false,
+    consent: { recorded: false, names: '', includes_child: false, guardian_consent: false } };
+}
 
 // ---- small helpers ----------------------------------------------------------------------------------
 function setText(id, text) { $(id).textContent = text; }
 const todayLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
-
-function updateOnlineLine() {
-  setText('online-line', navigator.onLine ? 'Online. Entries are sent automatically.' : 'Offline. Entries are saved on this phone and sent when you are back online.');
-}
-
-// ---- the project/business dropdown ---------------------------------------------------------------------
-let signedOut = false;          // true when the server said "sign in" the last time we asked for the lists
-
 const kindLabel = (kind) => (kind === 'business' ? 'Business' : 'Project');
 
+/** A picture from the sprite in index.html, e.g. icon('i-check'). Decorative: the words next to it say the same thing. */
+function icon(id) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'icon'); svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(ns, 'use'); use.setAttribute('href', `#${id}`);
+  svg.append(use);
+  return svg;
+}
+
+function updateOnlineLine() {
+  $('net-status').dataset.online = String(navigator.onLine);
+  setText('net-text', navigator.onLine ? 'Online' : 'Offline');
+}
+
+// ---- moving between screens ---------------------------------------------------------------------------
+const needsNumbers = () => (METRICS_BY_TYPE[draft.type] || []).length > 0;
+const needsConsent = () => draft.photos.length > 0 || draft.type === 'story';
+const stepApplies = (step) => (step === 'numbers' ? needsNumbers() : step === 'consent' ? needsConsent() : true);
+
+function stepDone(step) {
+  switch (step) {
+    case 'project': return Boolean(draft.target);
+    case 'pillar': return Boolean(draft.pillar);
+    case 'type': return Boolean(draft.type);
+    case 'numbers': return metricsProblem() === null;
+    case 'photos': return draft.photosDone;
+    case 'consent': return consentProblem() === null;
+    default: return false;
+  }
+}
+const nextStep = (from) => STEPS.slice(STEPS.indexOf(from) + 1).find(stepApplies) || 'review';
+const prevStep = (from) => STEPS.slice(0, STEPS.indexOf(from)).reverse().find(stepApplies) || 'home';
+const go = (screen) => { window.location.hash = screen === 'home' ? '#/' : `#/${screen}`; };
+
+const screens = () => [...document.querySelectorAll('section[data-screen]')];
+let current = 'home';
+
+function show() {
+  let name = window.location.hash.replace(/^#\/?/, '') || 'home';
+  if (!screens().some((s) => s.dataset.screen === name)) name = 'home';
+  if (STEPS.includes(name)) {
+    // Opened a step directly (a reload, or Back after saving): go to the first step that still needs an answer.
+    const missing = STEPS.slice(0, STEPS.indexOf(name)).find((s) => stepApplies(s) && !stepDone(s));
+    if (missing) { window.location.replace(`#/${missing}`); return; }
+    if (!stepApplies(name)) { window.location.replace(`#/${nextStep(name)}`); return; }
+  }
+  current = name;
+  for (const s of screens()) s.hidden = s.dataset.screen !== name;
+  document.body.dataset.current = name;          // not data-screen: that marks the screens themselves
+  const section = document.querySelector(`[data-screen="${name}"]`);
+  const counter = section.querySelector('.step-count');
+  // No "of 7": the total changes as steps turn on or off (photos bring the consent step), and a growing total confuses people.
+  if (counter) counter.textContent = `Step ${STEPS.filter(stepApplies).indexOf(name) + 1}`;
+  PREPARE[name]?.();
+  const heading = section.querySelector('h2');
+  document.title = `${heading.textContent} - SR&C Field App`;
+  heading.focus();                    // screen readers announce the new screen
+  window.scrollTo(0, 0);
+}
+
+const PREPARE = {
+  project: () => fillLookups(),
+  pillar: () => markPressed('#pillar-list [data-pillar]', 'pillar', draft.pillar),
+  type: () => markPressed('#type-list [data-type]', 'type', draft.type),
+  numbers: () => {
+    const needed = METRICS_BY_TYPE[draft.type] || [];
+    for (const name of ALL_METRICS) {
+      $(`row-${name}`).hidden = !needed.includes(name);
+      $(name).value = draft.metrics[name] ?? '';
+    }
+    setText('numbers-error', '');
+  },
+  photos: () => renderPendingPhotos(),
+  consent: () => { $('guardian-row').hidden = !$('has-child').checked; setText('consent-error', ''); },
+  review: () => renderSummary(),
+  history: () => renderEntries(),
+  sync: () => { renderEntries(); showSyncState(); },
+  'add-project': () => setText('np-error', ''),
+};
+
+function markPressed(selector, key, value) {
+  for (const b of document.querySelectorAll(selector)) b.setAttribute('aria-pressed', String(b.dataset[key] === value));
+}
+
+function startNewEntry() {
+  for (const p of draft.photos) URL.revokeObjectURL(p.url);
+  draft = newDraft();
+  for (const id of ['consent', 'has-child', 'guardian']) $(id).checked = false;
+  $('consent-names').value = ''; $('note').value = ''; $('entry-date').value = todayLocal();
+  captureLocation();
+  go('project');
+}
+
+// ---- step 1: project or business -----------------------------------------------------------------------
 /** The lists the server sent (cached on the phone), plus projects or businesses added on THIS phone that the server may not list yet. */
 async function fillLookups() {
   const lookups = (await getMeta('lookups')) || { projects: [], businesses: [] };
-  const select = $('target');
   const projects = await listProjects();
-  let keep = select.value;                                   // refilling must not throw away what the person already chose
-  if (keep.startsWith('local:')) {                           // ...even when the project they chose has just reached the server and got its real number
-    const mine = projects.find((p) => p.client_project_id === keep.slice('local:'.length));
-    if (mine && mine.status === 'synced' && mine.server_id) keep = `${mine.kind}:${mine.server_id}`;
+  // The project chosen on this phone may have just reached the server and got its real number: follow it.
+  if (draft.target.startsWith('local:')) {
+    const mine = projects.find((p) => p.client_project_id === draft.target.slice('local:'.length));
+    if (mine && mine.status === 'synced' && mine.server_id) draft.target = `${mine.kind}:${mine.server_id}`;
   }
-  select.replaceChildren(new Option('Choose One', ''));
+  const buttons = [];
   const known = new Set();
-  for (const p of lookups.projects) { select.append(new Option(`Project: ${p.name}`, `project:${p.id}`)); known.add(`project:${p.id}`); }
-  for (const b of lookups.businesses) { select.append(new Option(`Business: ${b.name}`, `business:${b.id}`)); known.add(`business:${b.id}`); }
+  const add = (kind, name, value, note) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'choice';
+    Object.assign(b.dataset, { target: value, kind, label: name });
+    b.setAttribute('aria-pressed', String(draft.target === value));
+    const text = document.createElement('span'); text.className = 'choice-text';
+    const strong = document.createElement('span'); strong.textContent = name;
+    const small = document.createElement('small'); small.textContent = note || kindLabel(kind);
+    text.append(strong, small);
+    b.append(icon(kind === 'business' ? 'i-business' : 'i-project'), text);
+    buttons.push(b); known.add(value);
+  };
+  for (const p of lookups.projects) add('project', p.name, `project:${p.id}`);
+  for (const b of lookups.businesses) add('business', b.name, `business:${b.id}`);
   for (const p of projects) {
     if (p.status === 'synced' && p.server_id) {              // the server has it; show it even before the next list refresh brings it
-      const value = `${p.kind}:${p.server_id}`;
-      if (!known.has(value)) select.append(new Option(`${kindLabel(p.kind)}: ${p.name}`, value));
+      if (!known.has(`${p.kind}:${p.server_id}`)) add(p.kind, p.name, `${p.kind}:${p.server_id}`);
     } else if (p.status === 'pending') {
-      select.append(new Option(`${kindLabel(p.kind)}: ${p.name} (new, will be added when you are online)`, `local:${p.client_project_id}`));
+      add(p.kind, p.name, `local:${p.client_project_id}`, `${kindLabel(p.kind)}. New: added when you are online`);
     }
   }
-  if (keep && [...select.options].some((o) => o.value === keep)) select.value = keep;
+  $('project-list').replaceChildren(...buttons);
 
-  const empty = select.options.length === 1;
   $('signin-notice').hidden = !signedOut;
-  if (!empty) setText('lookup-help', '');
-  else if (signedOut) setText('lookup-help', 'The project list could not load because you are not signed in. Sign in, or add a project or business below.');
-  else if (navigator.onLine) setText('lookup-help', 'No projects or businesses have been added yet. Add one below, or ask office staff to add it.');
-  else setText('lookup-help', 'Connect to the internet once so the project and business lists can be saved on this phone. You can also add one below.');
+  if (buttons.length) setText('lookup-help', '');
+  else if (signedOut) setText('lookup-help', 'The list could not load because you are not signed in. Sign in, or add a new one below.');
+  else if (navigator.onLine) setText('lookup-help', 'Nothing has been added yet. Add a new one below, or ask office staff to add it.');
+  else setText('lookup-help', 'Connect to the internet once so the list can be saved on this phone. You can also add a new one below.');
 }
 
-/** "Not in the list? Add a project or business": saved on the phone at once; sync adds it to the server first, then the entries that use it. */
-async function onAddProject() {
+function onProjectChosen(event) {
+  const b = event.target.closest('button[data-target]');
+  if (!b) return;
+  draft.target = b.dataset.target; draft.targetLabel = b.dataset.label; draft.targetKind = b.dataset.kind;
+  if (b.dataset.kind === 'business' && !draft.pillar) draft.pillar = 'job_creation';    // a business is always Job Creation; it is shown already chosen
+  go('pillar');
+}
+
+/** "Add a New One": saved on the phone at once; sync adds it to the server first, then the entries that use it. */
+async function onAddProject(event) {
+  event.preventDefault();
   setText('np-error', '');
-  const name = $('np-name').value.replace(/\s+/g, ' ').trim(), pillar = $('np-pillar').value;
+  const name = $('np-name').value.replace(/\s+/g, ' ').trim();
+  const pillar = document.querySelector('#np-pillars [aria-pressed="true"]')?.dataset.npPillar || '';
   const town = $('np-town').value.replace(/\s+/g, ' ').trim(), province = $('np-province').value.replace(/\s+/g, ' ').trim();
   if (name.length < 2) { setText('np-error', 'Enter the name (at least 2 letters).'); return; }
   if (!pillar) { setText('np-error', 'Choose the pillar. Job Creation means a business.'); return; }
@@ -81,96 +204,166 @@ async function onAddProject() {
   const project = { client_project_id: crypto.randomUUID(), created_at: new Date().toISOString(), status: 'pending', server_id: null, error: null,
     kind: pillar === 'job_creation' ? 'business' : 'project', name, pillar, town, province };
   try { await putProject(project); } catch { setText('np-error', 'This phone could not save it (storage may be full). Nothing was saved.'); return; }
-  for (const id of ['np-name', 'np-town', 'np-province']) $(id).value = '';
-  $('np-pillar').value = '';
-  $('new-project').open = false;
-  await fillLookups();
-  $('target').value = `local:${project.client_project_id}`;      // choose it for the entry the person is about to record
-  $('pillar').value = pillar;
-  setText('form-ok', `"${name}" is saved on this phone. It is added for everyone when you are online.`);
+  $('np-form').reset();
+  markPressed('#np-pillars [data-np-pillar]', 'npPillar', '');
+  // Use it for the entry being recorded. The pillar was just chosen, so go straight to the entry type.
+  draft.target = `local:${project.client_project_id}`; draft.targetLabel = name; draft.targetKind = project.kind; draft.pillar = pillar;
+  window.location.replace('#/type');
   trySync();
 }
 
-// ---- location ----------------------------------------------------------------------------------------
+// ---- steps 2 and 3: pillar and entry type ------------------------------------------------------------------
+function onPillarChosen(event) {
+  const b = event.target.closest('button[data-pillar]');
+  if (!b) return;
+  draft.pillar = b.dataset.pillar;
+  go('type');
+}
+
+function onTypeChosen(event) {
+  const b = event.target.closest('button[data-type]');
+  if (!b) return;
+  if (draft.type !== b.dataset.type) draft.metrics = {};
+  draft.type = b.dataset.type;
+  go(nextStep('type'));
+}
+
+// ---- step 4: numbers -------------------------------------------------------------------------------------
+/** @returns {string|null} a message for the person, or null when every number this type needs is there */
+function metricsProblem(metrics = draft.metrics) {
+  for (const name of METRICS_BY_TYPE[draft.type] || []) {
+    const value = metrics[name];
+    if (typeof value !== 'number' || Number.isNaN(value) || value < 0) return `Enter a number for ${name.replaceAll('_', ' ')}.`;
+  }
+  return null;
+}
+
+function onNumbersNext(event) {
+  event.preventDefault();
+  const metrics = {};
+  for (const name of METRICS_BY_TYPE[draft.type] || []) {
+    const raw = $(name).value.trim();
+    metrics[name] = raw === '' ? null : Number(raw);
+  }
+  const problem = metricsProblem(metrics);
+  if (problem) { setText('numbers-error', problem); return; }
+  draft.metrics = metrics;
+  go(nextStep('numbers'));
+}
+
+// ---- step 5: photos ---------------------------------------------------------------------------------------
+async function onPhotosChosen(event) {
+  const files = [...event.target.files];
+  event.target.value = '';
+  setText('photos-error', '');
+  for (const file of files) {
+    try {
+      const blob = await compressImage(file);
+      draft.photos.push({ client_photo_id: crypto.randomUUID(), blob, size: blob.size, url: URL.createObjectURL(blob) });
+    } catch (err) {
+      setText('photos-error', err.message);
+    }
+  }
+  renderPendingPhotos();
+}
+
+function renderPendingPhotos() {
+  const items = draft.photos.map((photo, index) => {
+    const item = document.createElement('li');
+    const img = document.createElement('img');
+    img.src = photo.url; img.alt = `Photo ${index + 1}`;
+    const remove = document.createElement('button');
+    remove.type = 'button'; remove.className = 'secondary'; remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove photo ${index + 1}`);
+    remove.addEventListener('click', () => { URL.revokeObjectURL(photo.url); draft.photos.splice(index, 1); renderPendingPhotos(); });
+    item.append(img, remove);
+    return item;
+  });
+  $('photo-list').replaceChildren(...items);
+  setText('photos-next', draft.photos.length ? 'Next' : 'Skip: No Photos');
+}
+
+// ---- step 6: consent ---------------------------------------------------------------------------------------
+function readConsent() {
+  return { recorded: $('consent').checked, names: $('consent-names').value.trim(), includes_child: $('has-child').checked, guardian_consent: $('guardian').checked };
+}
+
+/** @returns {string|null} */
+function consentProblem(consent = draft.consent) {
+  if (!needsConsent()) return null;
+  if (!consent.recorded) return 'Photos and stories need consent. Tick the box and write who gave it.';
+  if (!consent.names) return 'Write the names of the people who gave consent.';
+  if (consent.includes_child && !consent.guardian_consent) return 'A photo or story of a child needs a guardian’s consent.';
+  return null;
+}
+
+function onConsentNext(event) {
+  event.preventDefault();
+  const consent = readConsent();
+  const problem = consentProblem(consent);
+  if (problem) { setText('consent-error', problem); return; }
+  draft.consent = consent;
+  go('review');
+}
+
+// ---- step 7: check and save --------------------------------------------------------------------------------
+function summaryRow(picture, text, step) {
+  const li = document.createElement('li');
+  const label = document.createElement('span'); label.textContent = text;
+  const change = document.createElement('button');
+  change.type = 'button'; change.className = 'secondary'; change.textContent = 'Change';
+  change.setAttribute('aria-label', `Change: ${text}`);
+  change.addEventListener('click', () => go(step));
+  li.append(picture, label, change);
+  return li;
+}
+
+function renderSummary() {
+  const rows = [];
+  rows.push(summaryRow(icon(draft.targetKind === 'business' ? 'i-business' : 'i-project'), draft.targetLabel, 'project'));
+  const [pillarName, pillarImage] = PILLARS[draft.pillar];
+  const img = document.createElement('img'); img.src = pillarImage; img.alt = ''; img.width = 32; img.height = 32;
+  rows.push(summaryRow(img, pillarName, 'pillar'));
+  const [typeName, typeIcon] = TYPES[draft.type];
+  rows.push(summaryRow(icon(typeIcon), typeName, 'type'));
+  if (needsNumbers()) {
+    const numbers = (METRICS_BY_TYPE[draft.type]).map((m) => `${METRIC_LABELS[m]}: ${draft.metrics[m]}`).join(', ');
+    rows.push(summaryRow(icon('i-chart'), numbers, 'numbers'));
+  }
+  rows.push(summaryRow(icon('i-camera'), draft.photos.length ? `${draft.photos.length} photo${draft.photos.length === 1 ? '' : 's'}` : 'No photos', 'photos'));
+  $('summary').replaceChildren(...rows);
+  if (!$('entry-date').value) $('entry-date').value = todayLocal();
+  setText('form-error', '');
+}
+
 function captureLocation() {
   setText('location-line', 'Finding your location…');
   if (!('geolocation' in navigator)) { setText('location-line', 'This phone cannot share a location. The entry will be flagged for review.'); return; }
   navigator.geolocation.getCurrentPosition(
     (pos) => {
-      location = { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)), accuracy: Math.round(pos.coords.accuracy) };
-      setText('location-line', `Location saved (about ${location.accuracy} meters).`);
+      gps = { lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)), accuracy: Math.round(pos.coords.accuracy) };
+      setText('location-line', `Location saved (about ${gps.accuracy} meters).`);
     },
-    () => { location = null; setText('location-line', 'No location yet. You can still save; the entry will be flagged for review.'); },
+    () => { gps = null; setText('location-line', 'No location yet. You can still save; the entry will be flagged for review.'); },
     { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
 
-// ---- which fields are visible ---------------------------------------------------------------------------
-function showMetricsForType() {
-  const needed = METRICS_BY_TYPE[$('entry-type').value] || [];
-  for (const name of ALL_METRICS) $(`row-${name}`).hidden = !needed.includes(name);
-}
-
-function showConsentRows() {
-  const hasPhotos = pendingPhotos.length > 0;
-  const isStory = $('entry-type').value === 'story';
-  $('consent-block').hidden = !(hasPhotos || isStory);
-  $('guardian-row').hidden = !$('has-child').checked;
-}
-
-// ---- photos ---------------------------------------------------------------------------------------------
-async function onPhotosChosen(event) {
-  const files = [...event.target.files];
-  event.target.value = '';
-  for (const file of files) {
-    try {
-      const blob = await compressImage(file);
-      pendingPhotos.push({ client_photo_id: crypto.randomUUID(), blob, size: blob.size });
-    } catch (err) {
-      setText('form-error', err.message);
-    }
-  }
-  renderPendingPhotos();
-  showConsentRows();
-}
-
-function renderPendingPhotos() {
-  const list = $('photo-list');
-  list.replaceChildren();
-  pendingPhotos.forEach((photo, index) => {
-    const item = document.createElement('li');
-    item.textContent = `Photo ${index + 1}: ${Math.round(photo.size / 1024)} KB `;
-    const remove = document.createElement('button');
-    remove.type = 'button'; remove.textContent = 'Remove';
-    remove.addEventListener('click', () => { pendingPhotos.splice(index, 1); renderPendingPhotos(); showConsentRows(); });
-    item.append(remove);
-    list.append(item);
-  });
-}
-
-// ---- validating and saving ------------------------------------------------------------------------------
-function readForm() {
-  const type = $('entry-type').value;
+/** The whole entry, in the shape the server expects (docs/field-api.md). */
+function entryData() {
+  const consent = needsConsent() ? draft.consent : { recorded: false, names: '', includes_child: false, guardian_consent: false };
   const metrics = {};
-  for (const name of METRICS_BY_TYPE[type] || []) {
-    const raw = $(name).value.trim();
-    metrics[name] = raw === '' ? null : Number(raw);
-  }
+  for (const name of METRICS_BY_TYPE[draft.type] || []) metrics[name] = draft.metrics[name];
   return {
-    target: $('target').value,
-    pillar: $('pillar').value,
-    entry_type: type,
+    target: draft.target,
+    pillar: draft.pillar,
+    entry_type: draft.type,
     entry_date: $('entry-date').value,
-    location,
-    location_missing: !location,
+    location: gps,
+    location_missing: !gps,
     metrics,
     note: $('note').value.trim(),
-    consent: {
-      recorded: $('consent').checked,
-      names: $('consent-names').value.trim(),
-      includes_child: $('has-child').checked,
-      guardian_consent: $('guardian').checked,
-    },
-    photo_count: pendingPhotos.length,
+    consent,
+    photo_count: draft.photos.length,
     recorded_at: new Date().toISOString(),
   };
 }
@@ -181,40 +374,36 @@ function problemWith(data) {
   if (!data.pillar) return 'Choose the pillar.';
   if (!data.entry_type) return 'Choose the entry type.';
   if (!data.entry_date) return 'Enter the date.';
-  for (const [name, value] of Object.entries(data.metrics)) {
-    if (value === null || Number.isNaN(value) || value < 0) return `Enter a number for ${name.replaceAll('_', ' ')}.`;
-  }
-  const needsConsent = data.photo_count > 0 || data.entry_type === 'story';
-  if (needsConsent && !data.consent.recorded) return 'Photos and stories need consent. Tick the consent box and write who gave it.';
-  if (needsConsent && !data.consent.names) return 'Write the names of the people who gave consent.';
-  if (data.consent.includes_child && !data.consent.guardian_consent) return 'A photo or story of a child needs a guardian’s consent.';
-  return null;
+  return metricsProblem() || consentProblem();
 }
 
 async function onSave(event) {
   event.preventDefault();
   setText('form-error', '');
-  const data = readForm();
+  const data = entryData();
   const problem = problemWith(data);
   if (problem) { setText('form-error', problem); return; }
-  const entry = { client_id: crypto.randomUUID(), created_at: new Date().toISOString(), status: 'pending', server_id: null, error: null, data };
-  const photos = pendingPhotos.map((p) => ({ ...p, entry_id: entry.client_id, uploaded: false }));
+  // `label` is only for the history list on this phone; it is not sent (sync.js sends client_id plus `data`).
+  const entry = { client_id: crypto.randomUUID(), created_at: new Date().toISOString(), status: 'pending', server_id: null, error: null, label: draft.targetLabel, data };
+  const photos = draft.photos.map(({ client_photo_id, blob, size }) => ({ client_photo_id, blob, size, entry_id: entry.client_id, uploaded: false }));
+  $('save-entry').disabled = true;                // a double tap must not save the entry twice
   try {
     await saveEntryWithPhotos(entry, photos);
   } catch {
     setText('form-error', 'This phone could not save the entry (storage may be full). Nothing was saved.');
     return;
+  } finally {
+    $('save-entry').disabled = false;
   }
-  pendingPhotos = [];
-  form.reset();
-  $('entry-date').value = todayLocal();
-  renderPendingPhotos(); showMetricsForType(); showConsentRows(); captureLocation();
-  setText('form-ok', 'Saved on this phone.');
+  for (const p of draft.photos) URL.revokeObjectURL(p.url);
+  draft = newDraft();
+  setText('saved-line', navigator.onLine ? 'It is being sent now.' : 'It will be sent when you are online.');
+  window.location.replace('#/saved');              // Back from "Saved" must not reopen the entry that was just saved
   await renderEntries();
   trySync();
 }
 
-// ---- the list of saved entries --------------------------------------------------------------------------
+// ---- entry history and the waiting count ------------------------------------------------------------------
 const STATUS_TEXT = { pending: 'Waiting to send', synced: 'Sent', conflict: 'Needs a decision', rejected: 'Needs fixing' };
 
 async function renderEntries() {
@@ -227,26 +416,45 @@ async function renderEntries() {
     let status = STATUS_TEXT[entry.status] || entry.status;
     if (entry.status === 'synced' && photosLeft > 0) status = `Sent. ${photosLeft} photo${photosLeft === 1 ? '' : 's'} waiting`;
     if (entry.status === 'pending' || photosLeft > 0) waiting += 1;
+    const problem = entry.status === 'conflict' || entry.status === 'rejected';
+    const done = entry.status === 'synced' && photosLeft === 0;
     const item = document.createElement('li');
     item.dataset.status = entry.status;
     item.dataset.photosLeft = String(photosLeft);
-    item.textContent = `${entry.data.entry_date}, ${entry.data.entry_type.replaceAll('_', ' ')}, ${photos.length} photo${photos.length === 1 ? '' : 's'}: ${status}`;
-    if (entry.error) item.textContent += `. ${entry.error}`;
+    item.dataset.state = problem ? 'problem' : done ? 'sent' : 'waiting';
+    const text = document.createElement('span');
+    const type = TYPES[entry.data.entry_type]?.[0] || entry.data.entry_type;
+    text.textContent = `${entry.label ? `${entry.label}: ` : ''}${type}, ${photos.length} photo${photos.length === 1 ? '' : 's'}`;
+    const detail = document.createElement('small');
+    detail.textContent = `${entry.data.entry_date}. ${status}${entry.error ? `. ${entry.error}` : ''}`;
+    text.append(detail);
+    item.append(icon(problem ? 'i-warn' : done ? 'i-check' : 'i-history'), text);
     items.push(item);
   }
   $('entry-list').replaceChildren(...items);
   setText('queue-line', waiting === 0 ? (entries.length ? 'Everything has been sent.' : 'No entries yet.') : `${waiting} waiting to send.`);
+  setText('sync-count', waiting === 0 ? 'Everything has been sent.' : `${waiting} waiting to send.`);
+  $('sync-count').dataset.waiting = String(waiting);
+  setText('home-waiting', waiting === 0 ? 'All sent' : `${waiting} waiting`);
+  $('home-waiting').dataset.waiting = String(waiting);
 }
 
 // ---- sending ----------------------------------------------------------------------------------------------
+let syncNote = '';
+
+function showSyncState() {
+  setText('sync-line', navigator.onLine ? syncNote : 'You are offline. Your entries are safe on this phone and will be sent when you are online.');
+  $('signin-link').hidden = !signedOut;
+}
+
 async function trySync() {
-  if (!navigator.onLine) return;
+  if (!navigator.onLine) { showSyncState(); return; }
+  syncNote = 'Sending…'; showSyncState();
   const summary = await syncAll(renderEntries);
-  const needsSignIn = summary.stopped === 'signin';
-  if (needsSignIn) setText('sync-line', 'Please sign in again to send. Your entries are safe on this phone.');
-  else setText('sync-line', '');
-  $('signin-link').hidden = !needsSignIn;          // a link to the real sign-in page; it brings you back here afterwards
-  if (needsSignIn) signedOut = true;
+  if (summary.stopped === 'signin') { signedOut = true; syncNote = 'Please sign in again to send. Your entries are safe on this phone.'; }
+  else if (summary.stopped === 'offline') syncNote = 'Could not reach the server. It will try again soon.';
+  else syncNote = '';
+  showSyncState();
   await fillLookups();
   await renderEntries();
 }
@@ -255,27 +463,40 @@ async function trySync() {
 async function start() {
   $('entry-date').value = todayLocal();
   updateOnlineLine();
-  await fillLookups();
-  await renderEntries();
-  showMetricsForType(); showConsentRows(); captureLocation();
-
-  form.addEventListener('submit', onSave);
+  // Buttons are wired BEFORE anything is awaited, so a quick tap on a slow phone is never lost.
+  $('go-new').addEventListener('click', startNewEntry);
+  $('again').addEventListener('click', startNewEntry);
+  $('project-list').addEventListener('click', onProjectChosen);
+  $('pillar-list').addEventListener('click', onPillarChosen);
+  $('type-list').addEventListener('click', onTypeChosen);
+  $('np-pillars').addEventListener('click', (event) => {
+    const b = event.target.closest('button[data-np-pillar]');
+    if (b) markPressed('#np-pillars [data-np-pillar]', 'npPillar', b.dataset.npPillar);
+  });
+  $('np-form').addEventListener('submit', onAddProject);
+  $('numbers-form').addEventListener('submit', onNumbersNext);
   $('photos').addEventListener('change', onPhotosChosen);
-  $('entry-type').addEventListener('change', () => { showMetricsForType(); showConsentRows(); });
-  $('has-child').addEventListener('change', showConsentRows);
+  $('photos-next').addEventListener('click', () => { draft.photosDone = true; go(nextStep('photos')); });
+  $('has-child').addEventListener('change', () => { $('guardian-row').hidden = !$('has-child').checked; });
+  $('consent-form').addEventListener('submit', onConsentNext);
+  $('entry-form').addEventListener('submit', onSave);
   $('retry-location').addEventListener('click', captureLocation);
   $('send-now').addEventListener('click', trySync);
-  $('np-save').addEventListener('click', onAddProject);
-  for (const id of ['np-name', 'np-town', 'np-province']) {        // Enter inside this little form adds the project; it must not save the whole entry
-    $(id).addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); onAddProject(); } });
+  for (const b of document.querySelectorAll('[data-back]')) {
+    b.addEventListener('click', () => go(b.dataset.back || (STEPS.includes(current) ? prevStep(current) : 'home')));
   }
+  window.addEventListener('hashchange', show);
 
   window.addEventListener('online', async () => { updateOnlineLine(); try { await refreshLookups(); signedOut = false; } catch (err) { if (err.signin) signedOut = true; } await fillLookups(); trySync(); });
-  window.addEventListener('offline', updateOnlineLine);
+  window.addEventListener('offline', () => { updateOnlineLine(); showSyncState(); });
   setInterval(trySync, 30000);          // a gentle retry while the app is open
 
+  show();
+  captureLocation();
+  await fillLookups();
+  await renderEntries();
   if (navigator.onLine) {
-    try { await refreshLookups(); signedOut = false; } catch (err) { if (err.signin) { signedOut = true; setText('sync-line', 'Please sign in to load the project list and to send entries.'); $('signin-link').hidden = false; } }
+    try { await refreshLookups(); signedOut = false; } catch (err) { if (err.signin) { signedOut = true; syncNote = 'Please sign in to load the project list and to send entries.'; showSyncState(); } }
     await fillLookups();
     trySync();
   }

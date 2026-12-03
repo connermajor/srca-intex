@@ -33,6 +33,7 @@
         <legend>Needs Attention</legend>
         <label><input type="checkbox" name="due" value="1" <%= filters.due ? 'checked' : '' %>> Follow-up due</label>
         <label><input type="checkbox" name="overdue" value="1" <%= filters.overdue ? 'checked' : '' %>> Inquiry overdue</label>
+        <label><input type="checkbox" name="triage" value="1" <%= filters.triage ? 'checked' : '' %>> Needs triage</label>
       </fieldset>
       <div class="filter-buttons">
         <button class="btn btn-primary" type="submit"><%- icon('search', 18) %> Apply</button>
@@ -65,6 +66,7 @@
                   <a class="crm-name" href="/admin/crm/<%= r.contact_id %>"><%= r.name %></a>
                   <span class="crm-sub"><%= r.partner_org_name || r.contact_email %></span>
                   <% if (r.overdue) { %><span class="badge badge-err">Inquiry overdue</span><% } %>
+                  <% if (r.needs_triage) { %><span class="badge badge-warn" data-needs-triage="<%= r.needs_triage %>">Needs triage<%= r.needs_triage > 1 ? ` (${r.needs_triage})` : '' %></span><% } %>
                   <% if (r.tags) { %><span class="crm-tags"><span class="sr-only">Tags: </span><% r.tags.split(', ').forEach((t) => { %><span class="tag"><%= t %></span><% }) %></span><% } %>
                 </td>
                 <td><%= L(crm.CONTACT_TYPES, r.contact_type) %></td>

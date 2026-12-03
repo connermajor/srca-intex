@@ -22,7 +22,7 @@ const { saveInquiry } = require('../../src/lib/crm');
 
 if (!process.env.TEST_DATABASE_URL) { console.log('Skipping accessibility tests: set TEST_DATABASE_URL.'); process.exit(0); }
 
-const PAGES = ['/', '/about', '/our-work', '/our-work/education', '/our-work/clean-water-and-shelter', '/our-work/jobs', '/accountability', '/where-we-work', '/privacy', '/get-involved', '/get-involved?type=volunteer', '/get-involved#errors', '/get-involved?type=partner#errors', '/get-involved/thanks', '/login', '/field/'];
+const PAGES = ['/', '/about', '/our-work', '/our-work/education', '/our-work/clean-water-and-shelter', '/our-work/jobs', '/accountability', '/where-we-work', '/privacy', '/get-involved', '/get-involved?path=volunteer', '/get-involved?path=university', '/get-involved?path=donor#errors', '/get-involved?path=organization#errors', '/get-involved/thanks', '/login', '/field/'];
 const quiet = { log() {}, warn() {}, error() {} };
 
 const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
@@ -99,7 +99,7 @@ try {
     await Promise.all([staff.waitForURL(`${base}/admin`), staff.click('form.signin-form button[type=submit]')]);
     await staff.close();
     // The CRM pages too, including a form shown again with errors ("#submit" sends the empty Add form first).
-    const crmPages = ['/admin/crm', '/admin/crm/new', '/admin/crm/new#submit', `/admin/crm/${contactId}`, `/admin/crm/${contactId}/edit`, '/admin/partner_orgs', '/admin/partner_orgs/new'];
+    const crmPages = ['/admin/crm', '/admin/crm?triage=1', '/admin/crm/new', '/admin/crm/new#submit', `/admin/crm/${contactId}`, `/admin/crm/${contactId}/edit`, '/admin/partner_orgs', '/admin/partner_orgs/new'];
     // Last: the public home page while signed in, then "#logout" logs out from the staff sidebar and checks the home page with its sign-out pop-up.
     for (const path of ['/admin', '/admin/metrics', '/admin/users', '/admin/audit', '/admin/review', `/admin/review/${reviewEntry.field_entry_id}`, '/admin/review?status=approved', '/admin/projects', '/admin/projects/new', '/admin/projects/new#errors', `/admin/projects/${reviewProject.project_id}/edit`, '/admin/page-text', '/admin/page-text/pillar-education', '/admin/page-text/pillar-education/history', ...crmPages, '/', '/#logout']) {
       const page = await context.newPage();

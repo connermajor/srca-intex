@@ -1,0 +1,174 @@
+<%#  views/partials/gi-form.ejs: the Get Involved form card, step 1 or step 2 (see views/contact.ejs for how the two steps work).
+     Drawn inside the page, and on its own by GET /get-involved/form so the browser can swap the card in place. Everything it needs comes
+     from the route (src/routes/contact.js, formLocals): chosenPath, paths, lists, values, errors, notice, giHref, and the form's token. %>
+<%
+  const L = lists;
+  const v = (name) => (values[name] === undefined || values[name] === null ? '' : values[name]);
+  const list = (name) => (Array.isArray(values[name]) ? values[name] : values[name] ? [values[name]] : []);
+  const errorKeys = Object.keys(errors);
+  // The choices a path narrows (a charity picks from church, non-profit or other; a volunteer is just me or a group).
+  const orgTypes = chosenPath && chosenPath.orgTypes ? L.ORG_TYPES.filter(([c]) => chosenPath.orgTypes.includes(c)) : L.ORG_TYPES;
+  const groupKinds = chosenPath && chosenPath.groupKinds ? L.GROUP_KINDS.filter(([c]) => chosenPath.groupKinds.includes(c)) : L.GROUP_KINDS;
+  // Where each error in the summary links to: the field itself, or the FIRST choice of a group of radios or tick boxes.
+  const first = (id, options) => `${id}-${options[0][0]}`;
+  const FIELD_IDS = {
+    involvement: 'gi-paths', giving_frequency: first('f-giving_frequency', L.GIVING_FREQUENCIES),
+    partner_support: first('f-partner_support', L.SUPPORT_TYPES), group_kind: first('f-group_kind', groupKinds),
+    volunteer_help: first('f-volunteer_help', L.VOLUNTEER_HELP), pillars: first('f-pillars', L.PILLARS), consent_to_contact: 'f-consent',
+  };
+  const linkTo = (key) => FIELD_IDS[key] || `f-${key}`;
+  const pathHref = (code) => giHref(code);
+  const step1Href = giHref(null);
+%>
+<div class="gi-panel" data-path="<%= chosenPath ? chosenPath.code : '' %>">
+  <%# The form posts to "#error-summary", so a page sent back with mistakes (or a notice) opens AT the summary and the browser focuses it,
+       with or without JavaScript. A notice and a list of mistakes never come together, so the id is used once. %>
+    <% if (notice) { %><div class="flash flash-error" role="alert" tabindex="-1" id="error-summary"><%= notice %></div><% } %>
+    <% if (errorKeys.length) { %>
+      <div class="flash flash-error" role="alert" tabindex="-1" id="error-summary">
+        <strong>Please fix <%= errorKeys.length === 1 ? 'this' : 'these' %>:</strong>
+        <ul><% errorKeys.forEach((k) => { %><li><a href="#<%= linkTo(k) %>"><%= errors[k] %></a></li><% }) %></ul>
+      </div>
+    <% } %>
+
+    <% if (!chosenPath) { %>
+      <%# ---- Step 1: who are you? Plain links, so this works without JavaScript and nothing can be typed yet. ---- %>
+      <div id="inquiry-form" class="card form-card wide gi-card" data-step="1">
+        <p class="gi-step">Step 1 of 2</p>
+        <h2 id="form-h" tabindex="-1">Tell Us How You Would Like to Help</h2>
+        <p class="gi-intro">Choose the one that fits you best. Each opens a short form with only the questions for you.</p>
+        <ul class="gi-paths" id="gi-paths" role="list">
+          <% paths.forEach((p) => { %>
+            <li><a class="gi-path" href="<%= pathHref(p.code) %>" data-path="<%= p.code %>">
+              <%# The photo only illustrates the button, whose words are its name, so it is skipped by screen readers (alt=""). %>
+              <% if (p.photo) { %><img class="gi-path-photo" src="<%= p.photo.src %>" srcset="<%= p.photo.srcset %>"
+                sizes="(max-width: 640px) 100vw, 560px" alt="" width="480" height="270" loading="lazy" decoding="async"><% } %>
+              <span class="gi-path-body">
+                <span class="way-icon"><%- icon(p.icon, 20) %></span>
+                <span class="gi-path-text"><strong><%= p.label %></strong><span><%= p.blurb %></span></span>
+                <span class="gi-path-go" aria-hidden="true"><%- icon('arrow', 18) %></span>
+              </span>
+            </a></li>
+          <% }) %>
+        </ul>
+      </div>
+    <% } else { %>
+      <%# ---- Step 2: only the chosen path's questions. ---- %>
+      <form id="inquiry-form" class="card form-card wide gi-card" data-step="2" data-path="<%= chosenPath.code %>" method="post" action="/get-involved#error-summary" novalidate>
+        <p class="gi-step">Step 2 of 2 <span aria-hidden="true">&middot;</span> <span class="gi-chosen"><span class="way-icon"><%- icon(chosenPath.icon, 16) %></span> <%= chosenPath.label %></span>
+          <a class="gi-change" href="<%= step1Href %>" data-path="">Change<span class="sr-only"> how you would like to help</span></a></p>
+        <h2 id="form-h" tabindex="-1"><%= chosenPath.heading %></h2>
+        <p class="hint gi-required-note">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
+
+        <%# The trap field. People never see it; bots fill every box they find. %>
+        <div class="hp-field" aria-hidden="true">
+          <label for="f-<%= honeypot %>">Leave this field empty</label>
+          <input id="f-<%= honeypot %>" name="<%= honeypot %>" type="text" tabindex="-1" autocomplete="off" value="">
+        </div>
+        <input type="hidden" name="<%= tokenField %>" value="<%= formToken %>">
+        <input type="hidden" name="source_page" value="<%= sourcePage %>">
+        <%# The path decides everything on the server (applyPath); involvement is sent too so the answer is plain in the request. %>
+        <input type="hidden" name="path" value="<%= chosenPath.code %>">
+        <input type="hidden" name="involvement" value="<%= chosenPath.involvement %>">
+        <%# Read out when the group questions appear or go (filled in by get-involved.js). Polite, so it never interrupts. %>
+        <p class="sr-only" id="gi-status" role="status" aria-live="polite"></p>
+
+        <% if (chosenPath.involvement === 'give') { %>
+          <fieldset class="form-section">
+            <legend>Your Gift</legend>
+            <p class="hint">There is no donation on this page: this tells us what you have in mind, and a person follows up.</p>
+            <div class="field-row">
+              <%- include('choice-group', { id: 'f-giving_frequency', name: 'giving_frequency', legend: 'How Would You Like to Give?', type: 'radio', layout: 'list',
+                  options: L.GIVING_FREQUENCIES, value: v('giving_frequency'), required: true, error: errors.giving_frequency }) %>
+              <%- include('../admin/crm/field', { id: 'f-giving_range', name: 'giving_range', label: 'Giving Range', type: 'select', required: true, value: v('giving_range'), options: L.GIVING_RANGES, empty: 'Choose one',
+                  hint: 'A rough idea, not a promise. For a monthly gift, the amount per year.', error: errors.giving_range }) %>
+            </div>
+          </fieldset>
+        <% } %>
+
+        <% if (chosenPath.involvement === 'partner') { %>
+          <fieldset class="form-section">
+            <legend>Your Organization</legend>
+            <div class="field-row">
+              <%- include('../admin/crm/field', { id: 'f-org_name', name: 'org_name', label: 'Organization Name', type: 'text', required: true, value: v('org_name'), max: 200, autocomplete: 'organization', error: errors.org_name }) %>
+              <%- include('../admin/crm/field', { id: 'f-org_type', name: 'org_type', label: 'Kind of Organization', type: 'select', required: true, value: v('org_type'), options: orgTypes, empty: 'Choose one', error: errors.org_type }) %>
+              <%- include('../admin/crm/field', { id: 'f-org_role', name: 'org_role', label: 'Your Role', type: 'text', required: true, value: v('org_role'), max: 120, autocomplete: 'organization-title', error: errors.org_role }) %>
+              <%- include('../admin/crm/field', { id: 'f-org_website', name: 'org_website', label: 'Website (Optional)', type: 'url', value: v('org_website'), max: 300, autocomplete: 'url',
+                  hint: 'For example, example.org', error: errors.org_website }) %>
+            </div>
+            <%- include('choice-group', { id: 'f-partner_support', name: 'partner_support', legend: 'What Kind of Partnership?', type: 'checkbox',
+                options: L.SUPPORT_TYPES, value: list('partner_support'), required: true, hint: 'Choose all that apply.', error: errors.partner_support }) %>
+          </fieldset>
+        <% } %>
+
+        <% if (chosenPath.involvement === 'volunteer') { %>
+          <%# A path that already answers "who is helping" (a student group) sends it hidden. Kept outside the fieldset so the
+             legend is followed by a visible element (the legend floats; see .gi-card .form-section in site.css). %>
+          <% if (chosenPath.preset && chosenPath.preset.group_kind) { %><input type="hidden" name="group_kind" value="<%= chosenPath.preset.group_kind %>"><% } %>
+          <fieldset class="form-section">
+            <legend><%= chosenPath.code === 'university' ? 'Your Group' : 'You or Your Group' %></legend>
+            <% if (!(chosenPath.preset && chosenPath.preset.group_kind)) { %>
+              <%- include('choice-group', { id: 'f-group_kind', name: 'group_kind', legend: 'Who Would Be Helping?', type: 'radio', layout: 'list',
+                  options: groupKinds, value: v('group_kind'), required: true, error: errors.group_kind }) %>
+            <% } %>
+            <div class="field-row">
+              <%# For a volunteer, only once they say it is a group (get-involved.js; without it the hint says "groups only"). %>
+              <div <%- chosenPath.code === 'university' ? '' : 'data-when="group_kind=group student_group"' %>>
+                <%- include('../admin/crm/field', { id: 'f-group_size', name: 'group_size', label: 'How Many People?', type: 'text', required: true, value: v('group_size'), max: 4,
+                    hint: chosenPath.code === 'university' ? 'A rough number is fine.' : 'Groups only. A rough number is fine.', error: errors.group_size }) %>
+              </div>
+              <% if (chosenPath.code === 'university') { %>
+                <%- include('../admin/crm/field', { id: 'f-school_program', name: 'school_program', label: 'School or University and Program', type: 'text', required: true, value: v('school_program'), max: 160,
+                    hint: 'For example: BYU, Information Systems.', error: errors.school_program }) %>
+              <% } %>
+            </div>
+            <%- include('choice-group', { id: 'f-volunteer_help', name: 'volunteer_help', legend: 'How Could You Help?', type: 'checkbox',
+                options: L.VOLUNTEER_HELP, value: list('volunteer_help'), required: true, hint: 'Choose all that apply.', error: errors.volunteer_help }) %>
+            <div class="field-row">
+              <%- include('../admin/crm/field', { id: 'f-skills', name: 'skills', label: 'Skills to Offer (Optional)', type: 'text', value: v('skills'), max: 300,
+                  hint: 'For example: teaching, nursing, building, accounting, web design.', error: errors.skills }) %>
+              <%- include('../admin/crm/field', { id: 'f-timeframe', name: 'timeframe', label: 'When Could You Help? (Optional)', type: 'text', value: v('timeframe'), max: 120,
+                  hint: 'A month, a season, or "flexible". We will talk with you about what fits.', error: errors.timeframe }) %>
+            </div>
+          </fieldset>
+        <% } %>
+
+        <% if (chosenPath.involvement !== 'question') { %>
+          <%- include('choice-group', { id: 'f-pillars', name: 'pillars', legend: 'Which Pillars Interest You Most? (Optional)', type: 'checkbox',
+              options: L.PILLARS, value: list('pillars'), error: errors.pillars }) %>
+        <% } %>
+
+        <fieldset class="form-section">
+          <legend>About You</legend>
+          <div class="field-row">
+            <%- include('../admin/crm/field', { id: 'f-name', name: 'name', label: 'Your Name', type: 'text', required: true, value: v('name'), max: 120, autocomplete: 'name', error: errors.name }) %>
+            <%- include('../admin/crm/field', { id: 'f-email', name: 'email', label: 'Email', type: 'email', required: true, value: v('email'), max: 254, autocomplete: 'email', error: errors.email }) %>
+            <%- include('../admin/crm/field', { id: 'f-phone', name: 'phone', label: 'Phone (Optional)', type: 'tel', value: v('phone'), max: 30, autocomplete: 'tel', error: errors.phone }) %>
+            <%- include('../admin/crm/field', { id: 'f-country_state', name: 'country_state', label: 'Country or State', type: 'select', required: true, value: v('country_state'),
+                options: L.LOCATIONS.map((x) => [x, x]), empty: 'Choose one', error: errors.country_state }) %>
+          </div>
+        </fieldset>
+
+        <% if (chosenPath.involvement === 'question') { %>
+          <%- include('../admin/crm/field', { id: 'f-message', name: 'message', label: 'Your Question', type: 'textarea', required: true, value: v('message'), max: 4000, rows: 6,
+              hint: 'At least a sentence, up to 4,000 characters.', error: errors.message }) %>
+        <% } else { %>
+          <%- include('../admin/crm/field', { id: 'f-message', name: 'message', label: 'Anything Else? (Optional)', type: 'textarea', value: v('message'), max: 4000, rows: 5,
+              hint: 'Anything else you would like us to know (up to 4,000 characters).', error: errors.message }) %>
+        <% } %>
+
+        <div class="field check-group">
+          <label><input type="checkbox" name="newsletter_opt_in" value="on" <%= v('newsletter_opt_in') === true ? 'checked' : '' %>> Send me occasional updates about SR&amp;C (optional).</label>
+        </div>
+        <div class="field check-group <%= errors.consent_to_contact ? 'has-error' : '' %>">
+          <label><input id="f-consent" type="checkbox" name="consent_to_contact" value="on" <%= v('consent_to_contact') === true ? 'checked' : '' %> required
+                  aria-describedby="consent-help<%= errors.consent_to_contact ? ' f-consent-error' : '' %>" <%- errors.consent_to_contact ? 'aria-invalid="true"' : '' %>>
+            I agree that SR&amp;C may contact me about this message. <span class="req" aria-hidden="true">*</span><span class="sr-only">(required)</span></label>
+          <p class="hint" id="consent-help">We use your details only to answer you. We do not store your internet address with your message. Read the <a href="/privacy">privacy policy</a>.</p>
+          <% if (errors.consent_to_contact) { %><p class="error-text" id="f-consent-error"><%= errors.consent_to_contact %></p><% } %>
+        </div>
+
+        <p class="gi-actions"><button class="btn btn-primary" type="submit">Send</button> <a class="text-link" href="<%= step1Href %>" data-path="">Back to step 1</a></p>
+      </form>
+    <% } %>
+</div>

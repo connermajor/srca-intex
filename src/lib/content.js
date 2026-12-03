@@ -70,6 +70,7 @@ We are starting two six-month pilots of businesses that SR&C owns. They hire loc
 const bySlug = (slug) => PILLARS.find((p) => p.slug === slug) || null;
 
 // ---- the Get Involved page (was Contact): who to contact ------------------------------------------------------------
+// NOT SHOWN since 2026-12-02: the team removed the "Who to Contact" panel so the form runs full width. Kept here so it can come back.
 // WHO to contact. The brief wants named contact people on the Contact page. We do not have SR&C's names yet (docs/content-needed.md),
 // and we will not invent people, so each entry has a role and a clearly marked "name coming soon" until `name` is filled in. When SR&C
 // gives us the names, set `name` (and optionally `title`) here and the page updates by itself; nothing else needs to change.
@@ -157,24 +158,24 @@ const FIELD_PHOTOS = [
 ];
 
 // ---- the Get Involved page: the ways to help ----------------------------------------------------------------------------
-// One card each. `type` is the first answer on the inquiry form (INVOLVEMENT_TYPES in inquiry.js): the card's button opens the form with it
-// chosen. Only facts SR&C gave us are used (the pillars above, the kickoff briefing). No prices, dates, trips or numbers are promised here;
+// One card each. `path` is one of step 1's buttons on the inquiry form (GET_INVOLVED_PATHS in inquiry.js): the card's button opens that
+// path's form. A card with a `cta` but no `path` opens step 1 (a partner first says which kind of organization they are). Only facts SR&C gave us are used (the pillars above, the kickoff briefing). No prices, dates, trips or numbers are promised here;
 // what is still missing is listed in docs/content-needed.md. `links` are extra plain links shown under the text.
 // `photo` is the slug of one of SR&C's own photos in public/img/work/ (GET_INVOLVED_PHOTOS below, or FIELD_PHOTOS above).
 const WAYS_TO_HELP = [
-  { type: 'give', icon: 'heart', title: 'Give',
+  { path: 'donor', icon: 'heart', title: 'Give',
     text: 'Gifts pay school fees, build water and sanitation stations, repair homes for widows and the elderly, and create local jobs. There is no online donation page. Tell us how you would like to give, and a person on our team will talk it through with you.',
     photo: 'tank-and-washroom', cta: 'Tell Us You Would Like to Give', links: [['/#results-h', 'See our latest results']] },
-  { type: 'partner', icon: 'building', title: 'Partner as an Organization',
+  { path: null, icon: 'building', title: 'Partner as an Organization',
     text: 'Foundations, businesses, universities and faith groups can fund a project, share expertise, give in-kind support, or set up student projects. We already partner with BYU Pathway to equip and mentor students.',
     photo: 'water-tank-crew', cta: 'Start a Partnership Conversation' },
-  { type: 'volunteer', icon: 'users', title: 'Volunteer or Bring a Group',
+  { path: 'volunteer', icon: 'users', title: 'Volunteer or Bring a Group',
     text: 'Mentor students, offer your professional skills, or bring a student or university team to work on a real SR&C problem. Tell us about yourself or your group and when you could help, and we will talk about what fits.',
     photo: 'small-business-class', cta: 'Offer Your Time' },
-  { type: null, icon: 'sparkles', title: 'Spread the Word',
+  { path: null, icon: 'sparkles', title: 'Spread the Word',
     text: 'Share our work with your friends, congregation, class or company. Every figure on our site shows the date it is current as of, so what you share stays honest. Tick "Send me updates" on the form for occasional news.',
     photo: 'coastal-village', links: [['/#home-pillars-h', 'See our pillars'], ['/#results-h', 'See our results']] },
-  { type: 'question', icon: 'chat', title: 'Ask a Question',
+  { path: 'question', icon: 'chat', title: 'Ask a Question',
     text: 'Not sure where you fit, or want to know more about the work in the Solomon Islands? Ask us anything. A person reads every message and writes back.',
     photo: 'field-officers', cta: 'Ask a Question' },
 ];
