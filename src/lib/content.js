@@ -234,6 +234,6 @@ const PARTNERS = [
   { name: 'BYU Pathway', role: 'Education partner', detail: 'Helps equip and mentor students.' },
   { name: 'World Vision', role: 'Possible partner', detail: 'A possible partner for the HER Project pilot. Not yet agreed.' },
 ];
-const LEADERSHIP_TO_CONFIRM = 'The names and roles of SR&C\'s board and leadership are to be confirmed by SR&C. The family who founded SR&C are introduced above.';
+const LEADERSHIP_TO_CONFIRM = 'The names and roles of SR&C\'s board and leadership are to be confirmed by SR&C.';
 
 module.exports = { JOBS_FIRST, PILOTS, LEGAL, PARTNERS, LEADERSHIP_TO_CONFIRM, PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };
