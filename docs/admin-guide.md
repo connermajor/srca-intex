@@ -155,11 +155,33 @@ The field app can only record a visit **against a project or business**, so the 
 - **Metrics** (in the menu, or **See All Metrics** on the Dashboard): the number that matters most, **Field Entries Waiting for Review**. The goal is to decide every entry within 3 days of it arriving, because the public results only count approved entries. The card says whether you are on goal, how long the oldest entry has waited, and how many were waiting at this time last week. Press **Review the Oldest First** to start. Below it: where the waiting entries are, whether the field app is sending entries, people waiting on a reply, and (admins only) account security and the latest audit-log lines.
 - **Viewers** see the same numbers, but no buttons that change anything.
 
+## 14. Page Text (Change the Words on a Page)
+
+Use this to change what the three pillar pages say (Education, Clean Water and Shelter, Job Creation). You write your changes as a **draft** first. Visitors see nothing new until you press **Publish**, and every version is kept so you can go back.
+
+1. Sign in and click **Page Text** in the menu. You see the three pages. The column **What Visitors See** says which version is live (or "The built-in text" if nobody has changed it yet), and **Draft** says whether you have changes waiting.
+2. Click **Edit** next to the page. The form shows the text as it is now.
+3. Change what you want:
+   - **Short Summary** is the one sentence on the home page card.
+   - **Opening Sentence** sits under the page title.
+   - **Page Text** is the main text. Start a line with `## ` (two hash marks and a space) for a heading, start a line with `- ` (a dash and a space) for a bullet, and leave a blank line between paragraphs.
+   - **What Did You Change?** is optional. A few words here help whoever reads the history later.
+4. Press **Save Draft** to keep your work privately. You can come back to it later. Only one draft per page exists, so if a teammate saved one, you will see theirs when you open the page.
+5. Read **How the Text Will Look** at the bottom of the page. When you are happy, press **Publish**. The live page changes right away.
+
+**Do not type numbers about how many people were helped.** The numbers on the pages are calculated from approved field entries so they always carry a date; typing them here would put an old number on the website.
+
+**Go back to an older version:** click **History** next to the page, find the version, and press **Restore as Draft**. That copies it into the draft; it does not change the live page. Read it, then press **Publish** if you still want it.
+
+**Throw away your changes:** on the edit page press **Discard Draft**. The live page does not change.
+
+Every save, publish and restore appears in the Audit Log. Viewers can read the text and the history but cannot change anything.
+
 ## Coming Soon (Written When the Screens Exist)
 
 Before the project is handed over, a staff member with no developer's help must do these three things. Their steps will be added here, each with exact buttons:
 
-1. **Publish an update** to a public page (draft, review, publish)
+1. ~~Publish an update to a public page (draft, review, publish)~~ **Done: see section 14 above**
 2. ~~Approve a field entry so it appears in the public results~~ **Done: see section 11 above**
 3. **Export the CRM** to a spreadsheet (admins only): see section 10 above
 

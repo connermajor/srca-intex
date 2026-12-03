@@ -13,8 +13,9 @@
 const express = require('express');
 const fs = require('node:fs');
 const path = require('node:path');
-const { PILLARS, bySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS } = require('../lib/content');
+const { FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS } = require('../lib/content');
 const { getHeadlineResults } = require('../lib/results');
+const { livePillars } = require('../lib/site-pages');
 const { renderBody } = require('../lib/format');
 const { getMapData, getPublicPhotoKey } = require('../lib/map-data');
 const { createPhotoStore, isJpeg } = require('../lib/photo-store');
@@ -44,16 +45,16 @@ function publicRoutes(pool, deps = {}) {
       // Logging out ends the session, so there is nowhere to keep a flash; /logout adds ?signedout=1 and the header shows it as the pop-up.
       ...(req.query.signedout === '1' && !res.locals.flash ? { flash: { type: 'success', message: 'You have been signed out.' } } : {}),
       results: await getHeadlineResults(pool),
-      pillars: PILLARS,
+      pillars: await livePillars(pool),      // built-in text, with anything staff have published laid over it
       ...(await mapLocals(pool)),           // the "Where We Work" map section, after the three pillars
     });
   });
 
-  router.get('/about', (req, res) => {
+  router.get('/about', async (req, res) => {
     res.render('about', {
       title: 'About',
       description: 'Who Solomon Rise & Care Association is, the family who founded it, who it serves, how it finds families in need, and how it is run.',
-      pillars: PILLARS,
+      pillars: await livePillars(pool),
       founders: FOUNDERS,
       foundersIntro: FOUNDERS_INTRO,
       foundersFamilyNote: FOUNDERS_FAMILY_NOTE,
@@ -64,7 +65,8 @@ function publicRoutes(pool, deps = {}) {
   router.get('/our-work', (req, res) => res.redirect(302, '/#home-pillars-h'));
 
   router.get('/our-work/:slug', async (req, res, next) => {
-    const pillar = bySlug(req.params.slug);
+    const pillars = await livePillars(pool);
+    const pillar = pillars.find((p) => p.slug === req.params.slug);
     if (!pillar) return next();                              // unknown name: falls through to the 404 page
     const results = await getHeadlineResults(pool);
     res.render('our-work/pillar', {
@@ -74,7 +76,7 @@ function publicRoutes(pool, deps = {}) {
       bodyHtml: renderBody(pillar.body),
       results,
       stats: results.items.filter((i) => pillar.statKeys.includes(i.key)),
-      others: PILLARS.filter((p) => p.slug !== pillar.slug),
+      others: pillars.filter((p) => p.slug !== pillar.slug),
     });
   });
 

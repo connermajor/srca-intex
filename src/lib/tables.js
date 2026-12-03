@@ -52,6 +52,12 @@ const REVIEW_ACCESS = { read: ['viewer', 'editor', 'admin'], write: ['editor', '
 //   delete  admins only, and only a project with no field entries (otherwise: set its status to Completed)
 const PROJECT_ACCESS = { read: ['viewer', 'editor', 'admin'], write: ['editor', 'admin'], delete: ['admin'] };
 
+// Who may do what with the editable page text (/admin/page-text, src/lib/site-pages.js).
+//   read    everyone signed in can see the text, the draft and the history
+//   write   editors and admins save drafts, publish, discard and restore. Publishing is deliberately the same permission as editing: the
+//           faculty asked for a very simple admin, and every step is in the audit log and in the page's version history.
+const PAGE_TEXT_ACCESS = { read: ['viewer', 'editor', 'admin'], write: ['editor', 'admin'] };
+
 const ORG_TYPES = { ngo: 'NGO', foundation: 'Foundation', family_trust: 'Family Trust', university: 'University', business: 'Business',
   church: 'Church', government: 'Government', other: 'Other' };
 const ORG_STATUSES = { prospect: 'Prospect', active: 'Active', inactive: 'Inactive' };
@@ -109,4 +115,4 @@ const TABLES = {
   },
 };
 
-module.exports = { TABLES, ROLES, accessFor, CRM_ACCESS, REVIEW_ACCESS, PROJECT_ACCESS };
+module.exports = { TABLES, ROLES, accessFor, CRM_ACCESS, REVIEW_ACCESS, PROJECT_ACCESS, PAGE_TEXT_ACCESS };
