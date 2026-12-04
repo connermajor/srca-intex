@@ -84,6 +84,24 @@ A new file in `db/migrations/` means the database needs it **before** the new co
 
 It is safe to run again. If this is new to you, ask Conner to do this step.
 
+### Demo Data on the Live Site (Only When the Group Agrees)
+
+`database/mock-data.sql` adds **fictional** demo data so the live site looks lived-in for grading and the presentations: 12 projects in 11 Solomon Islands places (including the SR&C Café and Shave Ice Shop and the SR&C Farm and Gardens), 40 field entries (most approved, 6 pending and 1 rejected so the review queue has work), 6 organizations, 13 CRM contacts with consent records, inquiries, triage decisions and a timeline, and 5 staff accounts that cannot sign in. Every person is invented (example.com and example.org emails, 555-01xx phones), and no entry has a photo. The map, Our Businesses and the results numbers are still **calculated by the site from approved entries**; nothing is typed into a page. `database/mock-data-remove.sql` takes exactly those rows out again.
+
+Both files are safe to run twice, and each is one transaction (if anything fails, nothing changes). The schema and migrations must already be applied (section 3). Run them the same way as section 3, from the **VPC CloudShell**, as the website's own restricted account (it may add and delete rows, nothing more):
+
+1. Copy the file up: `aws s3 cp database/mock-data.sql s3://<photo-bucket>/setup/` (and `mock-data-remove.sql` too, if you will need it).
+2. In the VPC CloudShell: `aws s3 cp s3://<photo-bucket>/setup/mock-data.sql .`
+3. Run it. It asks for the website account's password (Secrets Manager, `srca/database/app-role`, `password`); the database address is RDS, `srca-db`, **Endpoint**:
+
+```
+psql "host=<database address> port=5432 dbname=srca user=srca_app_role sslmode=require" -v ON_ERROR_STOP=1 -f mock-data.sql
+```
+
+It ends with `COMMIT`. Open the site's Where We Work page to check. To take it out again, run the same command with `-f mock-data-remove.sql` (it keeps any demo project, organization or place that real records now point to, so real work is never lost). Delete the files from S3 afterwards: `aws s3 rm s3://<photo-bucket>/setup/ --recursive`. Both runs leave a row in the audit log (`mock_data_load`, `mock_data_remove`).
+
+On your own computer instead: `node --env-file=.env scripts/mock-data.js load` (or `remove`).
+
 ## 4. If Something Goes Wrong: Go Back to the Last Good Version
 
 Every deploy is saved as a **version**, so going back takes one command and no rebuild. List them (newest first), then pick the one that worked:
