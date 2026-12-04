@@ -62,7 +62,9 @@
             <a href="/our-work#pillars-h">Our Pillars</a><a href="/our-work#places-heading">Project Map</a><a href="/our-work#businesses-h">Local Businesses</a><a href="/our-work#field-gallery-h">Photos from the Field</a>
           </div>
         </div>
-        <div class="nav-item">
+        <%# nav-item-cta: Get Involved is the one call to action in the header, drawn as a Sun Gold pill (site.css). The class sits on the
+           wrapper, not the link, so the link's own markup stays the same as the other pages'. %>
+        <div class="nav-item nav-item-cta">
           <a href="/get-involved" <%- path.startsWith('/get-involved') ? 'aria-current="page"' : '' %>>Get Involved</a>
           <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="involved-sections" aria-label="Show Get Involved sections"><span>Sections</span></button>
           <div class="nav-dropdown" id="involved-sections" aria-label="Get Involved sections">

@@ -42,7 +42,10 @@
       </div>
     </div>
     <div class="container footer-base">
-      <span>&copy; <%= new Date().getFullYear() %> SR&C. Built by a BYU Information Systems student team. Placeholder photos from <a href="https://unsplash.com">Unsplash</a>.</span>
+      <%# The maps (public/js/map.js) draw OpenStreetMap tiles with Leaflet, and the admin place search asks OpenStreetMap's Nominatim.
+         OpenStreetMap's licence (ODbL) requires a visible credit linking to its copyright page, so it sits on every page. %>
+      <span>&copy; <%= new Date().getFullYear() %> SR&amp;C. Built by a BYU Information Systems student team.
+        Maps: <a href="https://leafletjs.com">Leaflet</a> and &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</span>
       <%# Bottom right: the admin sign in button. It opens the pop-up below (or goes to /login without JavaScript).
          Signed in, the same spot leads back to the staff area; the public header stays the same for everyone. %>
       <% if (!user && path !== '/login') { %>
@@ -59,7 +62,7 @@
         <h2 id="signin-h">Admin Sign In</h2>
         <button class="dialog-close" type="button" data-close-signin aria-label="Close"><%- icon('x', 20) %></button>
       </div>
-      <p class="muted">For SR&C staff who maintain this site. Visitors do not need an account.</p>
+      <p class="muted">For SR&amp;C staff who maintain this site. Visitors do not need an account.</p>
       <%- include('signin-form', { idp: 'dlg-' }) %>
     </dialog>
   <% } %>
