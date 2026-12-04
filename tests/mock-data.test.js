@@ -7,7 +7,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { startApp, browser, attr } = require('./helpers');
+const { startApp, browser } = require('./helpers');
 const { runMockData } = require('../scripts/mock-data');
 const { getRecordedResults } = require('../src/lib/results');
 const { getBusinesses } = require('../src/lib/businesses');
@@ -106,9 +106,7 @@ test('public numbers count only approved entries: the demo adds exactly its appr
   const recorded = await getRecordedResults(app.pool);
   assert.equal(recorded.entries, sampleRecorded.entries + expected.entries);
   assert.equal(recorded.peopleServed, sampleRecorded.peopleServed + expected.people);
-  assert.ok(expected.entries > 0, 'some demo work falls after the baseline, so the home page shows recorded results');
-  const home = (await browser(app.base).get('/')).text;
-  assert.equal(Number(attr(home, 'data-entries')), recorded.entries);
+  assert.ok(expected.entries > 0, 'some demo work falls after the baseline, so there are recorded results to show');
 });
 
 test('the map shows each demo project with approved work, with counts from approved entries only, and nothing private', { skip }, async () => {

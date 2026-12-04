@@ -29,13 +29,10 @@ before(async () => {
 });
 after(async () => { if (app) await app.close(); });
 
-test('with no approved entries the numbers are zero, and the page says so honestly instead of showing empty boxes', { skip }, async () => {
+test('with no approved entries the numbers are zero, counted from the baseline day', { skip }, async () => {
   const r = await getRecordedResults(app.pool);
   assert.deepEqual([r.entries, r.visits, r.peopleServed, r.projects], [0, 0, 0, 0]);
-  const html = await home();
-  assert.equal(attr(html, 'data-entries'), '0', 'the page carries the calculated count, and it is zero');
-  assert.equal(attr(html, 'data-since'), '2026-11-30', 'counted from the baseline day');
-  assert.match(plainText(html), /no entry has been approved/i, 'and it says so in words instead of showing empty boxes');
+  assert.equal(r.since, '2026-11-30', 'counted from the baseline day');
 });
 
 test('without a database connection only SR&C\'s baseline is returned (and nothing is invented)', { skip }, async () => {
@@ -70,10 +67,10 @@ test('the numbers are added up correctly: entries, people served, visits and pro
   assert.equal(after.projects, 2, 'two different projects have approved entries');
 });
 
-test('the public pages show the calculated block, its as-of date, and label SR&C\'s program totals as SR&C\'s', { skip }, async () => {
-  const html = await home(); const r = await getRecordedResults(app.pool);
-  assert.equal(Number(attr(html, 'data-entries')), r.entries); assert.equal(Number(attr(html, 'data-people-served')), r.peopleServed); assert.equal(Number(attr(html, 'data-visits')), r.visits);
-  assert.match(plainText(html), /approved/i, 'the calculated block says it counts only approved entries');
+// The home page's "Recorded in the Field" block was removed at Heber's request (2026-12-03). Numbers calculated from approved
+// entries are still public on the Our Work map, which has its own approved-only tests (tests/mock-data.test.js and the map tests).
+test('the home page dates SR&C\'s program totals and labels them as SR&C\'s', { skip }, async () => {
+  const html = await home();
   assert.equal(attr(html, 'data-baseline-as-of'), '2026-11-30', 'SR&C\'s own totals keep their date');
   assert.match(plainText(html), /As of \w+ 2026/, 'and say "as of" in words');
   assert.ok(html.includes('977'), 'SR&C\'s baseline numbers are still shown');
@@ -88,7 +85,6 @@ test('END TO END: approving an entry in the review queue changes the public numb
   assert.equal((await admin.submit(`/admin/review/${id}`, `/admin/review/${id}/approve`, {})).status, 302);
   const approved = await getRecordedResults(app.pool);
   assert.equal(approved.entries, base.entries + 1); assert.equal(approved.peopleServed, base.peopleServed + 1000);
-  assert.equal(Number(attr(await home(), 'data-people-served')), approved.peopleServed, 'the home page shows the new total');
   await admin.submit(`/admin/review/${id}`, `/admin/review/${id}/reopen`, {});
   assert.equal((await getRecordedResults(app.pool)).peopleServed, base.peopleServed, 'back to pending: off the public numbers');
   await admin.submit(`/admin/review/${id}`, `/admin/review/${id}/approve`, {}); await admin.submit(`/admin/review/${id}`, `/admin/review/${id}/reject`, {});

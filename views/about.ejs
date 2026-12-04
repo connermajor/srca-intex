@@ -1,4 +1,4 @@
-<%# About page order: mission, how SR&C works, the founders, leadership and partners, transparency. %>
+<%# About page order: mission, how SR&C works, the founders, legal status and partners, transparency. %>
 <%- include('partials/header') %>
 
 <section class="about-hero" aria-labelledby="about-title">
@@ -97,8 +97,8 @@
   <div class="container">
     <div class="section-head">
       <p class="eyebrow">Who We Are</p>
-      <h2 id="who-we-are-h">Legal Status, Partners and Leadership</h2>
-      <p class="section-lead">SR&amp;C’s legal status, leadership and partners.</p>
+      <h2 id="who-we-are-h">Legal Status and Partners</h2>
+      <p class="section-lead">SR&amp;C’s legal status and partners.</p>
     </div>
     <div class="about-grid">
       <article class="card about-card" data-about="legal">
@@ -107,18 +107,11 @@
         <p><%= legal.summary %></p>
         <p class="asof"><%= legal.toConfirm %></p>
       </article>
-      <article class="card about-card" data-about="leadership">
-        <span class="pillar-mark"><%- icon('users', 22) %></span>
-        <h3>Board and leadership</h3>
-        <p>The family who founded SR&amp;C are introduced above, in Meet the Family.</p>
-        <%# What SR&C has not told us yet is a small note, as on the Legal Status card, not the body of the card. %>
-        <p class="asof"><%= leadershipToConfirm %></p>
-      </article>
     </div>
     <h3 id="partners-h" class="partners-title">Current and Possible Partners</h3>
     <ul class="partner-list" aria-labelledby="partners-h" data-partners="<%= partners.length %>">
       <% partners.forEach((p) => { %>
-        <li class="card about-card"><h4><%= p.name %></h4><p class="crm-sub"><%= p.role %></p><p><%= p.detail %></p></li>
+        <li class="card about-card partner-card<%= p.possible ? ' is-possible' : '' %>"><span class="pillar-mark"><%- icon(p.icon, 22) %></span><h4><%= p.name %></h4><p class="crm-sub"><%= p.role %></p><p><%= p.detail %></p></li>
       <% }) %>
     </ul>
   </div>

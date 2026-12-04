@@ -583,8 +583,6 @@ a.tag:hover { background: var(--color-accent); color: var(--ink); }
 .crm-dl dd { margin: 0; overflow-wrap: anywhere; }
 .review-stack > .card + .card { margin-top: 20px; }
 /* The inquiry form's trap field: out of sight and out of the tab order for people. Bots read the page's code, not its looks, and fill it. */
-.recorded { margin-top: var(--space-8); }
-.recorded h3 { margin-bottom: var(--space-4); }
 .hp-field { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 .plain-list { list-style: none; padding: 0; margin: 0 0 14px; }
 .plain-list li { margin-bottom: 14px; }
@@ -751,10 +749,6 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 
 /* ---------- Page layout pieces ---------- */
 .page-split { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-7); align-items: start; }
-.story-placeholder { max-width: 850px; margin-top: clamp(38px, 6vw, 68px); padding: clamp(24px, 4vw, 38px); border: 1px dashed var(--color-secondary-dark); border-radius: var(--radius-lg); background: var(--sand); }
-.story-placeholder .education-story-label { margin: 0 0 10px; color: var(--color-secondary-dark); font-size: .78rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
-.story-placeholder h2 { margin: 0; }
-.story-placeholder > p:last-child { max-width: 70ch; margin-top: 14px; color: var(--ink-2); line-height: 1.65; }
 .pillar-split { margin-top: var(--space-7); }
 
 /* About, "Meet the Family": one card per founder. auto-fit puts them side by side on a desktop and one per row on a phone
@@ -1377,7 +1371,6 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
 .gi-steps strong, .gi-trust strong { color: var(--ink); }
 .gi-trust { list-style: none; padding: 0; margin: var(--space-5) 0 var(--space-6); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-4); }
 .gi-trust li { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--color-secondary); border-radius: var(--radius-sm); padding: var(--space-4); color: var(--ink-2); }
-.stats-source-note { padding: 10px 14px; border-left: 3px solid var(--color-secondary); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--color-secondary-soft); }
 .gi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 860px) {
   .gi-hero-grid, .gi-next-grid { grid-template-columns: 1fr; gap: var(--space-5); }
@@ -1414,6 +1407,11 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
 @media (max-width: 560px) { .facts > div { grid-template-columns: 1fr; gap: .1rem; } }
 .partners-title { margin-top: 2rem; }
 .partner-list { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+/* Partner cards: an icon tile like the cards above, tinted blue, green, gold. A possible partner (not yet agreed) gets a neutral, dashed tile. */
+.partner-card h4 { margin-top: var(--space-4); }
+.partner-list .partner-card:nth-child(2) .pillar-mark { background: rgba(33,91,51,.1); color: var(--color-secondary); }
+.partner-list .partner-card:nth-child(3) .pillar-mark { background: rgba(252,209,22,.23); color: var(--color-secondary-dark); }
+.partner-list .partner-card.is-possible .pillar-mark { background: var(--color-surface); color: var(--ink-2); border: 1px dashed var(--line-strong); }
 
 /* Our Work: carry the homepage's photographic hero and roomy, layered cards across the full page. */
 .where-hero-section { min-height: clamp(500px, 52vw, 690px); }

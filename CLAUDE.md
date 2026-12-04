@@ -48,7 +48,7 @@ Designers (Sharon, Heber) change wording and layout all the time, and a test tha
 
 - **Be strict about behavior and safety.** Who can see or do what, that only approved entries count, that consent is required, that nothing private leaks, that a retry never duplicates. These must fail loudly when broken.
 - **Be loose about wording and layout.** Do not assert on headings, button labels, marketing sentences, CSS classes or the exact markup around something.
-- **Test data, not sentences.** Put a `data-*` attribute on a number or state you need to check (see `data-entries` in `views/partials/recorded.ejs`) and read it with `attr(html, 'data-entries')` from `tests/helpers.js`. To check a few words that really matter (a privacy promise, an honest "as of" label), use `plainText(html)` from the same file: it ignores tags, line breaks and `&amp;`.
+- **Test data, not sentences.** Put a `data-*` attribute on a number or state you need to check (see `data-baseline-as-of` in `views/partials/stats.ejs`) and read it with `attr(html, 'data-baseline-as-of')` from `tests/helpers.js`. To check a few words that really matter (a privacy promise, an honest "as of" label), use `plainText(html)` from the same file: it ignores tags, line breaks and `&amp;`.
 - **Prefer form field names, ids and links** (`name="email"`, `href="/admin/users"`) to the text next to them.
 - **After loosening a test, break the code on purpose** and confirm the test still fails.
 
