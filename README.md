@@ -8,7 +8,7 @@ Website, admin site and offline field app for **Solomon Rise & Care Association 
 
 One Node app serves three things from one database:
 
-- **The public site.** Pages are built on the server (EJS) and work without JavaScript. Visitors get no cookie. The headline results come only from field entries that a second person approved, each with an "as of" date. The Get Involved form needs consent to be contacted, has spam checks, and saves to the CRM.
+- **The public site.** Pages are built on the server (EJS) and work without JavaScript. Visitors get no cookie. The numbers on the Our Work page and its project cards come only from field entries that a second person approved, each with an "as of" date; the home page's headline figures are SR&C's own reported program totals, dated and labeled as SR&C's. The Get Involved form needs consent to be contacted, has spam checks, and saves to the CRM.
 - **The admin site.** Staff sign in with a password and then a code from an authenticator app. Three roles (admin, editor, viewer) decide who can do what, and every change or export is written to an audit log. It holds the lite CRM, field entry review, projects, the dashboard and the AI suggestion on each inquiry. A person always decides on that suggestion.
 - **The field app.** An installable web app for low-cost phones (under 1 MB on first load). It works with no signal: entries and photos are saved on the phone with IDs made on the phone, then sent when a connection returns. A retry can never create a duplicate, and an entry counts publicly only after it is approved.
 
