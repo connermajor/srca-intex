@@ -23,6 +23,7 @@
 
   // Public page section menus: hover/focus opens on desktop; the labeled Sections button toggles on touch screens.
   var sectionMenuButtons = Array.prototype.slice.call(document.querySelectorAll('.nav-dropdown-toggle'));
+  // Close every open Sections list except the one given (so opening one closes the others).
   var closeSectionMenus = function (except) {
     sectionMenuButtons.forEach(function (button) {
       var item = button.closest('.nav-item');
@@ -85,6 +86,7 @@
       previousScrollY = currentScrollY;
       headerTicking = false;
     };
+    // Check the header at most once per animation frame, so scrolling stays smooth on a cheap phone.
     window.addEventListener('scroll', function () {
       if (!headerTicking) {
         window.requestAnimationFrame(updateHeaderVisibility);
@@ -98,9 +100,11 @@
   if (homeHero && document.body.classList.contains('home-page')) {
     var pillarGrid = document.querySelector('.home-pillar-grid');
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // On the home page the header floats over the banner photo. Once the banner has scrolled out of view the header gets its solid background back.
     var updateHomeHeader = function () {
       document.body.classList.toggle('home-header-scrolled', homeHero.getBoundingClientRect().bottom <= 1);
     };
+    // The three pillar cards slide down over the banner as the page scrolls. Someone who asked their device for less motion gets the finished layout at once instead.
     var updatePillarDrop = function () {
       if (!pillarGrid) return;
       var styles = window.getComputedStyle(pillarGrid);

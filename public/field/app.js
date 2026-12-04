@@ -48,6 +48,7 @@ let gps = null;               // { lat, lng, accuracy } once the phone gives us 
 let signedOut = false;        // true when the server said "sign in" the last time we asked
 let draft = newDraft();       // the entry being filled in
 
+// A blank entry in progress. Everything the person picks lives here, in memory, until they press Save; only then does it go into the phone's database (so a half-finished entry is never sent).
 function newDraft() {
   return { target: '', targetLabel: '', targetKind: '', pillar: '', type: '', metrics: {}, photos: [], photosDone: false,
     consent: { recorded: false, names: '', includes_child: false, guardian_consent: false } };
@@ -68,6 +69,7 @@ function icon(id) {
   return svg;
 }
 
+// The Online / Offline badge in the header. Offline is a normal state for this app, so it is shown calmly, not as an error.
 function updateOnlineLine() {
   $('net-status').dataset.online = String(navigator.onLine);
   setText('net-text', navigator.onLine ? 'Online' : 'Offline');
@@ -79,6 +81,7 @@ const needsNumbers = () => (METRICS_BY_TYPE[draft.type] || []).length > 0;
 const needsConsent = () => draft.photos.length > 0;
 const stepApplies = (step) => (step === 'consent' ? needsConsent() : true);
 
+// Has this step been answered yet? Used by show() to stop someone landing on a later step by reloading or pressing Back.
 function stepDone(step) {
   switch (step) {
     case 'project': return Boolean(draft.target);
@@ -88,13 +91,16 @@ function stepDone(step) {
     default: return false;
   }
 }
+// Moving forward and back skips the steps that do not apply (the consent step exists only when there are photos).
 const nextStep = (from) => STEPS.slice(STEPS.indexOf(from) + 1).find(stepApplies) || 'review';
 const prevStep = (from) => STEPS.slice(0, STEPS.indexOf(from)).reverse().find(stepApplies) || 'home';
+// Changing screens means changing the address (#/photos). That makes the phone's own Back button work, and a reload returns to the same step.
 const go = (screen) => { window.location.hash = screen === 'home' ? '#/' : `#/${screen}`; };
 
 const screens = () => [...document.querySelectorAll('section[data-screen]')];
 let current = 'home';
 
+// Draw the screen named in the address: hide the others, number the step, run that screen's setup (PREPARE), and move focus to its heading so a screen reader announces it.
 function show() {
   let name = window.location.hash.replace(/^#\/?/, '') || 'home';
   if (!screens().some((s) => s.dataset.screen === name)) name = 'home';
@@ -118,6 +124,7 @@ function show() {
   window.scrollTo(0, 0);
 }
 
+// What each screen needs done when it opens (fill its lists, show only the number boxes this project needs, and so on).
 const PREPARE = {
   project: () => fillLookups(),
   numbers: () => {
@@ -136,10 +143,12 @@ const PREPARE = {
   'add-project': () => setText('np-error', ''),
 };
 
+// Mark one big picture button as chosen (aria-pressed), and the rest as not.
 function markPressed(selector, key, value) {
   for (const b of document.querySelectorAll(selector)) b.setAttribute('aria-pressed', String(b.dataset[key] === value));
 }
 
+// New Entry: throw away any old draft, start a fresh one dated today, ask the phone for its position in the background, and begin at the project step.
 function startNewEntry() {
   for (const p of draft.photos) URL.revokeObjectURL(p.url);
   draft = newDraft();
@@ -193,6 +202,7 @@ async function fillLookups() {
   else setText('lookup-help', 'Connect to the internet once so the list can be saved on this phone. You can also add a new one below.');
 }
 
+// A project or business was tapped. It decides the pillar, so there is no pillar question. Choosing a different one clears the numbers, because each kind has different number boxes.
 function onProjectChosen(event) {
   const b = event.target.closest('button[data-target]');
   if (!b) return;
@@ -234,6 +244,7 @@ function metricsProblem(metrics = draft.metrics, type = draft.type) {
   return null;
 }
 
+// The numbers step. A project asks for people served, a business for three numbers (employees, hours, revenue). All blank means a plain visit, and a business gives all three or none, because a month's report is only useful whole.
 function onNumbersNext(event) {
   event.preventDefault();
   const boxes = boxesFor();
@@ -265,6 +276,7 @@ async function onPhotosChosen(event) {
   renderPendingPhotos();
 }
 
+// Show the photos taken so far, each with a Remove button. They are already shrunk (image.js) and live in memory until Save.
 function renderPendingPhotos() {
   const items = draft.photos.map((photo, index) => {
     const item = document.createElement('li');
@@ -295,6 +307,7 @@ function consentProblem(consent = draft.consent) {
   return null;
 }
 
+// The consent step is shown only when there are photos. Nothing moves on until consent is ticked, names are written, and a child's photo has a guardian's consent: the same rules the server enforces again.
 function onConsentNext(event) {
   event.preventDefault();
   const consent = readConsent();
@@ -332,6 +345,7 @@ function renderSummary() {
   setText('form-error', '');
 }
 
+// Ask the phone for its position once per entry. If it cannot or will not, the entry is still saved but flagged for review, so a missing GPS never blocks field work.
 function captureLocation() {
   setText('location-line', 'Finding your location…');
   if (!('geolocation' in navigator)) { setText('location-line', 'This phone cannot share a location. The entry will be flagged for review.'); return; }
@@ -372,6 +386,7 @@ function problemWith(data) {
   return metricsProblem() || consentProblem();
 }
 
+// Save to the PHONE first. The entry gets an id made right here (crypto.randomUUID), which is what lets a retried send be recognised and never duplicated. The save button is switched off while saving so a double tap cannot save it twice. Then sending is tried (trySync); if there is no signal that simply waits.
 async function onSave(event) {
   event.preventDefault();
   setText('form-error', '');
@@ -401,6 +416,7 @@ async function onSave(event) {
 // ---- entry history and the waiting count ------------------------------------------------------------------
 const STATUS_TEXT = { pending: 'Waiting to send', synced: 'Sent', conflict: 'Needs a decision', rejected: 'Needs fixing' };
 
+// Draw the history list and the waiting counts from the phone's database. An entry counts as waiting until it AND all its photos are sent.
 async function renderEntries() {
   const entries = (await listEntries()).reverse();
   const items = [];             // built off-screen, then swapped in ONE step: two overlapping redraws can then never interleave and show an entry twice
@@ -437,6 +453,7 @@ async function renderEntries() {
 // ---- sending ----------------------------------------------------------------------------------------------
 let syncNote = '';
 
+// The one-line message on the Sync screen: the last result, or a reassurance that entries are safe on the phone when offline.
 function showSyncState() {
   setText('sync-line', navigator.onLine ? syncNote : 'You are offline. Your entries are safe on this phone and will be sent when you are online.');
   $('signin-link').hidden = !signedOut;
@@ -451,6 +468,7 @@ function setSending(on) {
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+// Press Send Now (or run automatically after a save and when the signal returns). Shows that it is working, runs syncAll (sync.js), then turns the result (done, sign in again, offline, nothing waiting) into one plain sentence.
 async function trySync() {
   if (!navigator.onLine) { showSyncState(); return; }
   setSending(true);
@@ -494,6 +512,7 @@ async function start() {
   for (const b of document.querySelectorAll('[data-back]')) {
     b.addEventListener('click', () => go(b.dataset.back || (STEPS.includes(current) ? prevStep(current) : 'home')));
   }
+  // Wire the app together: the address picks the screen, and the online and offline events keep the badge and the sync line honest.
   window.addEventListener('hashchange', show);
 
   window.addEventListener('online', async () => { updateOnlineLine(); try { await refreshLookups(); signedOut = false; } catch (err) { if (err.signin) signedOut = true; } await fillLookups(); trySync(); });
