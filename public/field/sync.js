@@ -33,6 +33,7 @@ export async function refreshLookups() {
   return data;
 }
 
+// Every request to the server goes through here: it sends the session cookie and the CSRF token saved on the phone (the server rejects a change without it).
 async function send(method, url, body, headers = {}) {
   const csrf = (await getMeta('csrf')) || '';
   return fetch(url, { method, body, credentials: 'same-origin', headers: { 'x-csrf-token': csrf, ...headers } });
@@ -48,6 +49,7 @@ export async function syncAll(onChange = () => {}) {
   running = true;
   const summary = { sent: 0, photos: 0, stopped: null };
   try {
+    // Loop again if someone pressed Send Now while this run was going (runAgain), so a request made mid-run is never lost.
     do {
       runAgain = false;
       // Projects and businesses added on this phone go FIRST: an entry recorded against a new one cannot be sent until the server knows it.
@@ -134,6 +136,13 @@ async function sendEntry(entry) {
   } catch {
     return 'offline';                                      // no signal: keep it queued
   }
+  // What the server's answer means for this entry:
+  //   200 or 201  the server has it (201 new, 200 "already had it"): mark it synced.
+  //   401          the session ended: stop the run and ask the person to sign in.
+  //   403          the CSRF token is old: fetch a fresh one and try again next run.
+  //   409          the server holds a different version of this record: keep it on the phone, marked as a conflict.
+  //   other 4xx    the server refused it for good (bad data): mark it rejected with the reason, and move on to the next entry.
+  //   5xx          the server is struggling: keep it queued and try later.
   if (response.status === 200 || response.status === 201) {
     const result = await response.json().catch(() => ({}));
     await putEntry({ ...entry, status: 'synced', server_id: result.server_id ?? null, error: null });
@@ -159,6 +168,9 @@ async function sendEntry(entry) {
   return 'offline';                                         // 5xx: the server is struggling; try again later
 }
 
+// Send the photos of one entry, one at a time. Each is a PUT with the photo's own id, so sending it twice is harmless.
+// A photo marked uploaded is kept only as a record (the picture itself is dropped to free space on the phone).
+// Stops at the first failure and tells syncAll why: 'signin' (the session ended) or 'offline' (anything else; the rest waits for the next run).
 async function sendPhotos(entry) {
   const result = { sent: 0, stopped: null };
   for (const photo of await listPhotos(entry.client_id)) {

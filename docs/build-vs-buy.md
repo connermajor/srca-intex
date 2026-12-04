@@ -46,7 +46,7 @@ Why: the requirements are modest and well defined, and almost all of the value c
 
 Pages that are mostly text (About, pillar descriptions, business profiles, stories) get a simple form with **draft, publish, and version history**. Anything numeric (headline results, the impact map) is **calculated from approved field entries** and cannot be typed into a page. That rule is the strongest argument for building: it is enforced by the database, not by staff discipline.
 
-**What we are honest about:** this is the riskiest build item. If time runs short, the fallback is "text pages editable with draft and publish, version history planned", and we say so in the handoff.
+**Update, 2026-12-03:** the draft-and-publish text editor (Page Text) was built and tested, then removed by team decision, so public text is changed by whoever manages the site. **What we are honest about:** this was the riskiest build item. If time runs short, the fallback is "text pages editable with draft and publish, version history planned", and we say so in the handoff.
 
 **What would change our mind:** SR&C wants a full marketing site with many designers editing layouts. Then a hosted builder for the public brochure pages, with our app supplying only the results data, would be the better split.
 

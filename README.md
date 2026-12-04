@@ -38,12 +38,29 @@ The database named in `TEST_DATABASE_URL` is **wiped** at the start of the tests
 | `src/`, `views/`, `public/` | The Express app (public site and admin site) |
 | `database/` | `schema.sql` (idempotent) and the RDS CA bundle |
 | `db/` | Numbered migrations and seed data, one owner (see `CLAUDE.md`) |
-| `docs/is401`, `docs/is402`, `docs/is404` | Course deliverables |
+| `docs/` | All documentation; start at [`docs/README.md`](docs/README.md) |
+| `docs/is401`, `docs/is402`, `docs/is404` | Course deliverables (problem/solution notes, database, AWS handoff) |
 | `brand/` | Logo source files, palette, fonts |
 | `AI-DISCLOSURE.md` | Running log of how AI was used |
 
+## Documentation
+
+| What | Where |
+|---|---|
+| For SR&C staff: signing in, people and roles, the CRM, field review, the audit log | [`docs/admin-guide.md`](docs/admin-guide.md) |
+| For the maintainer: health checks, deploying, database changes, secrets, restores, email problems | [`docs/runbook.md`](docs/runbook.md) and [`docs/DEPLOY.md`](docs/DEPLOY.md) |
+| AWS handoff (IS 404): configuration, security, reliability, scalability, traffic flow, roles, cost | [`docs/is404/handoff.md`](docs/is404/handoff.md) (built into `handoff.pdf`), [`docs/is404/cost-and-region.md`](docs/is404/cost-and-region.md) |
+| Database (IS 402): 3NF workbook, ERD, data model, SQL | [`docs/is402/README.md`](docs/is402/README.md) |
+| The AI inquiry helper: service, data sent, monthly cost, behavior when it is down, accuracy on 30 inquiries | [`docs/ai/ai-services.md`](docs/ai/ai-services.md) |
+| AI disclosure statement and the running log behind it | [`docs/ai-disclosure-statement.md`](docs/ai-disclosure-statement.md), [`AI-DISCLOSURE.md`](AI-DISCLOSURE.md) |
+| Why we built, configured or bought each part | [`docs/build-vs-buy.md`](docs/build-vs-buy.md) |
+| Security and privacy: threats and what we did; the privacy policy | [`docs/threat-model.md`](docs/threat-model.md), [`docs/privacy-policy.md`](docs/privacy-policy.md) (public text: `content/privacy-policy.txt`) |
+| The field app and its server contract (offline, nothing lost or doubled) | [`docs/field-api.md`](docs/field-api.md) |
+| Brand: logo files (color, black, white; SVG, PNG, PDF), colors, type | [`brand/BRAND.md`](brand/BRAND.md) |
+| The staff sign-off test and its first result | [`docs/STAFF-SIGNOFF-TEST.md`](docs/STAFF-SIGNOFF-TEST.md) |
+
 ## Team
 
-Sharon (Product Owner), Heber (Scrum Master) and Conner. Carlos, who was on the team at the start, is no longer working on the project.
+Sharon (Product Owner), Heber (Scrum Master) and Conner. Carlos, who was assigned to the team, was never able to take part in the project.
 
 See `CLAUDE.md` for the working rules and `.github/PULL_REQUEST_TEMPLATE.md` for the PR checklist.

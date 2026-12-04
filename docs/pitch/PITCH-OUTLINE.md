@@ -130,7 +130,7 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 ## 12. What Is Finished, and What Is Not  (1.25 min, Conner)
 
-- Finished and tested (as of 2026-12-03): the offline field app (10 entries with photos in airplane mode, none lost or doubled, in real Chrome), the review queue, results calculated from approved entries, the map, staff sign-in with two-step verification and roles, the audit log, the CRM and inquiry form, a tested backup restore, editable page text with drafts and history, and the AI suggestions with a keyword fallback
+- Finished and tested (as of 2026-12-03): the offline field app (10 entries with photos in airplane mode, none lost or doubled, in real Chrome), the review queue, results calculated from approved entries, the map, staff sign-in with two-step verification and roles, the audit log, the CRM and inquiry form, a tested backup restore, and the AI suggestions with a keyword fallback
 - Works but not fully tested on real devices: the field app on a real low-cost phone (tested in Chrome with phone and slow-3G settings, and on the live site); the AI model with real messages (tested with a stand-in)
 - Not built, by choice: University Project Board, AI donor updates, the screen for choosing between two versions of one record edited on two phones, the Pijin toggle
 - Known issues: email is written to a log until Amazon SES is set up; the AI model is not enabled on our AWS account yet. [FILL: re-check this slide after the last deploy on Thursday]
@@ -148,7 +148,7 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 
 ## 14. How We Worked  (0.75 min, Sharon)
 
-- Three people finishing the week, daily sprints: Sharon as Product Owner, Heber as Scrum Master, everyone building. A fourth teammate, Carlos, stopped working on the project; say so plainly
+- Three people finishing the week, daily sprints: Sharon as Product Owner, Heber as Scrum Master, everyone building. A fourth teammate, Carlos, was never able to take part in the project; say so plainly
 - [FILL: burndown chart image and total hours from Trello]
 - Every change through a reviewed pull request with automated tests
 - AI used openly: a log of what it did and what we did ourselves
