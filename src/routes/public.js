@@ -2,13 +2,13 @@
 // src/routes/public.js: the pages anyone can open without signing in.
 //   /                 home: mission, headline results, the three pillars
 //   /about            who SR&C is and how it works
-//   /our-work         the three pillars, and one page for each
+//   /our-work         the Our Work page: the map, businesses and photos; /our-work/<pillar> is one page for each pillar
 //   /privacy          the privacy policy
 //   /field-help       the field app how-to video (kept OUT of the field app itself, see below)
-//   /where-we-work    the map of field sites, built from APPROVED field entries (src/lib/map-data.js)
+//   /where-we-work    redirects to /our-work (the page's old name); the map is built from APPROVED field entries (src/lib/map-data.js)
 //   /api/map          the same map data as JSON
 //   /where-we-work/photos/:id   one consented field photo (checked on every request)
-// The Contact and Get Involved pages share the inquiry flow. Our Businesses is part of Where We Work; the old path redirects there.
+// The Contact and Get Involved pages share the inquiry flow. Our Businesses is part of Our Work; the old path redirects there.
 // Each page is its own template in views/, with its words in src/lib/content.js.
 // =====================================================================================================
 const express = require('express');
@@ -23,7 +23,7 @@ const { getMapData, getPublicPhotoKey } = require('../lib/map-data');
 const { createPhotoStore, isJpeg } = require('../lib/photo-store');
 
 /** The map data plus the same data as JSON for public/js/map.js. "<" is escaped so no text in the data can ever close
- *  the <script> block it is written into. Used by /where-we-work (views/partials/map-tool.ejs). */
+ *  the <script> block it is written into. Used by /our-work (views/partials/map-tool.ejs). */
 async function mapLocals(pool) {
   const map = await getMapData(pool);
   return { map, mapJson: JSON.stringify(map).replace(/</g, '\\u003c') };
@@ -86,7 +86,6 @@ function publicRoutes(pool, deps = {}) {
     });
   });
 
-  router.get('/our-work', (req, res) => res.redirect(302, '/#home-pillars-h'));
 
   router.get('/our-work/:slug', async (req, res, next) => {
     const pillars = await livePillars(pool);
@@ -119,18 +118,21 @@ function publicRoutes(pool, deps = {}) {
     });
   });
 
-  // Keep the old address working, but the businesses now live in Where We Work.
-  router.get('/our-businesses', (req, res) => res.redirect(301, '/where-we-work#businesses-h'));
+  // Keep the old address working, but the businesses now live on the Our Work page.
+  router.get('/our-businesses', (req, res) => res.redirect(301, '/our-work#businesses-h'));
 
   router.get('/accountability', (req, res) => res.redirect(302, '/#results-h'));
 
-  // ---- Where We Work: the map ------------------------------------------------------------------------
+  // ---- Our Work: the map ------------------------------------------------------------------------
   // The page is rendered on the server with the full list of sites and their numbers, so it works with no JavaScript,
   // with a screen reader, and when the map tiles (an outside service, OpenStreetMap) fail to load. public/js/map.js then
   // draws the map from the same data, which it reads from a JSON block in the page (no second request).
-  router.get('/where-we-work', async (req, res) => {
+  // The page used to be called Where We Work (/where-we-work). The old address redirects, so links and bookmarks keep working.
+  // (The photo route below keeps its old path on purpose: it is a file address, not a page, and stored links point at it.)
+  router.get('/where-we-work', (req, res) => res.redirect(301, '/our-work'));
+  router.get('/our-work', async (req, res) => {
     res.render('where-we-work', {
-      title: 'Where We Work',
+      title: 'Our Work',
       description: 'Explore SR&C field sites, community projects, local businesses and photos from the Solomon Islands.',
       ...(await mapLocals(pool)),
       businesses: await getBusinesses(pool),

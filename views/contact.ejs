@@ -18,7 +18,7 @@
    the team, the ways to help, what happens after you write, the results so far (with their as-of date), and why the numbers can be
    trusted. Every photo is lazy-loaded except the first, and served at 480 or 800 px (srcset), so the page stays under the 1 MB limit. %>
 <% const hero = photos['crew-finished-station']; const team = photos['office-team']; %>
-<%# The same full-width photo banner as Home and Where We Work (hero-banner-section), so the public pages open the same way. %>
+<%# The same full-width photo banner as Home and Our Work (hero-banner-section), so the public pages open the same way. %>
 <section class="hero hero-banner-section where-hero-section gi-hero" aria-labelledby="gi-hero-h">
   <figure class="hero-banner">
     <img class="hero-banner-img" src="/img/work/<%= hero.slug %>-800.jpg" srcset="/img/work/<%= hero.slug %>-480.jpg 480w, /img/work/<%= hero.slug %>-800.jpg 800w"
@@ -111,6 +111,27 @@
         sizes="(max-width: 860px) 100vw, 480px" alt="<%= team.alt %>" width="800" height="450" loading="lazy" decoding="async">
       <figcaption><%= team.caption %> in Honiara. A local team runs the work.</figcaption>
     </figure>
+  </div>
+</section>
+
+<%# Who to contact. Names and addresses come from CONTACT_PEOPLE in src/lib/content.js, so changing them there updates this page. %>
+<section class="section tight" aria-labelledby="who-h">
+  <div class="container">
+    <div class="section-head">
+      <h2 id="who-h">Who to Contact</h2>
+      <p class="section-lead">The form above reaches the whole team. If you would rather write directly, these are the people to ask. Until SR&amp;C names its own staff here, the student team that built this site answers for all three areas.</p>
+    </div>
+    <div class="about-grid">
+      <% contacts.forEach((c) => { %>
+        <article class="card about-card" data-contact-area>
+          <h3><%= c.area %></h3>
+          <p><%= c.blurb %></p>
+          <% if (c.name) { %>
+            <p><strong><%= c.name %></strong><% if (c.title) { %>, <%= c.title %><% } %><% if (c.email) { %><br><a href="mailto:<%= c.email %>" data-contact-email><%= c.email %></a><% } %></p>
+          <% } %>
+        </article>
+      <% }) %>
+    </div>
   </div>
 </section>
 

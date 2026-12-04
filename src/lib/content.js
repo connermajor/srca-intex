@@ -74,10 +74,12 @@ const bySlug = (slug) => PILLARS.find((p) => p.slug === slug) || null;
 // WHO to contact. The brief wants named contact people on the Contact page. We do not have SR&C's names yet (docs/content-needed.md),
 // and we will not invent people, so each entry has a role and a clearly marked "name coming soon" until `name` is filled in. When SR&C
 // gives us the names, set `name` (and optionally `title`) here and the page updates by itself; nothing else needs to change.
+// Until SR&C names its own staff, Conner Major (a member of the student team that built this site) answers for all three areas, and the page
+// says so plainly. When SR&C gives us names, change `name`, `title` and `email` below; nothing else needs to change.
 const CONTACT_PEOPLE = [
-  { area: 'Donors, Funders and Partners', blurb: 'Giving, grants, and working with SR&C.', name: null, title: null },
-  { area: 'University Projects', blurb: 'Student teams and faculty who want to work on a real SR&C problem.', name: null, title: null },
-  { area: 'Field Programs', blurb: 'Questions about the work in the Solomon Islands.', name: null, title: null },
+  { area: 'Donors, Funders and Partners', blurb: 'Giving, grants, and working with SR&C.', name: 'Conner Major', title: 'Student project team', email: 'conmajor@gmail.com' },
+  { area: 'University Projects', blurb: 'Student teams and faculty who want to work on a real SR&C problem.', name: 'Conner Major', title: 'Student project team', email: 'conmajor@gmail.com' },
+  { area: 'Field Programs', blurb: 'Questions about the work in the Solomon Islands.', name: 'Conner Major', title: 'Student project team', email: 'conmajor@gmail.com' },
 ];
 // SR&C's Messenger page is the main way people in the Solomon Islands reach them (the faculty briefing). Set the link (for example
 // https://m.me/<page-name>) once SR&C confirms it; until then the page says Messenger is coming and does not show a broken link.
@@ -129,7 +131,7 @@ const FOUNDERS_FAMILY_NOTE = [
 ];
 
 // ---------------------------------------------------------------------------------------------------
-// Where We Work page, "Photos from the Field": SR&C's own photos from the materials it sent the student teams (Dec 2026).
+// Our Work page, "Photos from the Field": SR&C's own photos from the materials it sent the student teams (Dec 2026).
 // Each `from` is the original file name. Captions say only what the file name and the picture show, nothing more.
 //
 // Chosen to show the work and the people doing it. Photos centred on children are left out: the brand guide needs a
