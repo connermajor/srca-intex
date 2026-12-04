@@ -9,6 +9,15 @@ Never claim something works that we have not tested. "We did not build that yet,
 **Why did you change what the client asked for?**
 The brief told us to work out the problem behind each request and decide whether his solution is best. Each change is on the "Where We Changed the Wishlist" slide with the reason. The two biggest: results come from approved field entries instead of typed text (so funders can trust them), and AI only drafts and sorts while a person approves (so a small staff saves time without risking a wrong reply to a donor).
 
+**Why did you remove the page editor?**
+We built it, with drafts, publishing and version history, and tested it. Then we decided we did not want anyone but the person who manages the site changing public words, because a wrong sentence is public the moment it is published and the people best placed to catch that are the site manager. The cost is real: staff cannot fix a word without a developer, and the brief lists drafts and version history, so we say that item is not met. The database table and the history design are still there if SR&C wants it back, and restoring it as admin-only is about half an hour.
+
+**Why is there no separate Contact page, and who is the contact?**
+Two doors to the same team split the inbox and confuse visitors, so Contact became one Get Involved page with one form and a Who to Contact block. SR&C has not named its staff, and we will not invent people, so the student team is listed until SR&C gives us names. It is one list in `src/lib/content.js`.
+
+**Why the Anthropic API instead of AWS?**
+We built it for Amazon Bedrock. AWS refused our new account any quota for the model, and told us a new request would not change the outcome. The honest cost: visitors' redacted text now leaves our AWS account. The text has emails, links and phone numbers removed first, never the name or photos, the privacy policy names Anthropic, and SR&C brings its own key at handoff.
+
 **Why build the CRM instead of buying one?**
 Our requirements are small and tightly connected to our own data: the same logins, roles, audit log, field entries, consent, and AI sorting. A bought CRM would mean a second login, a second system to learn, and an integration to keep working. Cost to SR&C is $0 beyond hosting. The build-vs-buy paper says when it is time to switch: online donations, tax receipts, large email campaigns, or a bigger team. We made switching easy with an admin-only CSV export and a documented database.
 

@@ -10,7 +10,8 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 |---|---|---|---|
 | 1 | A Website That Works Where the Work Happens | 0.75 | Sharon |
 | 2 | The Problems Under the Wishlist | 1.5 | Sharon |
-| 3 | Where We Changed the Wishlist, and Why | 2.75 | Sharon + Heber |
+| 3 | Where We Changed the Wishlist, and Why | 2 | Sharon + Heber |
+| 3b | Late Changes, and Why | 0.75 | Sharon + Heber |
 | 4 | Demo 1: A Donor's View | 2 | Conner |
 | 5 | Demo 2: A Field Worker With No Signal | 2.5 | Conner |
 | 6 | Demo 3: Staff Review, Approve, and Reply | 2 | Conner + Heber |
@@ -53,6 +54,20 @@ Generated from `docs/pitch/build_pitch.py` (edit the slides there, then re-run i
 | Pijin version of the site | Reach local readers | English for the main audience (NGOs, donors); Pijin is a documented next step that needs a fluent reviewer |
 
 **Say:** Spend the most time here: the brief says explaining our reasoning is part of the grade. Pick the two or three changes you can defend best and tell each as a story: "He asked for X. The problem is Y. So we did Z, and here is what that cost us." Be honest about anything he asked for that we did not build and why. The table is the backup; do not read it aloud. Heber covers the data design choices (approved entries, one database, consent records).
+
+## 3b. Late Changes, and Why  (0.75 min, Sharon + Heber)
+
+The brief says to explain the reasoning for each change. These came late (12/3), so say each as: it was asked for, here is the problem, here is what we did, here is what it cost.
+
+| What the brief or client had | Why we changed it | What we did, and what it cost |
+|---|---|---|
+| Page editing with drafts and version history | Public words are what visitors trust most, and a wrong edit is public at once | Built and tested, then removed by team decision on 12/3. The site manager changes public text, so fewer people can. Cost: staff cannot fix a word without a developer, and the brief lists drafts and history |
+| A separate Contact page with named people | Two doors to one team confuse visitors and split the inbox | One Get Involved page with one form and a Who to Contact block. SR&C has not named staff yet, so the student team is listed until it does |
+| A separate Our Businesses page | The businesses are part of the work, not a separate story | Folded into the Our Work page, next to the map and photos |
+| AI donor updates, and a screen to choose between two versions of one record | Real value, but both need more time to do well and to test | Not built; documented next steps. Entries are still never lost or doubled |
+| AI through Amazon Bedrock (our own plan) | AWS refused our new account any quota for the model | Moved to the Anthropic API. Cost: redacted visitor text now leaves our AWS account; the privacy policy says so, and SR&C brings its own key |
+
+**Say:** Be plain that two of these (page editing and the donor drafts) leave brief items unmet, and that we chose that. Judges respect a reason more than a claim that everything was built.
 
 ## 4. Demo 1: A Donor's View  (2 min, Conner)
 

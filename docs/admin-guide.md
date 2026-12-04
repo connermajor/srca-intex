@@ -2,7 +2,7 @@
 
 For SR&C staff. You do not need to know how to program. Every step names the exact button you will see.
 
-**What this guide covers today:** signing in, setting up two-step sign-in, adding and removing staff, roles, lost phones, and the audit log, and the CRM (including exporting it). Publishing updates and approving field entries are written when those screens are built (see "Coming Soon" at the end).
+**What this guide covers:** signing in and two-step sign-in, adding and removing staff, roles, lost phones, the audit log, the CRM (including the AI suggestion on each inquiry and exporting to a spreadsheet), reviewing field entries (including taking an approved one off the public site), projects, the Dashboard and Insights, and the Help videos in the staff menu.
 
 ## 1. Signing In for the First Time
 
@@ -106,6 +106,7 @@ If **every** admin is locked out, a technical person must reset an account direc
 - **Log a call, email, meeting or Messenger chat:** open the contact, fill in **Log an Interaction**, and add a **Follow Up By** date if you promised to get back to them. Due follow-ups appear on the Dashboard until you press **Mark Done**.
 - **Someone says stop:** open them and use **Record a Consent Change** (choose "Withdrew or refused"). Their page then says "Do not contact this person." Consent is never edited away; the history keeps every change.
 - **Website inquiries** appear on the contact's timeline. Set the status and who it is assigned to, then **Save**. An inquiry still "New" after five business days is flagged as overdue. Inquiries from the **Get Involved** page list the person's answers for their type (for example the organization and role for a partner, or the group size for a volunteer group) under their message. A new contact's Type is set from what they chose (Give = Donor, Partner = Partner, Volunteer = Volunteer, a question = Other); change it if it is wrong. If they named an organization, add it under **Organizations** yourself once you have spoken with them.
+- **The AI Suggestion.** Each website inquiry shows an **AI Suggestion** panel: a suggested type, pillar, who should answer, a priority, a one-line reason, and a draft reply. Under the title it says who made it: **Claude (AI model)** when the AI answered, or **keyword rules** when it was unavailable (the page still works either way). **Nothing happens until a person decides.** Press **Accept Suggestion** to take it as it is, or change the fields and press **Save My Choices**. **Copy Draft** copies the reply so you can paste it into your own email; the draft is marked "Never sent from here" and the site never sends it for you. **Suggest Again** asks for a fresh suggestion. Always check the **priority**: it is the part the AI gets wrong most often. The visitor's name, email, phone number and any photos are never sent to the AI. Every accept or change is written to the audit log.
 - **Export to a spreadsheet (admins only):** open **CRM**, choose any filters, then press **Export CSV**. The file downloads as `srca-crm-<date>.csv` with only the contacts shown. Every export is written to the audit log. Keep the file private and delete it when you are done.
 - **Delete someone (admins only):** open them and press **Delete**. This erases their inquiries, timeline and consent records, so use it only for a "please delete my information" request.
 - **Organizations** (a tab under **Projects** in the staff menu) holds the funders, NGOs, universities and businesses that contacts belong to.
@@ -123,7 +124,7 @@ Staff in the field record their work in the field app, even with no signal. When
 
 **Reject anything that is wrong or unclear, or that has photos without proper consent.** An entry with photos but no recorded consent shows a red warning. A child's photo needs a guardian's consent too. The reason you type is saved in the audit log.
 
-**Made a mistake?** Open the entry and press **Send Back To Pending**. An approved entry that you send back **disappears from the public numbers and the map immediately.**
+**Made a mistake, or need to take something off the public site?** Open the entry and press **Send Back To Pending**. An approved entry that you send back **disappears from the public numbers and the map immediately.** This is how you withdraw an item from the public site.
 
 **Two people at once.** If two people open the same entry and both press a button, only the first one counts. The second sees "already decided" and nothing is overwritten.
 
@@ -163,9 +164,9 @@ The field app can only record a visit **against a project or business**, so the 
 
 **The menu:** **Projects**, **Field Review** and **Organizations** share one menu item, **Projects**, with tabs across the top of the page to move between them. The number in brackets is how many field entries are waiting for review. **Users** and the **Audit Log** share one menu item too, **Users & Audit** (admins only).
 
-## Coming Soon (Written When the Screens Exist)
+## What a New Staff Member Should Be Able To Do
 
-Before the project is handed over, a staff member with no developer's help must do these three things. Their steps will be added here, each with exact buttons:
+Before sign-off, a staff member with no developer's help should be able to do these things. Each is written up above, with the exact buttons:
 
 1. ~~Publish an update to a public page (draft, review, publish)~~ **Removed in December 2026 at the team's request:** the Page Text editor is no longer in the staff area, and the pillar pages show their built-in words (`src/lib/content.js`).
 2. ~~Approve a field entry so it appears in the public results~~ **Done: see section 11 above**

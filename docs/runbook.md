@@ -9,13 +9,13 @@ For the technical person (a developer, or a patient volunteer who can follow com
 | Thing | Where |
 |---|---|
 | Code, docs, tests | GitHub repository `connermajor/srca-intex` (SR&C should move it to an account SR&C owns at handoff) |
-| The running site | Elastic Beanstalk environment `srca-env`, application `srca`, Region us-west-2 |
+| The running site | Elastic Beanstalk environment `srca-intex-prod`, application `srca-intex`, Region us-west-2 |
 | Database | RDS PostgreSQL `srca-db` (private; reachable only from a shell inside the VPC) |
 | Passwords and keys | AWS Secrets Manager: `srca/database/app-role`, `srca/app/settings` |
 | Photos | The private S3 bucket named in the environment settings (`PHOTO_BUCKET`) |
 | Email sending | Amazon SES, from a verified domain |
 | Logs | Beanstalk, then **Logs**, or CloudWatch Logs (kept 7 days) |
-| Costs | Billing and Cost Management, the `srca-intex-budget` alert |
+| Costs | Billing and Cost Management, the `srca-project-cap` budget alert |
 
 ## Check That the Site Is Healthy
 
@@ -31,7 +31,7 @@ In the Elastic Beanstalk console the environment health should be **Ok**.
 1. On your computer, in the repository: `git checkout main`, `git pull`.
 2. `npm ci`, then `npm test` (set `TEST_DATABASE_URL` to a throwaway database; see `docs/LOCAL-DEV.md`). Do not deploy if anything fails.
 3. `npm run bundle`. This makes `dist/srca-intex-<version>.zip`. Do not zip by hand.
-4. Elastic Beanstalk, then `srca-env`, **Upload and deploy**, choose the zip, give the version a label (for example today's date and the pull request number), and deploy.
+4. Deploy with the script, which uploads the zip, makes a new version, updates the environment `srca-intex-prod` and waits for **Green**: `pwsh ./infra/aws-40-beanstalk.ps1 -AnthropicApi`. **Keep `-AnthropicApi` on every deploy.** It is what passes the AI helper's key to the servers; without it the key is not passed and the helper falls back to keyword rules (the site keeps working). Read the account number and environment name it prints before you confirm. (The console route also works: Elastic Beanstalk, `srca-intex-prod`, **Upload and deploy**, which keeps the settings the environment already has.)
 5. Wait for health **Ok**, then check `/health/live` and `/health/ready`, and click through the home page and the admin sign-in.
 6. If it goes wrong: Elastic Beanstalk, **Application versions**, choose the previous version, and deploy it again.
 
@@ -76,6 +76,7 @@ Normally use the site. If you must use SQL (for example no one can sign in): cre
 | Database password for the app role | `srca/database/app-role` | Change it in Secrets Manager **and** run `ALTER ROLE srca_app_role PASSWORD '...'` in a VPC CloudShell (type it at the prompt, never paste into a file). Then restart the app. Do both within minutes of each other |
 | `SESSION_SECRET` | `srca/app/settings` | Changing it signs **everyone** out. Fine, just warn people. Restart the app |
 | `MFA_ENCRYPTION_KEY` | `srca/app/settings` | **Do not change it casually.** Every authenticator secret is encrypted with it. After a change nobody can sign in with a code until an admin resets their two-step verification. Only change it after a suspected leak, and plan to reset everyone |
+| `ANTHROPIC_API_KEY` | `srca/app/settings` | The AI helper's key (see the next section). Replace it in Secrets Manager, then restart the app servers |
 | First admin settings | `srca/app/settings` | `ADMIN_EMAIL` and `ADMIN_PASSWORD` only matter on an empty database. Remove them after the first admin exists |
 | AWS account login | AWS | Turn on MFA for every AWS user. Never share the root login |
 
@@ -90,9 +91,23 @@ Backups run daily and are kept 7 days. Restoring creates a **new** database; it 
 3. To check the data, open the private CloudShell (`srca-db-admin-shell`: VPC `srca-vpc`, a private subnet, security group `srca-db-admin-sg`) and compare row counts in both databases with `psql` as `srca_app_role` (password from Secrets Manager, `srca/database/app-role`). A copy that holds the same counts as the original is a good restore.
 4. To use the restored copy for real: change `DATABASE_HOST` to its endpoint, restart the application, check `/health/ready`, and delete the database you stop using. To only test: **delete the copy** (untick "Create final snapshot" and "Retain automated backups") so it stops costing money.
 
+## The AI Inquiry Helper
+
+What it is: when someone sends the Get Involved form, the site asks an AI model to suggest a type, pillar, owner, priority and a draft reply. Staff see it on the inquiry and always decide (`docs/ai/ai-services.md` has the full details, including what is sent and the accuracy test).
+
+- **Which service:** Claude Haiku 5.5 through the Anthropic API, because AWS did not give our account quota for the same model on Amazon Bedrock. The text sent has emails, links and phone numbers blanked out, and never the name or any photo. This text leaves our AWS account.
+- **The key** is the `ANTHROPIC_API_KEY` field of the secret `srca/app/settings`. Today it is a team member's **personal** key. **At handoff SR&C creates its own Anthropic account and key, puts it in that field, and the old key is deleted.** Then restart the app servers. The privacy policy names Anthropic; keep it true.
+- **If it is down or slow** (8 seconds), the keyword rules answer instead, the screen says "keyword rules", and the public form is never affected.
+- **Turn it off:** remove the `ANTHROPIC_API_KEY` entry from the environment's secrets (Elastic Beanstalk, **Configuration**, **Software**), or empty the field and restart. Nothing else changes.
+- **Cost:** a few cents a month at our volume, charged by Anthropic, not AWS.
+
+## Demo Data on the Live Site
+
+For a demo, fictional projects and entries can be loaded and later removed with scripts. The steps, the warning that they should not stay on a real launch, and the removal script are in `docs/DEPLOY.md`, "Demo Data on the Live Site". Remove the demo data before SR&C starts using the site for real.
+
 ## Email Is Not Arriving
 
-1. Amazon SES, **Account dashboard**: is the account still in the **sandbox**? In the sandbox, SES only delivers to verified addresses. Request production access.
+1. Amazon SES, **Account dashboard**: is the account still in the **sandbox**? In the sandbox, SES only delivers to verified addresses. **Today it is:** AWS denied our production-access request (case 179627620000704, 2026-12-03), so the automatic reply to a visitor reaches only addresses verified in SES, while staff notices to the team address still work. SR&C should re-apply from its own account at handoff.
 2. SES, **Identities**: is the sending domain **Verified** with DKIM green?
 3. Check spam folders. In the recipient's mail program, "Show original" should say `SPF: PASS`, `DKIM: PASS`, `DMARC: PASS`.
 4. Check the app logs for errors from the sender. `EMAIL_TRANSPORT` must be `ses` and `EMAIL_FROM` must be an address on the verified domain.
@@ -111,8 +126,8 @@ Backups run daily and are kept 7 days. Restoring creates a **new** database; it 
 
 ## Costs and Shutting Down
 
-The environment costs real money every hour it runs (about $54 to $89 a month; see the AWS guide, section 14). Watch the budget email. To stop the costs: terminate the Beanstalk environment, delete the databases (take a final snapshot if you want one), empty and delete the photo bucket, delete the secrets and the unused load balancer. The network itself costs nothing, but when you are completely done you can remove it with `.\infra\deploy-network.ps1 -Delete` (after the database and servers are gone). SR&C owns the accounts: agree with the team before deleting anything the client will keep.
+The environment costs real money every hour it runs (about $64 to $80 a month; see `docs/is404/cost-and-region.md`). Watch the budget email. To stop the costs: terminate the Beanstalk environment, delete the databases (take a final snapshot if you want one), empty and delete the photo bucket, delete the secrets and the unused load balancer. The network itself costs nothing, but when you are completely done you can remove it with `.\infra\deploy-network.ps1 -Delete` (after the database and servers are gone). SR&C owns the accounts: agree with the team before deleting anything the client will keep.
 
 ## Before You Hand Over, Rehearse
 
-A staff member with **no developer's help** should: sign in with two-step verification, add a person, reset a person's two-step verification, publish an update, approve a field entry, and export the CRM. Watch where they hesitate and fix that text in the admin guide.
+A staff member with **no developer's help** should: sign in with two-step verification, add a person, reset a person's two-step verification, approve a field entry, and export the CRM. (Editing public page text from the admin site was removed; public words change in `src/lib/content.js` through a pull request and a deploy.) A non-technical stand-in did this on 2026-12-03 in about 10 minutes. Watch where they hesitate and fix that text in the admin guide.
