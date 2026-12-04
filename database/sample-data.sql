@@ -8,6 +8,7 @@
 -- The CRM section at the end (db/migrations/003_crm.sql) adds relationship stages, tags, consent records and a timeline.
 -- The sample staff accounts have a hash that matches no password, so nobody can sign in as them.
 -- It refuses to run twice: if any partner organization exists, it stops and changes nothing.
+-- For demo data on the LIVE site use database/mock-data.sql instead: safe to run twice, removable, and no photo placeholders.
 -- =====================================================================================================
 BEGIN;
 
