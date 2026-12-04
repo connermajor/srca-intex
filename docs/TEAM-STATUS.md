@@ -141,7 +141,7 @@ Heber's schema is merged, so the database work below is unblocked. Write your na
 
 ## Carlos
 
-Carlos is no longer working on the project. **Heber is now the Scrum Master** (Sharon is the Product Owner). Heber, please confirm you now own the Trello burndown and time tracking too.
+Carlos was never able to take part in the project. **Heber is now the Scrum Master** (Sharon is the Product Owner). Heber, please confirm you now own the Trello burndown and time tracking too.
 
 ---
 

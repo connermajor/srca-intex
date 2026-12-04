@@ -12,7 +12,7 @@
 ## The three tasks (read them aloud; do not demonstrate)
 Give them the laptop, the admin guide and a timer.
 
-1. **Publish an update to a public page.** "Change one sentence on the Education page so it says something true and new, and make it live." *(Admin guide section 14: Page Text.)* Success: the live Education page shows their sentence.
+1. ~~**Publish an update to a public page.**~~ **Removed on 2026-12-03:** the Page Text editor is no longer part of the site, so this task is not run. The test is now two tasks. (First run, 2026-12-03: both completed alone in about 10 minutes.)
 2. **Approve a field entry.** "A field worker sent in a visit. Check it and approve it." *(Admin guide section 11.)* Success: the entry says Approved and the home page's "Recorded in the Field" number goes up.
 3. **Export the CRM to a spreadsheet.** "Get a spreadsheet of everyone in the CRM." *(Admin guide section 10.)* Success: a file named `srca-crm-<date>.csv` downloads.
 
