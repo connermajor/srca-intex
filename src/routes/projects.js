@@ -79,6 +79,7 @@ function projectRoutes(pool, deps = {}) {
     return row.location_id;
   }
 
+  // Create or update a project (one function for both, so they follow the same rules). The checks run on the server whatever the browser did; the place and the project are saved in ONE transaction, so a project can never be left pointing at a place that failed to save. A duplicate name is reported as a form error, not a crash, and every change is written to the audit log.
   async function save(req, res, mode, id) {
     const { values, errors } = validateProject(req.body);
     if (Object.keys(errors).length) return renderForm(res, mode, req.body, errors, id, 422);
@@ -148,6 +149,7 @@ function projectRoutes(pool, deps = {}) {
     res.json({ places: places.slice(0, 10), main: !words });
   });
 
+  // Place search for the project form: places SR&C already uses come first (with their saved position), then new ones from OpenStreetMap through our server. If the map service is down, the answer says so and the saved places still work.
   router.get('/places/search', need('write'), async (req, res) => {
     const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
     if (q.length < 2) return res.status(400).json({ error: 'Type at least two letters.' });
@@ -167,6 +169,7 @@ function projectRoutes(pool, deps = {}) {
     res.json({ places: places.slice(0, 10), lookup: looked.ok ? 'ok' : 'unavailable' });
   });
 
+  // Name the spot where staff dropped a pin. Refuses a position outside the Solomon Islands before asking the outside service anything.
   router.get('/places/reverse', need('write'), async (req, res) => {
     const lat = Number(req.query.lat);
     const lng = Number(req.query.lng);
@@ -186,6 +189,7 @@ function projectRoutes(pool, deps = {}) {
   });
   router.post('/:id', need('write'), (req, res) => save(req, res, 'edit', Number(req.params.id)));
 
+  // Delete a project, admins only. The database refuses if field entries point at it (nothing is ever orphaned), and the screen then tells staff to set the status to Completed instead.
   router.post('/:id/delete', need('delete'), async (req, res) => {
     const row = await find(req.params.id);
     if (!row) throw notFound();

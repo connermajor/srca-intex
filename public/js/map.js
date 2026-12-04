@@ -158,11 +158,13 @@
   }
 
   // ---- 2 and 3. Filters and "Show more" ----------------------------------------------------------------------------
+  // A project card is shown when it fits both filters: the chosen pillar and, if a place was chosen, that place.
   function matches(item) {
     return (pillar === 'all' || item.getAttribute('data-pillar') === pillar) &&
       (place === null || Number(item.getAttribute('data-site')) === place);
   }
 
+  // Apply the filters: show only the matching cards (the first few, then Show More), keep the map pins in step with the pillar filter, mark the chosen place, and update the count line. Returns how many projects match.
   function render() {
     var total = 0;
     items.forEach(function (item) {
@@ -225,6 +227,7 @@
     if (history.replaceState) history.replaceState(null, '', '#site-' + id);
   }
 
+  // Back to every place: forget the chosen place, reset Show More, close the popup, and move focus to the heading so a keyboard or screen reader user is not left on something that disappeared.
   function clearPlace() {
     place = null;
     shown = PAGE;
@@ -236,10 +239,12 @@
     if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
   }
 
+  // Highlight the project card that matches the pin or link that was chosen.
   function markSelected(id) {
     items.forEach(function (item) { item.classList.toggle('is-selected', Number(item.getAttribute('data-project-item')) === id); });
   }
 
+  // Open one project: highlight its card, move the map to its place, open its popup, and put #project-<id> in the address so the link can be shared.
   function chooseProject(id) {
     var p = projectsById[id];
     if (!p) return;
@@ -304,6 +309,7 @@
     fsBtn.addEventListener('click', function () { setFullscreen(!root.classList.contains('is-fullscreen')); });
   }
 
+  // Enter or leave full screen. While it is open, everything outside the map is taken out of the Tab order and away from screen readers, because it is visually covered.
   function setFullscreen(on) {
     root.classList.toggle('is-fullscreen', on);
     document.documentElement.classList.toggle('map-fullscreen-open', on);
@@ -385,6 +391,7 @@
 
   function say(text) { if (status) status.textContent = text; }
 
+  // Every name and caption that comes from the database goes through this before it is put into popup HTML, so text can never become markup.
   function escapeHtml(text) {
     return String(text).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];

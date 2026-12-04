@@ -25,6 +25,7 @@
     var box = scope.querySelector('input[name="' + name + '"]:checked');
     return box ? box.value : '';
   }
+  // Show or hide the parts of the card that depend on a radio answer (data-when="NAME=value"), for example the group-size question once someone says they are a group. A hidden part is also disabled, so it is not sent. Without JavaScript the parts stay visible, and the server (src/lib/inquiry.js) uses only the answers that fit the chosen path.
   function apply(scope) {
     var conditional = scope.querySelectorAll('[data-when]');
     for (var i = 0; i < conditional.length; i += 1) {
@@ -72,6 +73,7 @@
     }
   }
 
+  // Swap the form card to another path without a full page reload: use the card already loaded, or fetch it; keep the address and Back button in step (push adds a history entry); if the fetch fails, fall back to a normal page load.
   function load(code, href, push) {
     if (cards[code]) {
       show(cards[code], code);

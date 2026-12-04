@@ -25,6 +25,7 @@
   var pinText = root.querySelector('[data-pin-text]');
   var clearBtn = root.querySelector('[data-clear-pin]');
 
+  // The map starts zoomed out to show the whole country (south-west and north-east corners), unless the project already has a position.
   var SOLOMONS = [[-11.9, 155.4], [-6.4, 168.0]];
   var map = L.map('place-map', { scrollWheelZoom: false, zoomSnap: 0.5 });
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
@@ -41,6 +42,7 @@
   var num = function (el) { var n = parseFloat(el.value); return isFinite(n) ? n : null; };
   var round5 = function (n) { return Math.round(n * 1e5) / 1e5; };
 
+  // Put one draggable pin on the map (made once, then moved). Dragging it updates the latitude and longitude boxes.
   function showPin(la, ln) {
     if (!pin) {
       pin = L.marker([la, ln], { icon: pinIcon, draggable: true, keyboard: true, title: 'The project\'s place', alt: 'The project\'s place' }).addTo(map);
@@ -60,6 +62,7 @@
     if (ask) nameThisSpot(la, ln);
   }
 
+  // A place was chosen from the list: fill the town and province boxes and, if the place has a position, pin it and zoom there.
   function usePlace(p) {
     town.value = p.town;
     province.value = p.province || '';
@@ -93,6 +96,7 @@
     return li;
   }
 
+  // Fetch JSON from OUR server only (never directly from OpenStreetMap), so the server can check the answer first.
   function getJson(url) {
     return fetch(url, { headers: { accept: 'application/json' }, credentials: 'same-origin' })
       .then(function (r) { return r.json().then(function (body) { return { ok: r.ok, body: body }; }); });
@@ -137,6 +141,7 @@
     if (e.key === 'Escape' && !results.hidden) { e.preventDefault(); results.hidden = true; results.innerHTML = ''; lastSuggested = null; }
   });
 
+  // Search OpenStreetMap through our server. Only runs when someone presses Search or Enter, because the free service does not allow search-as-you-type. A late suggestion must not overwrite these results, so suggestTurn is bumped first.
   function runSearch() {
     clearTimeout(suggestTimer);
     suggestTurn += 1;                                         // a suggestion still on its way must not replace these results
@@ -183,6 +188,7 @@
   map.on('click', function (e) { setPosition(e.latlng.lat, e.latlng.lng, true); });
   searchBtn.addEventListener('click', runSearch);
   search.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); runSearch(); } });   // Enter searches; it must not submit the project form
+  // Remove the pin and empty the position boxes: a project may have no map position at all, and then it is simply not shown on the public map.
   clearBtn.addEventListener('click', function () {
     if (pin) { map.removeLayer(pin); pin = null; }
     lat.value = ''; lng.value = '';
