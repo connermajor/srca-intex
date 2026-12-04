@@ -3,7 +3,7 @@
    "app": a dark sidebar with the staff sections instead of the public site's header, and a light workspace for the
    content. On a phone the sidebar becomes a top bar with a Menu button. Pages include this, their content, then
    partials/admin-footer.ejs. Variables: title (required).
-   Projects, Field Review and Organizations share one sidebar tab with sub-tabs, and so do Users and the Audit Log.
+   Projects and Field Review share one sidebar tab with sub-tabs; so do CRM contacts and Organizations, and Users and the Audit Log.
    Buttons for Users and the Audit Log exist in the page only for admins (the server checks again on every request).
    =================================================================================================== %>
 <%
@@ -11,22 +11,28 @@
   const reviewLabel = 'Field Review' + (locals.pendingReview ? ` (${locals.pendingReview})` : '');
   // Sections that belong together share one sidebar tab, and the pages inside it get a row of sub-tabs (below). Each page keeps its
   // own URL, so links, bookmarks and the role checks on each route are unchanged: this is only how the menu is drawn.
+  // A tab may say which pages count as "on" (`on`), when its address is the start of another tab's (Contacts vs Organizations).
+  const orgsOn = here('/admin/crm/organizations');
   const groups = {
+    crm: { label: 'CRM', tabs: [
+      { href: '/admin/crm', label: 'Contacts', on: here('/admin/crm') && !orgsOn },
+      { href: '/admin/crm/organizations', label: 'Organizations', on: orgsOn },
+    ] },
     projects: { label: 'Projects', tabs: [
       { href: '/admin/projects', label: 'Projects' },
       { href: '/admin/review', label: reviewLabel },
-      { href: '/admin/partner_orgs', label: 'Organizations' },
     ] },
     team: { label: 'Users and audit log', tabs: user.role === 'admin' ? [
       { href: '/admin/users', label: 'Users' },
       { href: '/admin/audit', label: 'Audit Log' },
     ] : [] },
   };
-  const inGroup = (g) => g.tabs.some((t) => here(t.href));
+  const tabOn = (t) => (t.on !== undefined ? t.on : here(t.href));
+  const inGroup = (g) => g.tabs.some(tabOn);
   const navItems = [
     { href: '/admin', label: 'Dashboard', iconName: 'home', on: here('/admin', true) },
     { href: '/admin/insights', label: 'Insights', iconName: 'chart', on: here('/admin/insights') },
-    { href: '/admin/crm', label: 'CRM', iconName: 'heart', on: here('/admin/crm') },
+    { href: '/admin/crm', label: 'CRM', iconName: 'heart', on: inGroup(groups.crm), group: true },
     { href: '/admin/projects', label: 'Projects', count: locals.pendingReview, countNote: 'field entries to review', iconName: 'compass', on: inGroup(groups.projects), group: true },
     ...(user.role === 'admin' ? [
       { href: '/admin/users', label: 'Users & Audit', iconName: 'users', on: inGroup(groups.team), group: true },
@@ -106,7 +112,7 @@
           <div class="container">
             <nav class="admin-subnav" aria-label="<%= subnav.label %>">
               <% subnav.tabs.forEach((t) => { %>
-                <a href="<%= t.href %>" <%- current(here(t.href), t.href, false) %>><%= t.label %></a>
+                <a href="<%= t.href %>" <%- current(tabOn(t), t.href, false) %>><%= t.label %></a>
               <% }) %>
             </nav>
           </div>

@@ -1,7 +1,8 @@
 <%# ===================================================================================================
-   views/admin/crm/show.ejs: one contact. Details and consent on the side, the relationship timeline (website inquiries
-   and staff-logged interactions, newest first) in the main column. Forms appear only for roles that may use them; the
-   server checks the role again on every POST.
+   views/admin/crm/show.ejs: one contact. Details and consent on the side. The main column, top to bottom: the suggested next step
+   and a New Interaction button that opens the form (pre-filled with the suggestion, which a person edits and saves), website inquiries still waiting
+   for a reply (AI triage and status), then a read-only Interaction Log of everything that happened, newest first.
+   Forms appear only for roles that may use them; the server checks the role again on every POST.
    =================================================================================================== %>
 <%- include('../../partials/admin-header') %>
 <%
@@ -104,85 +105,96 @@
     </div>
 
     <div class="crm-main">
-      <section id="timeline" aria-labelledby="timeline-h">
-        <h2 id="timeline-h">Timeline</h2>
-
-        <% if (can.write) { %>
-          <form class="card crm-form" method="post" action="/admin/crm/<%= contact.contact_id %>/interactions#timeline" novalidate>
+      <% if (can.write) { %>
+        <%# The suggested next step (src/lib/crm-next-step.js) shows on its own; the form stays closed until the person presses New Interaction.
+            A <details> needs no JavaScript and is a real button for keyboards and screen readers. The form opens by itself when it comes back
+            with errors. The suggestion is only a starting point in the form: nothing is saved until the person presses Save, and the audit log
+            records whether they kept, edited or replaced it. %>
+        <% const composerOpen = Object.keys(interactionErrors).length > 0; %>
+        <section class="card crm-composer" aria-label="New contact interaction">
+          <% if (suggestion) { %>
+            <div class="next-step" data-next-source="<%= suggestion.source %>" data-next-type="<%= suggestion.type %>">
+              <p class="next-step-head"><%- icon('sparkles', 16) %> <strong>Suggested next step:</strong> <%= L(crm.INTERACTION_TYPES, suggestion.type) %>
+                <span class="crm-sub">from <%= triageLib.SOURCES[suggestion.source] %><% if (suggestion.source === 'ai' && suggestion.model) { %>, model <%= suggestion.model %><% } %></span></p>
+              <p class="next-step-text"><%= suggestion.summary %></p>
+              <% if (suggestion.reasoning) { %><p class="next-step-why crm-sub"><strong>Why:</strong> <%= suggestion.reasoning %></p><% } %>
+            </div>
+          <% } %>
+          <details class="crm-composer-form" id="new-interaction" data-composer <%= composerOpen ? 'open' : '' %>>
+            <summary class="btn btn-primary"><span class="when-closed"><%- icon('plus', 16) %> New Interaction</span><span class="when-open">Cancel New Interaction</span></summary>
+            <% if (suggestion) { %><p class="crm-sub crm-composer-note">The suggestion is filled in below as a starting point. Change anything so it says what really happened; nothing is saved until you press Save.</p><% } %>
+          <form class="crm-form" method="post" action="/admin/crm/<%= contact.contact_id %>/interactions#timeline" novalidate>
             <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
-            <h3 class="crm-form-title">Log an Interaction</h3>
-            <% if (Object.keys(interactionErrors).length) { %><p class="flash flash-error" role="alert">Please fix the interaction form below.</p><% } %>
+            <% if (Object.keys(interactionErrors).length) { %><p class="flash flash-error" role="alert">Nothing was saved. Please fix the form below.</p><% } %>
             <div class="field-row three">
               <%- include('field', { id: 'interaction_type', name: 'interaction_type', label: 'Kind', type: 'select', value: iv('interaction_type'), error: interactionErrors.interaction_type, required: true, empty: null, options: crm.INTERACTION_TYPES }) %>
               <%- include('field', { id: 'interaction_date', name: 'interaction_date', label: 'Date', type: 'date', value: iv('interaction_date'), error: interactionErrors.interaction_date, required: true }) %>
               <%- include('field', { id: 'interaction_staff_id', name: 'interaction_staff_id', label: 'Staff Member', type: 'select', value: iv('interaction_staff_id'), error: interactionErrors.interaction_staff_id, empty: 'Not recorded', options: staff.map((s) => [s.user_id, s.name]) }) %>
             </div>
-            <%- include('field', { id: 'interaction_summary', name: 'interaction_summary', label: 'Summary', type: 'textarea', rows: 3, max: 4000, value: iv('interaction_summary'), error: interactionErrors.interaction_summary, required: true, hint: 'What was said or agreed. Do not write personal details about the families SR&C serves.' }) %>
-            <%- include('field', { id: 'interaction_follow_up_date', name: 'interaction_follow_up_date', label: 'Follow Up By', type: 'date', value: iv('interaction_follow_up_date'), error: interactionErrors.interaction_follow_up_date, hint: 'Optional. It appears on the admin home page until marked done.' }) %>
-            <button class="btn btn-primary" type="submit"><%- icon('plus', 16) %> Log Interaction</button>
+            <%- include('field', { id: 'interaction_summary', name: 'interaction_summary', label: 'Summary', type: 'textarea', rows: 4, max: 4000, value: iv('interaction_summary'), error: interactionErrors.interaction_summary, required: true, hint: 'What was said or agreed. Do not write personal details about the families SR&C serves.' }) %>
+            <%- include('field', { id: 'interaction_follow_up_date', name: 'interaction_follow_up_date', label: 'Follow Up By', type: 'date', value: iv('interaction_follow_up_date'), error: interactionErrors.interaction_follow_up_date, hint: 'Optional. It appears on the admin home page until the next interaction is logged.' }) %>
+            <% if (openFollowUps) { %>
+              <div class="field check-group">
+                <label><input type="checkbox" name="close_follow_ups" value="1" <%= iv('close_follow_ups') === '1' ? 'checked' : '' %>> This answers the open follow-up<%= openFollowUps === 1 ? '' : `s (${openFollowUps})` %> from earlier</label>
+              </div>
+            <% } %>
+            <button class="btn btn-primary" type="submit"><%- icon('check', 16) %> Save Interaction</button>
           </form>
-        <% } %>
+          </details>
+        </section>
+      <% } %>
 
+      <% if (waiting.length) { %>
+        <%# Website inquiries still waiting for a reply: the one place on this page that needs a decision (AI triage, status, who answers). %>
+        <section class="crm-waiting" aria-labelledby="waiting-h">
+          <h2 id="waiting-h">Waiting for a Reply</h2>
+          <% waiting.forEach((q) => { %>
+            <article class="card timeline-item is-inquiry" id="inquiry-<%= q.inquiry_id %>" data-inquiry-waiting="<%= q.inquiry_id %>">
+              <p class="timeline-meta"><span class="badge badge-ocean">Website Inquiry</span> <%= when(q.inquiry_submitted_at) %>, <%= L(crm.INQUIRY_TYPES, q.inquiry_type) %>
+                <% if (q.overdue) { %><span class="badge badge-err">Overdue: reply was due <%= fmtDate(q.due) %></span><% } %></p>
+              <%- include('inquiry-body', { q }) %>
+              <%- include('triage-panel', { q }) %>
+              <% if (can.write) { %>
+                <form class="inquiry-form" method="post" action="/admin/crm/<%= contact.contact_id %>/inquiries/<%= q.inquiry_id %>">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                  <div class="field"><label for="inq-<%= q.inquiry_id %>-status">Status</label>
+                    <select id="inq-<%= q.inquiry_id %>-status" name="inquiry_status"><% crm.INQUIRY_STATUSES.forEach(([c, t]) => { %><option value="<%= c %>" <%= q.inquiry_status === c ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
+                  <div class="field"><label for="inq-<%= q.inquiry_id %>-assigned">Assigned To</label>
+                    <select id="inq-<%= q.inquiry_id %>-assigned" name="inquiry_assigned_to"><option value="">Nobody yet</option><% staff.forEach((s) => { %><option value="<%= s.user_id %>" <%= q.inquiry_assigned_to === s.user_id ? 'selected' : '' %>><%= s.name %></option><% }) %></select></div>
+                  <button class="btn btn-secondary btn-sm" type="submit">Save<span class="sr-only"> inquiry from <%= fmtDate(q.inquiry_submitted_at) %></span></button>
+                </form>
+              <% } else { %>
+                <p class="crm-sub">Status: <%= L(crm.INQUIRY_STATUSES, q.inquiry_status) %>. Assigned to <%= q.assigned_name || 'nobody yet' %>.</p>
+              <% } %>
+            </article>
+          <% }) %>
+        </section>
+      <% } %>
+
+      <%# The log: a record of what already happened, newest first. Read-only on purpose: no buttons or form boxes on past entries,
+          so nothing here looks like it still needs doing. (Inquiries waiting for a reply are acted on above.) %>
+      <section id="timeline" class="crm-log" aria-labelledby="timeline-h" data-log-entries="<%= timeline.length %>">
+        <h2 id="timeline-h">Interaction Log</h2>
         <% if (!timeline.length) { %>
           <p class="empty card">Nothing logged yet.</p>
         <% } else { %>
-          <ol class="timeline">
+          <ol class="timeline is-log">
             <% timeline.forEach(({ kind, item }) => { %>
               <% if (kind === 'interaction') { const i = item; %>
-                <li class="timeline-item">
+                <li class="timeline-item" data-log-kind="interaction">
                   <p class="timeline-meta"><span class="badge"><%= L(crm.INTERACTION_TYPES, i.interaction_type) %></span> <%= fmtDate(i.interaction_date) %><%= i.staff_name ? `, ${i.staff_name}` : '' %></p>
                   <p class="timeline-body"><%= i.interaction_summary %></p>
                   <% if (i.interaction_follow_up_date) { %>
-                    <div class="timeline-follow">
-                      <% if (i.interaction_follow_up_done) { %>
-                        <span class="ok-text"><%- icon('check', 14) %> Follow-up done (was due <%= fmtDate(i.interaction_follow_up_date) %>)</span>
-                      <% } else { const late = toDay(i.interaction_follow_up_date) <= today; %>
-                        <span class="<%= late ? 'due-now' : '' %>">Follow up by <%= fmtDate(i.interaction_follow_up_date) %><%= late ? ' (due)' : '' %></span>
-                        <% if (can.write) { %>
-                          <form class="inline-form" method="post" action="/admin/crm/<%= contact.contact_id %>/interactions/<%= i.interaction_id %>/done">
-                            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
-                            <button class="btn btn-secondary btn-sm" type="submit"><%- icon('check', 14) %> Mark Done<span class="sr-only"> (follow-up from <%= fmtDate(i.interaction_date) %>)</span></button>
-                          </form>
-                        <% } %>
-                      <% } %>
-                    </div>
-                  <% } %>
-                  <% if (can.delete) { %>
-                    <form class="inline-form timeline-delete" method="post" action="/admin/crm/<%= contact.contact_id %>/interactions/<%= i.interaction_id %>/delete" data-confirm="Remove this timeline entry? This cannot be undone.">
-                      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
-                      <button class="btn btn-danger btn-sm" type="submit"><%- icon('trash', 14) %> Remove<span class="sr-only"> the <%= L(crm.INTERACTION_TYPES, i.interaction_type).toLowerCase() %> from <%= fmtDate(i.interaction_date) %></span></button>
-                    </form>
+                    <p class="crm-sub">Planned follow-up by <%= fmtDate(i.interaction_follow_up_date) %><%= i.interaction_follow_up_done ? ' (done)' : '' %>.</p>
                   <% } %>
                 </li>
               <% } else { const q = item; %>
-                <li class="timeline-item is-inquiry" id="inquiry-<%= q.inquiry_id %>">
-                  <p class="timeline-meta"><span class="badge badge-ocean">Website Inquiry</span> <%= when(q.inquiry_submitted_at) %>, <%= L(crm.INQUIRY_TYPES, q.inquiry_type) %>
-                    <% if (q.overdue) { %><span class="badge badge-err">Overdue: reply was due <%= fmtDate(q.due) %></span><% } %></p>
-                  <% if (q.own_message) { %><p class="timeline-body"><%= q.own_message %></p><% } %>
-                  <% if (q.answers.length) { %>
-                    <dl class="crm-dl crm-answers" aria-label="Answers from the Get Involved form">
-                      <% q.answers.forEach(([label, text]) => { %><dt><%= label %></dt><dd><%= text %></dd><% }) %>
-                    </dl>
-                  <% } %>
-                  <p class="crm-sub">
-                    <% if (q.pillars.length) { %>Pillars: <%= q.pillars.map((p) => L(crm.PILLARS, p)).join(', ') %>.<% } %>
-                    <% if (q.supports.length) { %> Help offered: <%= q.supports.map((s) => L(SUPPORT_TYPES, s)).join(', ') %>.<% } %>
-                    <% if (q.inquiry_giving_range) { %> Giving range: <%= L(GIVING_RANGES, q.inquiry_giving_range) %>.<% } %>
-                    Newsletter: <%= q.inquiry_newsletter_opt_in ? 'yes' : 'no' %>.
-                  </p>
-                  <%- include('triage-panel', { q }) %>
-                  <% if (can.write) { %>
-                    <form class="inquiry-form" method="post" action="/admin/crm/<%= contact.contact_id %>/inquiries/<%= q.inquiry_id %>">
-                      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
-                      <div class="field"><label for="inq-<%= q.inquiry_id %>-status">Status</label>
-                        <select id="inq-<%= q.inquiry_id %>-status" name="inquiry_status"><% crm.INQUIRY_STATUSES.forEach(([c, t]) => { %><option value="<%= c %>" <%= q.inquiry_status === c ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
-                      <div class="field"><label for="inq-<%= q.inquiry_id %>-assigned">Assigned To</label>
-                        <select id="inq-<%= q.inquiry_id %>-assigned" name="inquiry_assigned_to"><option value="">Nobody yet</option><% staff.forEach((s) => { %><option value="<%= s.user_id %>" <%= q.inquiry_assigned_to === s.user_id ? 'selected' : '' %>><%= s.name %></option><% }) %></select></div>
-                      <button class="btn btn-secondary btn-sm" type="submit">Save<span class="sr-only"> inquiry from <%= fmtDate(q.inquiry_submitted_at) %></span></button>
-                    </form>
-                  <% } else { %>
-                    <p class="crm-sub">Status: <%= L(crm.INQUIRY_STATUSES, q.inquiry_status) %>. Assigned to <%= q.assigned_name || 'nobody yet' %>.</p>
-                  <% } %>
+                <li class="timeline-item is-inquiry" data-log-kind="inquiry" <%- q.waiting ? '' : `id="inquiry-${q.inquiry_id}"` %>>
+                  <p class="timeline-meta"><span class="badge badge-ocean">Website Inquiry</span> <%= when(q.inquiry_submitted_at) %>, <%= L(crm.INQUIRY_TYPES, q.inquiry_type) %></p>
+                  <%- include('inquiry-body', { q }) %>
+                  <p class="crm-sub">Status: <%= L(crm.INQUIRY_STATUSES, q.inquiry_status) %>. Assigned to <%= q.assigned_name || 'nobody' %>.
+                    <% if (q.triage && q.triage.decision) { %>AI triage <%= q.triage.decision === 'accepted' ? 'accepted' : 'changed' %> by <%= q.triage.decidedBy || 'a former staff member' %>.<% } %>
+                    <% if (q.waiting) { %><a href="#inquiry-<%= q.inquiry_id %>">Waiting for a reply (above)</a><% } %></p>
                 </li>
               <% } %>
             <% }) %>

@@ -85,5 +85,5 @@ test('live search: the server filters by ?q= exactly as before, and the swapped 
   // Roles are unchanged: the users list (and so its search) is admin-only.
   assert.equal((await editor.get('/admin/users?q=a')).status, 403);
   assert.equal((await viewer.get('/admin/users?q=a')).status, 403);
-  assert.equal((await viewer.get('/admin/partner_orgs?q=a')).status, 200, 'a viewer can still search organizations');
+  assert.equal((await viewer.get('/admin/crm/organizations?q=a')).status, 200, 'a viewer can still search organizations');
 });
