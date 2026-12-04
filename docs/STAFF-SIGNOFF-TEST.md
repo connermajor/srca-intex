@@ -13,7 +13,7 @@
 Give them the laptop, the admin guide and a timer.
 
 1. ~~**Publish an update to a public page.**~~ **Removed on 2026-12-03:** the Page Text editor is no longer part of the site, so this task is not run. The test is now two tasks. (First run, 2026-12-03: both completed alone in about 10 minutes.)
-2. **Approve a field entry.** "A field worker sent in a visit. Check it and approve it." *(Admin guide section 11.)* Success: the entry says Approved and the home page's "Recorded in the Field" number goes up.
+2. **Approve a field entry.** "A field worker sent in a visit. Check it and approve it." *(Admin guide section 11.)* Success: the entry says Approved and the project's reviewed-entry count on the Our Work page goes up.
 3. **Export the CRM to a spreadsheet.** "Get a spreadsheet of everyone in the CRM." *(Admin guide section 10.)* Success: a file named `srca-crm-<date>.csv` downloads.
 
 ## What to write down (this is the evidence)

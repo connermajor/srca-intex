@@ -5,7 +5,7 @@
 ## The three rules for the day
 1. **Do not present from the Domo laptop.** Domo's network filter blocks `www.solomonrise-care.org` (it calls a brand-new domain "potentially malicious") on that machine, even though the site is fine for everyone else. Use Heber's or Sharon's laptop, or a BYU machine, and check the site loads on it before you walk in.
 2. **The field app runs on a real phone on cellular data**, not on the laptop and not on Domo Wi-Fi.
-3. **Say what is real and what is not.** The home-page "Recorded in the Field" numbers are calculated from approved entries. Our Businesses shows no businesses because SR&C has not opened one yet, and says so. The AI helper runs on keyword rules because AWS limits what our account can use (a model was refused, then enabled but throttled). Judges respect that; they punish a surprise.
+3. **Say what is real and what is not.** The numbers on the **Our Work** page and its project cards are calculated from approved entries, with an as-of date; the home page shows SR&C's own reported program totals, dated and labeled as SR&C's. The Local Businesses section on Our Work shows SR&C's planned pilots and says they are plans, not running businesses. The AI helper runs on Claude through the Anthropic API, and keyword rules answer if it is ever down. Judges respect that; they punish a surprise.
 
 ## Part 1: Put real data on the live site (Thursday night, about 10 minutes)
 The live site starts empty. Sign in at `https://www.solomonrise-care.org/login` (admin email: the one in Secrets Manager `srca/app/settings`; password: the same secret, `ADMIN_PASSWORD`; the code comes from your authenticator app). Open **Admin → Projects → Add Project** and enter these two. Everything comes from SR&C's own briefing; nothing is invented except the map pin, which is the middle of Honiara because the briefing gives no exact sites.
@@ -25,7 +25,7 @@ The live site starts empty. Sign in at `https://www.solomonrise-care.org/login` 
 
 Do **not** add the café or the farm as Active businesses: they are plans, not running businesses. The Our Businesses page shows them as the pilot plan, which is the honest picture.
 
-**Then check Admin → Field Review.** If there are old test entries marked Approved, set them back to Pending (or Rejected) so the home page starts at zero and the demo number visibly moves.
+**Then check Admin → Field Review.** If there are old test entries marked Approved, set them back to Pending (or Rejected) so the project you demo shows no reviewed entries yet and its card visibly changes when you approve.
 
 **Then check the phone:** open `https://www.solomonrise-care.org/field/` on your iPhone in Safari, **Share → Add to Home Screen**, open the new icon, and tap **Sign In** *inside the app* (the Home Screen app has its own sign-in, separate from Safari). Pick a project: you should see the two above.
 
@@ -36,12 +36,12 @@ Do **not** add the café or the farm as Active businesses: they are plans, not r
 - [ ] Two **prepared** entries are NOT yet recorded; you will record them live. Have photos ready in the phone's camera roll (skip photos if short on time).
 - [ ] A tab with the email proof: `docs/is404/evidence/email-headers.png` (the receiving mail server's SPF, DKIM and DMARC all passing, cropped to just the message details) and `docs/is404/evidence/https-check.png`.
 - [ ] Optional insurance: a 60-second screen recording of Demo 2 on the phone, saved on the laptop.
-- [ ] Home page open in a second tab, showing "Recorded in the Field" at its starting number. Write the number down.
+- [ ] The **Our Work** page open in a second tab, on the project you will use: note its "reviewed field entries" count (or that it has no card yet). Write it down.
 
 ## Demo 1: A donor's view (2 minutes, laptop)
 | Do | Say |
 |---|---|
-| Open the **Home** page. Point at "Recorded in the Field" and its as-of date. | "These numbers are not typed into the page. They are calculated from entries our field team recorded and a second person approved." |
+| Open the **Our Work** page. Point at a project card's numbers and the line "Every number is counted from approved field entries, as of ...". | "These numbers are not typed into the page. They are calculated from entries our field team recorded and a second person approved." |
 | Click **Our Work**. | "A map of the Solomon Islands. A place appears here only after an approved entry." |
 | Click **Our Businesses**. | "SR&C is planning a café and a farm. We show the plan and no invented numbers; a profile appears when a real business is opened and its figures are recorded." |
 | Click **Get Involved → Give**. Fill the prepared example (a made-up name, a real inbox you own, "Individual donor", a short message, tick the consent box) and send. | "Three paths, each ending at one form with the type already filled in. Spam traps and consent are built in." |
@@ -60,7 +60,7 @@ Honest line: "Editing the same record on two phones, with a screen to choose bet
 | Do | Say |
 |---|---|
 | In **Field Review**, open an entry. Check the photo and consent, press **Approve**. | "A second person approves. Only approved entries count." |
-| Switch to the Home tab and **refresh**. The "Recorded in the Field" number moves, with today's date. | "There it is: it went from the number we wrote down to a new one, calculated, not typed." |
+| Switch to the Our Work tab and **refresh**. The project's count of reviewed field entries goes up, with today's date. | "There it is: it went from the number we wrote down to a new one, calculated, not typed." |
 | Open **Our Work**: the place and project card now show. | "And the map." |
 | **Admin → CRM**: open the inquiry you sent in Demo 1. Show the suggestion panel ("Made by keyword rules"), press to accept, then **Copy Draft**. | "A suggested type, pillar, owner and priority, and a draft reply a person edits. Nothing is sent from here, by design. If an AI model were switched on, the same panel would say so. AWS limits our account's use of models, so it runs on rules today." |
 | **Admin → Audit Log**. | "Every sign-in and change is recorded." |

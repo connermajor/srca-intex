@@ -59,7 +59,7 @@ The brief wants staff to see both versions and choose. The phone and server cont
 Each photo uploads separately and the upload is safe to repeat. The next attempt (when the app is open, on reconnect, every 30 seconds, or when staff tap Send Now) just does it again. Nothing is deleted from the phone until the server confirms it.
 
 **How do you know results on the home page are real?** [CHECK]
-The "Recorded in the Field" figures are calculated live from field entries that a second person approved, and each shows an "as of" date. SR&C's own November 2026 program totals, given to us at kickoff, are shown separately as a dated baseline and labeled as such, because the field app does not record those things.
+The numbers on each project card on the Our Work page are calculated live from field entries that a second person approved, and the page shows an "as of" date. SR&C's own November 2026 program totals, given to us at kickoff, are shown on the home page as a dated baseline and labeled as SR&C's own, because the field app does not record those things.
 
 **How do you know it is accessible?**
 Automated checks (axe, WCAG 2.2 AA) run on every public page and the staff pages at desktop and phone widths, on every code change, and they caught a real problem we fixed. We also know automated tools find only part of the issues, so [FILL: describe the keyboard-only and screen-reader pass we did].
