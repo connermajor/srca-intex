@@ -5,11 +5,15 @@
 //   GET  /admin/crm                              the list: search and filters (type, stage, owner, tag, pillar, due, overdue)
 //   GET  /admin/crm/export.csv                   CSV of the filtered list            (admin only, audited)
 //   GET  /admin/crm/new      POST /admin/crm     add a contact                       (editor, admin)
-//   GET  /admin/crm/:id                          one contact: details, consent, timeline of inquiries and interactions
+//   GET  /admin/crm/:id                          one contact: a "new contact interaction" box (pre-filled with a suggested next step that a
+//                                                person edits and saves), website inquiries still waiting for a reply, then a read-only log
+//   GET  /admin/crm/organizations/...            the organizations list and forms (the generic table screens, shown inside the CRM;
+//                                                see src/routes/admin.js. The old /admin/partner_orgs links redirect there)
 //   GET  /admin/crm/:id/edit POST /admin/crm/:id change a contact                    (editor, admin)
 //   POST /admin/crm/:id/delete                   erase a contact and their history   (admin only)
 //   POST /admin/crm/:id/interactions             log a call, email, meeting, Messenger chat or note (editor, admin)
-//   POST /admin/crm/:id/interactions/:iid/done   mark a follow-up done               (editor, admin)
+//   POST /admin/crm/:id/interactions/:iid/done   mark a follow-up done               (editor, admin; used by the dashboard. On the contact
+//                                                page, logging a new interaction closes open follow-ups instead)
 //   POST /admin/crm/:id/interactions/:iid/delete remove one timeline entry           (admin only)
 //   POST /admin/crm/:id/consent                  record consent given or withdrawn   (editor, admin)
 //   POST /admin/crm/:id/inquiries/:qid           change an inquiry's status or who it is assigned to (editor, admin)
@@ -27,7 +31,8 @@ const { isOverdue, dueDate } = require('../lib/business-days');
 const { GIVING_RANGES, SUPPORT_TYPES, splitAnswers } = require('../lib/inquiry');
 const crm = require('../lib/crm');
 const triageLib = require('../lib/crm-triage');
-const { triageInquiry } = require('../lib/triage');
+const { triageInquiry, suggestNextInteraction } = require('../lib/triage');
+const nextStepLib = require('../lib/crm-next-step');
 const { assignmentNotice } = require('../lib/email-templates');
 
 const { labelOf } = crm;
@@ -39,9 +44,12 @@ const today = () => new Date().toISOString().slice(0, 10);
 /**
  * @param triage  the AI triage helper (src/lib/triage.js triageInquiry by default); createApp passes one bound to its env, tests pass a fake.
  * @param mailer  sends the "assigned to you" email (the brief: notify the assigned staff member); without one, nothing is sent. @param siteUrl  for the link in that email.
+ * @param nextStep  the "suggested next interaction" helper (src/lib/triage.js suggestNextInteraction by default; tests pass a fake).
  */
-function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = console, mailer = null, siteUrl = '' } = {}) {
+function crmRoutes(pool, { triage = (input) => triageInquiry(input), nextStep = (facts) => suggestNextInteraction(facts), log = console, mailer = null, siteUrl = '' } = {}) {
   const router = express.Router();
+  // One suggested next step per contact per day per server (see src/lib/crm-next-step.js), so reloading the page costs nothing.
+  const nextStepCache = nextStepLib.createNextStepCache();
 
   /** Tell a staff member a contact was assigned to them. Never emails you about your own change, and a failed email never blocks the save (it is audited instead). */
   async function notifyNewOwner(req, contactId, ownerId, values) {
@@ -253,17 +261,35 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
     // The inquiry whose triage decision was just saved (shown once, next to that panel; see the triage POST below).
     const triageSaved = req.session.triageSaved ?? null;
     delete req.session.triageSaved;
-    // One timeline, newest first: website inquiries and staff-logged interactions side by side.
+    // Website inquiries still waiting for a reply are the only things on this page that need an action, so they sit apart, above the log.
+    for (const q of inquiries) q.waiting = ['new', 'in_progress'].includes(q.inquiry_status);
+    const waiting = inquiries.filter((q) => q.waiting);
+    // The log: everything that has happened, newest first, read-only (website inquiries and staff-logged interactions side by side).
     const timeline = [
       ...interactions.map((i) => ({ kind: 'interaction', when: new Date(i.interaction_date), item: i })),
       ...inquiries.map((q) => ({ kind: 'inquiry', when: new Date(q.inquiry_submitted_at), item: q })),
     ].sort((a, b) => b.when - a.when);
     // Current consent per type = the newest record of that type (records are append-only).
     const currentConsent = Object.fromEntries(crm.CONSENT_TYPES.map(([code]) => [code, consents.find((k) => k.consent_type === code) || null]));
+    const openFollowUps = interactions.filter((i) => i.interaction_follow_up_date && !i.interaction_follow_up_done).length;
+
+    // The suggested next interaction: only for people who can save one (a viewer has no composer, so the helper is not asked).
+    // It is a starting point in the form and nothing more; the session remembers what was shown, so the save can log whether it was used.
+    let suggestion = null;
+    if (req.crm.write) {
+      const facts = nextStepLib.nextStepFacts({ contact, interactions, inquiries, consent: currentConsent.contact });
+      suggestion = await nextStepCache.get(id, facts, () => nextStepLib.suggestNext(nextStep, facts, log))
+        .catch((err) => { log.error(`[next-step] failed: ${err.message}`); return null; });
+      req.session.nextStepShown = suggestion ? { contactId: id, type: suggestion.type, summary: suggestion.summary, source: suggestion.source } : null;
+    }
+    const startValues = {
+      interaction_type: suggestion ? suggestion.type : 'call', interaction_date: today(), interaction_staff_id: String(req.session.user.id),
+      interaction_summary: suggestion ? suggestion.summary : '', interaction_follow_up_date: nextStepLib.followUpDate(suggestion, today()), close_follow_ups: '1',
+    };
     res.status(status).render('admin/crm/show', {
-      title: contact.name, contact, timeline, consents, currentConsent, staff, gifts: contact.partner_org_id ? gifts : null, crm,
-      GIVING_RANGES, SUPPORT_TYPES, today: today(),
-      interactionValues: { interaction_type: 'call', interaction_date: today(), interaction_staff_id: String(req.session.user.id) },
+      title: contact.name, contact, timeline, waiting, consents, currentConsent, staff, gifts: contact.partner_org_id ? gifts : null, crm,
+      GIVING_RANGES, SUPPORT_TYPES, today: today(), suggestion, openFollowUps,
+      interactionValues: startValues,
       interactionErrors: {}, consentValues: { consent_type: 'contact', consent_method: '' }, consentErrors: {},
       triageLib, triageForm: null, triageSaved,
       ...extra,
@@ -337,18 +363,35 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
     if (!contact) throw notFound();
     const staff = await staffList();
     const { values, errors } = crm.validateInteraction(req.body, { userIds: idSet(staff, 'user_id'), today: today() });
+    // What the person did with the suggested next step (shown on the page they saved from): accepted, edited, replaced or none.
+    // Read before a 422 re-render, which shows (and remembers) the suggestion again.
+    const shown = req.session.nextStepShown && req.session.nextStepShown.contactId === contact.contact_id ? req.session.nextStepShown : null;
     if (Object.keys(errors).length) return renderDetail(req, res, { interactionValues: req.body, interactionErrors: errors }, 422);
-    const { rows: [row] } = await pool.query(
-      `INSERT INTO interactions (contact_id, interaction_type, interaction_date, interaction_staff_id, interaction_summary, interaction_follow_up_date)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING interaction_id`,
-      [contact.contact_id, values.interaction_type, values.interaction_date, values.interaction_staff_id, values.interaction_summary, values.interaction_follow_up_date]);
+    delete req.session.nextStepShown;
+    const use = nextStepLib.suggestionUse(shown, values);
+    // Logging a new interaction answers any follow-up that was still open (the box is ticked by default and can be unticked).
+    const closeFollowUps = req.body.close_follow_ups === '1';
+    const { row, closed } = await inTransaction(async (client) => {
+      const { rows: [r] } = await client.query(
+        `INSERT INTO interactions (contact_id, interaction_type, interaction_date, interaction_staff_id, interaction_summary, interaction_follow_up_date)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING interaction_id`,
+        [contact.contact_id, values.interaction_type, values.interaction_date, values.interaction_staff_id, values.interaction_summary, values.interaction_follow_up_date]);
+      const { rowCount } = closeFollowUps ? await client.query(
+        `UPDATE interactions SET interaction_follow_up_done = TRUE
+          WHERE contact_id = $1 AND interaction_id <> $2 AND interaction_follow_up_date IS NOT NULL AND NOT interaction_follow_up_done`,
+        [contact.contact_id, r.interaction_id]) : { rowCount: 0 };
+      return { row: r, closed: rowCount };
+    });
     // Logging a conversation with a brand-new contact moves them to "Contacted" (one less click); later stages are never moved back.
     if (contact.contact_stage === 'new' && values.interaction_type !== 'note') {
       await pool.query("UPDATE contacts SET contact_stage = 'contacted', contact_updated_at = now() WHERE contact_id = $1 AND contact_stage = 'new'", [contact.contact_id]);
     } else {
       await pool.query('UPDATE contacts SET contact_updated_at = now() WHERE contact_id = $1', [contact.contact_id]);
     }
-    await audit(pool, req, 'crm_interaction_added', `contact id ${contact.contact_id}, ${values.interaction_type} ${values.interaction_date} (interaction ${row.interaction_id})`);
+    // Codes only in the audit line (never the summary): which engine suggested, and whether the person used it as written.
+    const usedNote = use === 'none' ? ', no suggestion shown' : `, suggested next step (engine ${shown.source}) ${use}`;
+    await audit(pool, req, 'crm_interaction_added',
+      `contact id ${contact.contact_id}, ${values.interaction_type} ${values.interaction_date} (interaction ${row.interaction_id})${usedNote}${closed ? `, closed ${closed} open follow-up${closed === 1 ? '' : 's'}` : ''}`);
     req.flash('success', `Logged the ${labelOf(crm.INTERACTION_TYPES, values.interaction_type).toLowerCase()}.`);
     return res.redirect(`/admin/crm/${contact.contact_id}#timeline`);
   });

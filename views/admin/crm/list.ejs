@@ -1,6 +1,7 @@
 <%# ===================================================================================================
    views/admin/crm/list.ejs: the CRM list. Search and filters are a plain GET form, so a filtered view is a link
-   staff can bookmark or share, and the CSV export uses the same filters.
+   staff can bookmark or share, and the CSV export uses the same filters. With JavaScript the list updates by itself as you
+   type or change a filter (public/js/site.js, data-live-filter); without it, the Apply button submits the form as before.
    =================================================================================================== %>
 <%- include('../../partials/admin-header') %>
 <% const L = crm.labelOf; %>
@@ -11,12 +12,12 @@
     <div class="row-head">
       <div><h1>CRM</h1><p class="lead">Donors, partners and volunteers, who looks after each one, and what was last said.</p></div>
       <div class="row-head-actions">
-        <% if (can.export) { %><a class="btn btn-secondary" href="/admin/crm/export.csv<%= exportQuery ? `?${exportQuery}` : '' %>">Export CSV<span class="sr-only"> of the <%= rows.length %> contacts shown</span></a><% } %>
+        <% if (can.export) { %><span data-live="export"><a class="btn btn-secondary" href="/admin/crm/export.csv<%= exportQuery ? `?${exportQuery}` : '' %>">Export CSV<span class="sr-only"> of the <%= rows.length %> contacts shown</span></a></span><% } %>
         <% if (can.write) { %><a class="btn btn-primary" href="/admin/crm/new"><%- icon('plus', 18) %> Add Contact</a><% } %>
       </div>
     </div>
 
-    <form class="filter-bar crm-filters" method="get" action="/admin/crm" role="search" aria-label="Filter contacts">
+    <form class="filter-bar crm-filters" method="get" action="/admin/crm" role="search" aria-label="Filter contacts" data-live-filter>
       <div class="field grow"><label for="q">Search Name, Email or Organization</label><input id="q" name="q" type="search" value="<%= filters.q %>" maxlength="80"></div>
       <div class="field"><label for="f-type">Type</label>
         <select id="f-type" name="type"><option value="">Any type</option><% crm.CONTACT_TYPES.forEach(([c, t]) => { %><option value="<%= c %>" <%= filters.type === c ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
@@ -38,8 +39,8 @@
         <label><input type="checkbox" name="triage" value="1" <%= filters.triage ? 'checked' : '' %>> Needs triage</label>
       </fieldset>
       <div class="filter-buttons">
-        <button class="btn btn-primary" type="submit"><%- icon('search', 18) %> Apply</button>
-        <% if (active) { %><a class="btn btn-secondary" href="/admin/crm">Clear</a><% } %>
+        <button class="btn btn-primary" type="submit" data-filter-apply><%- icon('search', 18) %> Apply</button>
+        <span data-live="clear"><% if (active) { %><a class="btn btn-secondary" href="/admin/crm">Clear</a><% } %></span>
       </div>
     </form>
   </div>
@@ -61,8 +62,9 @@
         <p class="hint">Counts only. A person reviews every suggestion; a field changed often is where the AI or the rules need work.</p>
       </details>
     <% } %>
-    <p class="result-count" role="status"><%= rows.length %> <%= rows.length === 1 ? 'contact' : 'contacts' %><%= active ? ' match these filters' : '' %></p>
+    <p class="result-count" role="status" data-live-count data-contacts="<%= rows.length %>"><%= rows.length %> <%= rows.length === 1 ? 'contact' : 'contacts' %><%= active ? ' match these filters' : '' %></p>
 
+    <div data-live="results">
     <% if (!rows.length) { %>
       <div class="empty card"><h2>No Contacts Found</h2><p><%= active ? 'Try clearing a filter.' : (can.write ? 'Use Add Contact to create the first one.' : 'Nobody has been added yet.') %></p></div>
     <% } else { %>
@@ -103,6 +105,7 @@
         </table>
       </div>
     <% } %>
+    </div>
     <% if (can.export) { %><p class="hint">The export is for admins and is written to the audit log. It includes only the contacts shown above.</p><% } %>
   </div>
 </section>

@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS pillars (
 );
 INSERT INTO pillars (pillar_code, pillar_name, pillar_slug) VALUES
   ('education',         'Education',               'education'),
-  ('basic_human_needs', 'Clean Water and Shelter', 'clean-water-and-shelter'),
+  ('basic_human_needs', 'Clean Water & Shelter',   'clean-water-and-shelter'),
   ('job_creation',      'Job Creation',            'jobs')
 ON CONFLICT (pillar_code) DO NOTHING;
 

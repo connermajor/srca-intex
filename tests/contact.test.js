@@ -98,11 +98,11 @@ test('step 1 has a link per path and no questions at all; step 2 has only that p
   for (const path of Object.keys(PATH_FIELDS)) assert.ok(step1.includes(`href="/get-involved?path=${path}#inquiry-form"`), `step 1 links to ${path}`);
   const step1Form = step1.slice(step1.indexOf('id="inquiry-form"'), step1.indexOf('</section>', step1.indexOf('id="inquiry-form"')));
   assert.ok(step1Form.length > 0); assert.doesNotMatch(step1Form, /<(form|input|select|textarea)/, 'nothing to type on step 1');
-  // Each button has a photo (an Unsplash placeholder for now, src/lib/photos.js), marked decorative (the button's words name it) and lazy-loaded.
+  // Each button is an icon card: its icon is decorative (hidden from screen readers), and its words name it.
   const buttons = [...step1Form.matchAll(/<a class="gi-path"[\s\S]*?<\/a>/g)].map((m) => m[0]);
   assert.equal(buttons.length, Object.keys(PATH_FIELDS).length);
   for (const b of buttons) {
-    assert.match(b, /<img[^>]*src="(\/img\/|https:\/\/images\.unsplash\.com\/)[^"]+"[^>]*alt=""[^>]*loading="lazy"/, 'a decorative, lazy-loaded photo from our own files or the allowed photo host');
+    for (const svg of b.match(/<svg[^>]*>/g) || []) assert.match(svg, /aria-hidden="true"/, 'any icon is decorative');
     assert.match(plainText(b), /\w{3,}/, 'and words that name the button');
   }
 

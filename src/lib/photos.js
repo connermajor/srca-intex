@@ -39,39 +39,7 @@ const PHOTOS = {
     src: '/img/jobs-banner.jpg',
     alt: 'SR&C team members gathered for a group photo in an office.',
   },
-  // Get Involved, step 1: one photo per button, keyed 'gi-' + the path code (GET_INVOLVED_PATHS in src/lib/inquiry.js). Placeholders of
-  // each KIND of supporter (Heber's call, 2026-12-02): SR&C has no photos of its supporters. They are shown decoratively (alt=""), since
-  // the button's words name it; the alt text here is for anyone who reuses them.
-  'gi-donor': {
-    unsplash: '1640978216997-8a74a4864928',
-    alt: 'Two open hands holding a white paper heart',
-    credit: 'Saif71.com', creditUrl: 'https://unsplash.com/@saif71',
-  },
-  'gi-organization': {
-    unsplash: '1521737604893-d14cc237f11d',
-    alt: 'A team working together around a table in a bright office',
-    credit: 'Annie Spratt', creditUrl: 'https://unsplash.com/@anniespratt',
-  },
-  'gi-charity': {
-    unsplash: '1542323228-002ac256e7b8',
-    alt: 'Many hands joined together in the middle of a circle of people',
-    credit: 'Camylla Battani', creditUrl: 'https://unsplash.com/@camylla93',
-  },
-  'gi-university': {
-    unsplash: '1758270705317-3ef6142d306f',
-    alt: 'A group of university students gathered around a laptop',
-    credit: 'Vitaly Gariev', creditUrl: 'https://unsplash.com/@silverkblack',
-  },
-  'gi-volunteer': {
-    unsplash: '1560220604-1985ebfe28b1',
-    alt: 'Three people from behind in matching yellow Volunteers shirts',
-    credit: 'Rashpal Singh', creditUrl: 'https://unsplash.com/@rashpalsingh',
-  },
-  'gi-question': {
-    unsplash: '1544717302-de2939b7ef71',
-    alt: 'A woman typing a message on a laptop at a white desk',
-    credit: 'Icons8 Team', creditUrl: 'https://unsplash.com/@icons8',
-  },
+  // (Get Involved's step-1 buttons used to have a placeholder photo each; they are icon cards now, 2026-12-03.)
 };
 
 const WIDTHS = [480, 800, 1200, 1800];

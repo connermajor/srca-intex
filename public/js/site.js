@@ -4,6 +4,7 @@
 //   2. ask "are you sure?" before a Delete button submits its form
 //   3. open the admin sign-in pop-up
 //   4. close the flash pop-up (and hide a success message on its own after a few seconds)
+//   (also: the CRM list's filters apply themselves as you type or choose; see 2c)
 // (The site works without it: the menu stays open and Delete still needs its own click.)
 // =====================================================================================================
 (function () {
@@ -210,6 +211,66 @@
         }, function () { box.select(); });
       });
     }
+  }
+
+  // 2c. Filters that apply themselves (the CRM list: <form data-live-filter>; the simpler table lists use public/js/live-search.js). Changing a dropdown or tick box applies it at once; typing in
+  //     the search box applies it after a short pause. The page asks the server for the same GET URL the form would load and swaps in the
+  //     parts marked data-live="..." (the results, the Clear link, the export link), so the cursor stays in the search box. The address bar
+  //     follows, so a filtered view is still a link to share. Without JavaScript (or if a request fails) the Apply button submits as before.
+  var liveForm = document.querySelector('form[data-live-filter]');
+  if (liveForm && window.fetch && window.DOMParser && window.URLSearchParams) {
+    var applyButton = liveForm.querySelector('[data-filter-apply]');
+    if (applyButton) applyButton.hidden = true;
+    var liveTimer = null;
+    var liveRequest = null;
+    var liveUrl = function () {
+      var params = new URLSearchParams(new FormData(liveForm));
+      var keep = [];
+      params.forEach(function (value, key) { if (value !== '') keep.push([key, value]); });   // leave empty filters out of the address
+      var query = new URLSearchParams(keep).toString();
+      return liveForm.getAttribute('action') + (query ? '?' + query : '');
+    };
+    var applyNow = function () {
+      clearTimeout(liveTimer);
+      var url = liveUrl();
+      if (liveRequest) liveRequest.abort();
+      liveRequest = window.AbortController ? new AbortController() : null;
+      fetch(url, { credentials: 'same-origin', headers: { Accept: 'text/html' }, signal: liveRequest ? liveRequest.signal : undefined })
+        .then(function (res) {
+          if (!res.ok || res.redirected) throw new Error('status ' + res.status);
+          return res.text();
+        })
+        .then(function (html) {
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var parts = document.querySelectorAll('[data-live]');
+          for (var i = 0; i < parts.length; i++) {
+            var fresh = doc.querySelector('[data-live="' + parts[i].getAttribute('data-live') + '"]');
+            if (fresh) parts[i].innerHTML = fresh.innerHTML;
+          }
+          // The count is a status message: change its words in place, so screen readers announce the new number.
+          var count = document.querySelector('[data-live-count]');
+          var freshCount = doc.querySelector('[data-live-count]');
+          if (count && freshCount) {
+            count.textContent = freshCount.textContent;
+            ['data-contacts', 'data-rows'].forEach(function (name) { if (freshCount.hasAttribute(name)) count.setAttribute(name, freshCount.getAttribute(name)); });
+          }
+          if (window.history && history.replaceState) history.replaceState(null, '', url);
+        })
+        .catch(function (err) {
+          if (err && err.name === 'AbortError') return;    // a newer request replaced this one
+          liveForm.submit();                                // anything else: load the page the ordinary way
+        });
+    };
+    liveForm.addEventListener('change', function (event) {
+      if (event.target.type === 'search' || event.target.type === 'text') return;   // the search box is handled on input
+      applyNow();
+    });
+    liveForm.addEventListener('input', function (event) {
+      if (event.target.type !== 'search' && event.target.type !== 'text') return;
+      clearTimeout(liveTimer);
+      liveTimer = setTimeout(applyNow, 350);
+    });
+    liveForm.addEventListener('submit', function (event) { event.preventDefault(); applyNow(); });   // Enter in the search box
   }
 
   // 4. Flash pop-up. The X removes it. A success message also goes away after 6 seconds, but not while the

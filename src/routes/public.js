@@ -2,7 +2,7 @@
 // src/routes/public.js: the pages anyone can open without signing in.
 //   /                 home: mission, headline results, the three pillars
 //   /about            who SR&C is and how it works
-//   /our-work         the Our Work page: the map, businesses and photos; /our-work/<pillar> is one page for each pillar
+//   /our-work         the Our Work page: the pillars, the map, businesses and photos; /our-work/<pillar> is one page for each pillar
 //   /privacy          the privacy policy
 //   /field-help       the field app how-to video (kept OUT of the field app itself, see below)
 //   /where-we-work    redirects to /our-work (the page's old name); the map is built from APPROVED field entries (src/lib/map-data.js)
@@ -131,7 +131,8 @@ function publicRoutes(pool, deps = {}) {
   router.get('/our-work', async (req, res) => {
     res.render('where-we-work', {
       title: 'Our Work',
-      description: 'Explore SR&C field sites, community projects, local businesses and photos from the Solomon Islands.',
+      description: 'Explore SR&C’s three pillars, field sites, community projects, local businesses and photos from the Solomon Islands.',
+      pillars: PILLARS,                               // the pillars section links to each pillar page (same words as Home)
       ...(await mapLocals(pool)),
       businesses: await getBusinesses(pool),
       jobsFirst: JOBS_FIRST, pilots: PILOTS,

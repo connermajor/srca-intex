@@ -4,21 +4,47 @@
               fieldPhotos (SR&C's field photo gallery)
    =================================================================================================== %>
 <%- include('partials/header') %>
-<section class="hero hero-home hero-banner-section where-hero-section" aria-labelledby="where-hero-h">
-  <figure class="hero-banner">
-    <img class="hero-banner-img" src="/img/work/coastal-village-800.jpg" alt="Houses and a long wooden jetty along the shore, seen from the water, with forest behind" width="800" height="600" fetchpriority="high">
-    <div class="hero-banner-shade" aria-hidden="true"></div>
-  </figure>
-  <div class="container hero-banner-container">
-    <div class="hero-copy hero-banner-copy">
-      <p class="eyebrow">Our Work <span aria-hidden="true">·</span> Solomon Islands</p>
-      <h1 id="where-hero-h">Our <em>Work</em></h1>
-      <p class="lead">Explore the places, projects and local businesses behind SR&amp;C’s work. Field updates come from reports reviewed by a second staff member.</p>
-      <div class="hero-actions">
-        <a class="btn btn-sun btn-lg" href="#places-heading">Explore the Map</a>
-        <a class="btn btn-ghost btn-lg" href="#businesses-h">See Local Businesses <%- icon('arrow', 16) %></a>
+<%# The same hero as About (about-hero): words on the left, one photo on the right, on the dark background. %>
+<section class="about-hero page-hero" aria-labelledby="where-hero-h">
+  <div class="container">
+    <div class="about-hero-grid">
+      <div class="about-hero-copy">
+        <p class="eyebrow">Our Work <span aria-hidden="true">·</span> Solomon Islands</p>
+        <h1 id="where-hero-h">Our Work</h1>
+        <p class="lead">Explore the pillars, places, projects and local businesses behind SR&amp;C’s work. Field updates come from reports reviewed by a second staff member.</p>
+        <div class="hero-actions">
+          <a class="btn btn-sun btn-lg" href="#pillars-h">See Our Pillars</a>
+          <a class="btn btn-ghost btn-lg" href="#places-heading">Explore the Map <%- icon('arrow', 16) %></a>
+        </div>
       </div>
+      <figure class="about-hero-photo page-hero-photo">
+        <img src="/img/work/coastal-village-800.jpg" srcset="/img/work/coastal-village-480.jpg 480w, /img/work/coastal-village-800.jpg 800w"
+          sizes="(max-width: 860px) 100vw, 560px" alt="Houses and a long wooden jetty along the shore, seen from the water, with forest behind" width="800" height="600" fetchpriority="high">
+        <figcaption>A coastal village in the Solomon Islands.</figcaption>
+      </figure>
     </div>
+  </div>
+</section>
+
+<%# The three pillars, each linking to its own page (the pillar pages' breadcrumb and "All three pillars" link point here).
+   Icons, not photos: the same icons as the home page's pillar cards, and the page stays light. %>
+<section class="section tight our-pillars-section" aria-labelledby="pillars-h">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">What We Do</p>
+      <h2 id="pillars-h">Our Three Pillars</h2>
+      <p class="section-lead">Education, clean water and shelter, and jobs. Each supports the others: a child in school, a home with safe water, and a parent with steady work.</p>
+    </div>
+    <ul class="card-grid our-pillars" role="list">
+      <% pillars.forEach((p) => { %>
+        <li class="card about-card our-pillar-card" data-pillar="<%= p.slug %>">
+          <span class="pillar-badge pillar-badge-<%= p.slug %>"><%- icon(p.icon, 23) %></span>
+          <h3><a href="/our-work/<%= p.slug %>"><%= p.title %></a></h3>
+          <p><%= p.summary %></p>
+          <a class="text-link" href="/our-work/<%= p.slug %>">Read more<span class="sr-only"> about <%= p.title %></span> <%- icon('arrow', 16) %></a>
+        </li>
+      <% }) %>
+    </ul>
   </div>
 </section>
 
