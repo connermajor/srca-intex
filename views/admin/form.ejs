@@ -6,7 +6,7 @@
 
 <section class="page-head">
   <div class="container narrow">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <a href="/admin/<%= cfg.key %>"><%= cfg.title %></a> <span aria-hidden="true">/</span> <span><%= mode === 'new' ? 'Add' : 'Edit' %></span></nav>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <a href="<%= cfg.base %>"><%= cfg.title %></a> <span aria-hidden="true">/</span> <span><%= mode === 'new' ? 'Add' : 'Edit' %></span></nav>
     <h1><%= mode === 'new' ? `Add a ${cfg.singular}` : `Edit ${cfg.singular}` %></h1>
   </div>
 </section>
@@ -20,7 +20,7 @@
       </div>
     <% } %>
 
-    <form class="card form-card wide" method="post" action="<%= mode === 'new' ? `/admin/${cfg.key}` : `/admin/${cfg.key}/${rowId}` %>" novalidate>
+    <form class="card form-card wide" method="post" action="<%= mode === 'new' ? cfg.base : `${cfg.base}/${rowId}` %>" novalidate>
       <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
 
       <% cfg.fields.forEach((f) => { %>
@@ -52,7 +52,7 @@
 
       <div class="form-actions">
         <button class="btn btn-primary" type="submit"><%- icon('check', 18) %> <%= mode === 'new' ? `Add ${titleCase(cfg.singular)}` : 'Save Changes' %></button>
-        <a class="btn btn-secondary" href="/admin/<%= cfg.key %>">Cancel</a>
+        <a class="btn btn-secondary" href="<%= cfg.base %>">Cancel</a>
       </div>
     </form>
 

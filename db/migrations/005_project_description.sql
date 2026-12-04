@@ -1,6 +1,6 @@
--- db/migrations/005_project_description.sql: a short PUBLIC description of a project, for its card on the Where We Work map.
+-- db/migrations/005_project_description.sql: a short PUBLIC description of a project, for its card on the Our Work map.
 --
--- NEEDS THE SCHEMA OWNER'S REVIEW (IS 402 lead). Written with the Where We Work project cards; it only ADDS one nullable column to projects.
+-- NEEDS THE SCHEMA OWNER'S REVIEW (IS 402 lead). Written with the Our Work map project cards; it only ADDS one nullable column to projects.
 --
 -- Why: the map shows one card per project that has approved field work: a photo from one of its approved entries (with consent), the numbers
 -- added up from those entries, and a sentence or two about what the project is. Staff write that sentence on the Projects form. It describes the

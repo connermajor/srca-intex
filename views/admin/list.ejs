@@ -11,12 +11,12 @@
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/admin">Admin</a> <span aria-hidden="true">/</span> <span><%= cfg.title %></span></nav>
     <div class="row-head">
       <div><h1>Maintain <%= cfg.title %></h1><p class="lead"><%= cfg.blurb %></p></div>
-      <% if (canWrite) { %><a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= titleCase(cfg.singular) %></a><% } %>
+      <% if (canWrite) { %><a class="btn btn-primary" href="<%= cfg.base %>/new"><%- icon('plus', 18) %> Add <%= titleCase(cfg.singular) %></a><% } %>
     </div>
-    <form class="filter-bar" method="get" action="/admin/<%= cfg.key %>" role="search" data-live-search>
+    <form class="filter-bar" method="get" action="<%= cfg.base %>" role="search" data-live-search>
       <div class="field grow"><label for="q">Search <%= cfg.title %></label><input id="q" name="q" type="search" value="<%= q %>" maxlength="80"></div>
       <button class="btn btn-secondary" type="submit"><%- icon('search', 18) %> Search</button>
-      <a class="btn btn-secondary" href="/admin/<%= cfg.key %>" data-live-clear<%= q ? '' : ' hidden' %>>Clear</a>
+      <a class="btn btn-secondary" href="<%= cfg.base %>" data-live-clear<%= q ? '' : ' hidden' %>>Clear</a>
     </form>
   </div>
 </section>
@@ -52,10 +52,10 @@
                   </td>
                 <% }) %>
                 <% if (canWrite || canDelete) { %><td class="actions-col">
-                  <% if (canWrite) { %><a class="btn btn-secondary btn-sm" href="/admin/<%= cfg.key %>/<%= row[cfg.pk] %>/edit"><%- icon('pencil', 14) %> Edit<span class="sr-only"> <%= row[cfg.labelField] %></span></a><% } %>
+                  <% if (canWrite) { %><a class="btn btn-secondary btn-sm" href="<%= cfg.base %>/<%= row[cfg.pk] %>/edit"><%- icon('pencil', 14) %> Edit<span class="sr-only"> <%= row[cfg.labelField] %></span></a><% } %>
                   <% if (canDelete) { %>
                   <%# Delete is a form POST (never a link), so a crawler or a stray click cannot remove data. %>
-                  <form class="inline-form" method="post" action="/admin/<%= cfg.key %>/<%= row[cfg.pk] %>/delete" data-confirm="Delete the <%= cfg.singular %> &quot;<%= row[cfg.labelField] %>&quot;? This cannot be undone.">
+                  <form class="inline-form" method="post" action="<%= cfg.base %>/<%= row[cfg.pk] %>/delete" data-confirm="Delete the <%= cfg.singular %> &quot;<%= row[cfg.labelField] %>&quot;? This cannot be undone.">
                     <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
                     <button class="btn btn-danger btn-sm" type="submit"><%- icon('trash', 14) %> Delete<span class="sr-only"> <%= row[cfg.labelField] %></span></button>
                   </form>
@@ -69,7 +69,7 @@
     <% } %>
     </div>
 
-    <% if (canWrite) { %><p class="list-footer"><a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= titleCase(cfg.singular) %></a></p><% } %>
+    <% if (canWrite) { %><p class="list-footer"><a class="btn btn-primary" href="<%= cfg.base %>/new"><%- icon('plus', 18) %> Add <%= titleCase(cfg.singular) %></a></p><% } %>
   </div>
 </section>
 

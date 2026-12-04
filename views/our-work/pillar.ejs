@@ -2,7 +2,7 @@
 <%- include('../partials/header') %>
 <section class="page-head">
   <div class="container">
-    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/#home-pillars-h">Our Focus</a> <span aria-hidden="true">/</span> <span><%= pillar.title %></span></nav>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/our-work#pillars-h">Our Work</a> <span aria-hidden="true">/</span> <span><%= pillar.title %></span></nav>
     <h1><%= pillar.title %></h1>
     <p class="lead"><%= pillar.lead %></p>
   </div>
@@ -13,11 +13,16 @@
     <% if (stats.length) { %><%- include('../partials/stats', { stats, results }) %><% } %>
     <div class="page-split pillar-split">
       <div class="prose"><%- bodyHtml %></div>
+      <%# The other pillars as icon links: the same icons as the home page's pillar cards. The icon is decoration (aria-hidden, from
+         icon()), so each link's name is just the pillar's title, and the whole row is the click target. %>
       <aside class="aside-card" aria-labelledby="more-h">
         <h2 id="more-h">Our Other Pillars</h2>
-        <ul>
-          <% others.forEach((o) => { %><li><a href="/our-work/<%= o.slug %>"><%= o.title %></a></li><% }) %>
+        <ul class="pillar-links" role="list">
+          <% others.forEach((o) => { %>
+            <li><a class="pillar-link" href="/our-work/<%= o.slug %>"><span class="pillar-badge pillar-badge-<%= o.slug %>"><%- icon(o.icon, 23) %></span> <span class="pillar-link-text"><%= o.title %></span> <%- icon('arrow', 16) %></a></li>
+          <% }) %>
         </ul>
+        <a class="text-link pillar-links-all" href="/our-work#pillars-h">All three pillars <%- icon('arrow', 16) %></a>
       </aside>
     </div>
     <% if (educationStory) { %>

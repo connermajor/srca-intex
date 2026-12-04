@@ -45,7 +45,7 @@
           <%- include('field', { id: 'contact_phone', name: 'contact_phone', label: 'Phone', type: 'tel', value: v('contact_phone'), error: errors.contact_phone, max: 30, autocomplete: 'off' }) %>
         </div>
         <div class="field-row">
-          <%- include('field', { id: 'partner_org_id', name: 'partner_org_id', label: 'Organization', type: 'select', value: v('partner_org_id'), error: errors.partner_org_id, empty: 'None (an individual)', options: orgs.map((o) => [o.partner_org_id, o.partner_org_name]), hint: 'Missing? Add it under Admin, Organizations.' }) %>
+          <%- include('field', { id: 'partner_org_id', name: 'partner_org_id', label: 'Organization', type: 'select', value: v('partner_org_id'), error: errors.partner_org_id, empty: 'None (an individual)', options: orgs.map((o) => [o.partner_org_id, o.partner_org_name]), hint: 'Missing? Add it under CRM, Organizations.' }) %>
           <%- include('field', { id: 'contact_job_title', name: 'contact_job_title', label: 'Role or Title', type: 'text', value: v('contact_job_title'), error: errors.contact_job_title, max: 160, autocomplete: 'off' }) %>
         </div>
         <%- include('field', { id: 'contact_country_or_state', name: 'contact_country_or_state', label: 'Country or State', type: 'select', value: v('contact_country_or_state'), error: errors.contact_country_or_state, empty: 'Not known', options: crm.LOCATIONS.map((l) => [l, l]) }) %>
