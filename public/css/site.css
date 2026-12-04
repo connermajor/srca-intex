@@ -840,7 +840,7 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .site-footer :focus-visible { outline-color: var(--sun); }
 .band :focus-visible, .hero :focus-visible { outline-color: var(--sun); }
 
-/* ---------- Where We Work: the map page ---------- */
+/* ---------- Our Work: the map page ---------- */
 /* The list beside the map is the real content; the map is an extra (public/js/map.js). Without JavaScript the map box
    stays hidden and every place's details show in order. With it (.is-enhanced) one place opens at a time as a panel. */
 /* Pillars are shown by their icon (book, droplet, people: the same as the Our Work pages) beside their name, not by color. */
@@ -1033,7 +1033,7 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
   .nav-item:focus-within > .nav-dropdown { visibility: visible; opacity: 1; pointer-events: auto; transform: translateY(0); transition-delay: 0s; }
 }
 @media (max-width: 820px) {
-  /* Where We Work: map on top, the feed below it. */
+  /* Our Work: map on top, the feed below it. */
   .map-layout { grid-template-columns: 1fr; }
   .map-main { position: relative; top: auto; order: -1; }      /* on a phone the map comes first, the feed below it */
   .map-canvas { flex: none; height: 48vh; min-height: 300px; }
@@ -1086,7 +1086,7 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 }
 
 /* =====================================================================================================
-   Where We Work: full screen. The map fills the window, the page behind it stops scrolling, and the places panel
+   Our Work: full screen. The map fills the window, the page behind it stops scrolling, and the places panel
    floats over the map on the left (a sheet along the bottom on a phone). public/js/map.js adds .is-fullscreen.
    Last in the file on purpose, so it wins over the phone rules above.
    ===================================================================================================== */
@@ -1361,7 +1361,7 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
 .partners-title { margin-top: 2rem; }
 .partner-list { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
 
-/* Where We Work: carry the homepage's photographic hero and roomy, layered cards across the full page. */
+/* Our Work: carry the homepage's photographic hero and roomy, layered cards across the full page. */
 .where-hero-section { min-height: clamp(500px, 52vw, 690px); }
 .where-hero-section .hero-banner-container { align-items: center; min-height: clamp(500px, 52vw, 690px); padding-top: clamp(54px, 8vw, 100px); padding-bottom: clamp(54px, 8vw, 100px); }
 .where-hero-section .hero-banner-img { width: 100%; object-position: center 52%; }

@@ -13,7 +13,7 @@
 //
 // WHY: the field app records visits against a project or business. The phone's pick-list (GET /api/field/lookups) is exactly the
 // planned, active and paused projects, so without a way to add them nobody could record anything. The place a project is in (town,
-// province, and an optional map position) also feeds the public "Where We Work" map.
+// province, and an optional map position) also feeds the public "Our Work" map.
 //
 // The place is chosen with the place picker (search or a pin on a map: src/lib/geocode.js, public/js/place-picker.js), which fills the same
 // town, province, latitude and longitude boxes that can also be typed by hand. If a place with that town and province already exists it is reused (and given the map position if it had none
