@@ -1,7 +1,7 @@
 <%# ===================================================================================================
    views/admin/insights.ejs: the Insights page (/admin/insights; it was called Metrics, and /admin/metrics redirects here).
 
-   Five sections, each with a jump link at the top:
+   Five sections (no jump links at the top: staff found links that scroll the page confusing, and the sidebar plus headings are enough):
      Today        the headline metric (field entries waiting for review), with its goal, last week's figure, an "as of" time and the
                   button that starts the work. Why this metric: docs/is401/staff-dashboard.md.
      Impact       what the APPROVED work adds up to: people served and entries by pillar and province, and how the projects stand.
@@ -36,13 +36,11 @@
   <div class="container">
     <h1>Insights</h1>
     <p class="lead">What the work adds up to, who is behind it, and what needs doing today. Calculated live from approved field entries and the CRM.</p>
-    <nav class="jump-links" aria-label="On this page">
-      <a href="#today-h">Today</a><a href="#impact-h">Impact</a><a href="#supporters-h">Supporters</a><a href="#trends-h">Trends</a><a href="#field-h">Field Work</a>
-    </nav>
+    <%# A plain link per period. No "#section" on the end: picking a period reloads the page at the top instead of jumping down to Supporters. %>
     <nav class="range-switch" aria-label="Period">
       <span class="range-switch-label">Period</span>
       <% history.options.forEach((w) => { %>
-        <a class="range-chip<%= w === history.weeks ? ' is-on' : '' %>" href="/admin/insights?weeks=<%= w %>#supporters-h"<% if (w === history.weeks) { %> aria-current="true"<% } %>><%= w === 26 ? '6 months' : w + ' weeks' %></a>
+        <a class="range-chip<%= w === history.weeks ? ' is-on' : '' %>" href="/admin/insights?weeks=<%= w %>"<% if (w === history.weeks) { %> aria-current="true"<% } %>><%= w === 26 ? '6 months' : w + ' weeks' %></a>
       <% }) %>
     </nav>
   </div>

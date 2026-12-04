@@ -1,6 +1,8 @@
 <%# ===================================================================================================
    views/admin/list.ejs: READ. Shows every row of one table, with Edit and Delete on each row and an
    Add button at the top and the bottom. Delete asks for confirmation (see public/js/site.js).
+   The search shows results as you type (public/js/live-search.js swaps in [data-live-results] and [data-live-count]); without
+   JavaScript the Search button submits the same GET form.
    =================================================================================================== %>
 <%- include('../partials/admin-header') %>
 
@@ -11,18 +13,19 @@
       <div><h1>Maintain <%= cfg.title %></h1><p class="lead"><%= cfg.blurb %></p></div>
       <% if (canWrite) { %><a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= titleCase(cfg.singular) %></a><% } %>
     </div>
-    <form class="filter-bar" method="get" action="/admin/<%= cfg.key %>" role="search">
+    <form class="filter-bar" method="get" action="/admin/<%= cfg.key %>" role="search" data-live-search>
       <div class="field grow"><label for="q">Search <%= cfg.title %></label><input id="q" name="q" type="search" value="<%= q %>" maxlength="80"></div>
       <button class="btn btn-secondary" type="submit"><%- icon('search', 18) %> Search</button>
-      <% if (q) { %><a class="btn btn-secondary" href="/admin/<%= cfg.key %>">Clear</a><% } %>
+      <a class="btn btn-secondary" href="/admin/<%= cfg.key %>" data-live-clear<%= q ? '' : ' hidden' %>>Clear</a>
     </form>
   </div>
 </section>
 
 <section class="section tight">
   <div class="container">
-    <p class="result-count" role="status"><%= rows.length %> <%= rows.length === 1 ? 'record' : 'records' %><%= q ? ` matching "${q}"` : '' %></p>
+    <p class="result-count" role="status" data-live-count><%= rows.length %> <%= rows.length === 1 ? 'record' : 'records' %><%= q ? ` matching "${q}"` : '' %></p>
 
+    <div data-live-results>
     <% if (!rows.length) { %>
       <div class="empty card"><h2>Nothing Here Yet</h2><p><%= canWrite ? `Use the Add button to create the first ${cfg.singular}.` : 'Nothing has been added yet.' %></p></div>
     <% } else { %>
@@ -64,9 +67,11 @@
         </table>
       </div>
     <% } %>
+    </div>
 
     <% if (canWrite) { %><p class="list-footer"><a class="btn btn-primary" href="/admin/<%= cfg.key %>/new"><%- icon('plus', 18) %> Add <%= titleCase(cfg.singular) %></a></p><% } %>
   </div>
 </section>
 
+<script src="<%= asset('/js/live-search.js') %>" defer></script>
 <%- include('../partials/admin-footer') %>

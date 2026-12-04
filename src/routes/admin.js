@@ -1,7 +1,7 @@
 // =====================================================================================================
 // src/routes/admin.js: the signed-in admin area, where Create / Read / Update / Delete happens.
 //
-//   GET  /admin                     the staff dashboard: an overview card for each section of the admin area
+//   GET  /admin                     the staff dashboard: what is waiting on you today, and this week's follow-ups
 //   GET  /admin/insights            the headline metric (field entries waiting for review), trends, impact, supporters and field operations
 //   GET  /admin/metrics             the page's old address: a permanent redirect to /admin/insights (keeps old links and bookmarks working)
 //   GET  /admin/help                the how-to video for staff, with captions and a transcript (every role)
@@ -21,7 +21,7 @@ const bcrypt = require('bcryptjs');
 const { TABLES, accessFor } = require('../lib/tables');
 const { audit } = require('../lib/audit');
 const { titleCase } = require('../lib/format');
-const { getDashboardMetrics, getReviewBacklog, getWaitingBreakdown, getSyncHealth, getRecentActivity, getHistory, getInsights, HISTORY_WEEKS } = require('../lib/metrics');
+const { getDashboardMetrics, getReviewBacklog, getWaitingBreakdown, getSyncHealth, getHistory, getInsights, HISTORY_WEEKS } = require('../lib/metrics');
 const charts = require('../lib/charts');
 const { getUsdToSbd } = require('../lib/fx');
 const { validateForm, blankValues } = require('../lib/validate');
@@ -30,7 +30,6 @@ const { BCRYPT_ROUNDS } = require('../initDb');
 const { crmRoutes } = require('./crm');
 const { reviewRoutes } = require('./review');
 const { projectRoutes } = require('./projects');
-const { pageTextRoutes } = require('./page-text');
 const { crmSummary, followUpsDue, STAGES, CONTACT_TYPES } = require('../lib/crm');
 const { SUPPORT_TYPES } = require('../lib/inquiry');
 const helpVideo = require('../lib/help-video');
@@ -99,31 +98,16 @@ function adminRoutes(pool, deps = {}) {
   }
 
   // ---- dashboard: the first page after signing in -------------------------------------------------------------------
-  // Top to bottom: "Needs You Today" (every count that means someone is waiting, each linking to where the work happens), a four-number
-  // snapshot of what the work adds up to (the full story is on /admin/insights), the follow-ups due this week beside your last sign-in and
-  // the exchange rate, then one shortcut card per item in the sidebar. Admin-only numbers are only fetched for admins.
+  // Top to bottom: "Needs You Today" (every count that means someone is waiting, each linking to where the work happens), then the
+  // follow-ups due this week beside your last sign-in and the exchange rate. The totals live on /admin/insights and the sidebar links to
+  // every section, so the dashboard repeats neither. Admin-only numbers are only fetched for admins (inside getDashboardMetrics).
   router.get('/', async (req, res) => {
-    const counts = {};
-    const tables = [];
-    for (const cfg of Object.values(TABLES)) {
-      const access = accessFor(cfg);
-      if (!access.read.includes(req.session.user.role)) continue;             // only the tables this role may open
-      const { rows: [{ n }] } = await pool.query(`SELECT count(*)::int AS n FROM ${cfg.table}`);
-      counts[cfg.key] = n;
-      tables.push({ ...cfg, canWrite: access.write.includes(req.session.user.role) });
-    }
     const now = new Date();
-    const isAdmin = req.session.user.role === 'admin';
     // The exchange rate never stops the page: it has its own timeout and cache, and a failure just shows "Unavailable".
-    const [metrics, fx, crm, followUps, backlog, projects, lastEvent, insights, drafts] = await Promise.all([
+    const [metrics, fx, crm, followUps, backlog] = await Promise.all([
       getDashboardMetrics(pool, req.session.user), lookupRate().catch(() => null), crmSummary(pool, { now }), followUpsDue(pool),
-      getReviewBacklog(pool, { now }),
-      pool.query(`SELECT count(*)::int AS total, count(*) FILTER (WHERE project_status = 'active')::int AS active FROM projects`).then((r) => r.rows[0]),
-      isAdmin ? getRecentActivity(pool, 1).then((rows) => rows[0] || null) : Promise.resolve(null),   // audit rows: admins only
-      getInsights(pool, { now, weeks: 12 }),
-      // Page Text drafts saved but not published: visitors still see the old words until someone presses Publish.
-      pool.query("SELECT count(*)::int AS n FROM page_versions WHERE version_status = 'draft'").then((r) => r.rows[0].n)]);
-    res.render('admin/dashboard', { title: 'Dashboard', tables, counts, metrics, fx, crm, followUps, backlog, projects, lastEvent, insights, drafts, asOf: now });
+      getReviewBacklog(pool, { now })]);
+    res.render('admin/dashboard', { title: 'Dashboard', metrics, fx, crm, followUps, backlog, asOf: now });
   });
 
   // ---- insights: the headline metric, its trends, and what the work adds up to (docs/is401/staff-dashboard.md) ----------------------
@@ -167,8 +151,6 @@ function adminRoutes(pool, deps = {}) {
   router.use('/review', reviewRoutes(pool, { photoStore: deps.photoStore }));
   // ---- the projects the field app records against, and their places (also before ":table") ---------------------------------------
   router.use('/projects', projectRoutes(pool, { geocode: deps.geocode }));
-  // ---- the editable page text: drafts, publishing and history (also before ":table") ---------------------------------------------
-  router.use('/page-text', pageTextRoutes(pool));
 
   // ---- READ: the list -------------------------------------------------------------------------------
   router.get('/:table', async (req, res) => {

@@ -139,7 +139,7 @@ The field app can only record a visit **against a project or business**, so the 
 2. Fill in the **Project Name** (for example "Tetere School Fees" or "Honiara Cafe"), the **Pillar**, and the **Status**.
    - SR&C's own businesses, such as the cafe or the farm, are **Job Creation** projects. The app lists them as businesses.
    - **Planned, Active and Paused** projects appear in the field app. **Completed** ones do not.
-3. Under **The Place**, type the **town or village** and its **province**. If that place already exists it is reused; otherwise it is created. Leave all four place boxes blank if there is no place yet.
+3. Under **The Place**, click into **Find a Town or Village**: the main town of each province is listed straight away, and typing narrows the list to matching places SR&C already uses. Choose one, or press **Search** to look further on OpenStreetMap. You can also type the **town or village** and its **province** by hand. If that place already exists it is reused; otherwise it is created. Leave all four place boxes blank if there is no place yet.
 4. To put the place on the **public map**, also type its **latitude and longitude** (in Google Maps, right-click the spot to copy its numbers; the Solomon Islands are at about -6 to -12 and 155 to 170). A place appears on the map once it has a position **and** has an active or completed project, or an approved field entry.
 5. Press **Add Project**. The change is written to the audit log.
 
@@ -151,8 +151,8 @@ The field app can only record a visit **against a project or business**, so the 
 
 ## 13. The Dashboard and the Insights Page
 
-- **Dashboard** (the first page after you sign in): **Needs You Today** lists everything someone is waiting on, starting with field entries waiting for review. It works like a checklist: each open item has a button to go and do it, and once its count reaches zero it gets a check and moves into **Done** (click to see those). Below it: a short **Snapshot** of the results (more on Insights), the follow-ups due this week (press **Mark Done** when one is finished), your last sign-in, the exchange rate, and a shortcut to each part of the staff area.
-- **Insights** (in the menu, or **See All Insights** on the Dashboard; it used to be called Metrics, and old links still work). The links at the top jump to each part:
+- **Dashboard** (the first page after you sign in): **Needs You Today** lists everything someone is waiting on, starting with field entries waiting for review. It works like a checklist: each open item has a button to go and do it, and once its count reaches zero it gets a check and moves into **Done** (click to see those). Below it: the follow-ups due this week (press **Mark Done** when one is finished), your last sign-in and the exchange rate. The totals (people served, projects, giving) are on **Insights**, and the menu on the left takes you to every part of the staff area.
+- **Insights** (in the menu, or **See All Insights** on the Dashboard; it used to be called Metrics, and old links still work). From top to bottom:
   - **Today:** the number that matters most, **Field Entries Waiting for Review**. The goal is to decide every entry within 3 days of it arriving, because the public results only count approved entries. The card says whether you are on goal, how long the oldest entry has waited, and how many were waiting at this time last week. Press **Review the Oldest First** to start.
   - **Impact:** what the approved work adds up to so far: people served, approved entries, provinces reached and active projects, by pillar and by province.
   - **Supporters:** where contacts are in the relationship (click a stage to see those contacts in the CRM), what new inquiries ask about, how fast we reply, and what was given.
@@ -163,33 +163,11 @@ The field app can only record a visit **against a project or business**, so the 
 
 **The menu:** **Projects**, **Field Review** and **Organizations** share one menu item, **Projects**, with tabs across the top of the page to move between them. The number in brackets is how many field entries are waiting for review. **Users** and the **Audit Log** share one menu item too, **Users & Audit** (admins only).
 
-## 14. Page Text (Change the Words on a Page)
-
-Use this to change what the three pillar pages say (Education, Clean Water & Shelter, Job Creation). You write your changes as a **draft** first. Visitors see nothing new until you press **Publish**, and every version is kept so you can go back.
-
-1. Sign in and click **Page Text** in the menu. You see the three pages. The column **What Visitors See** says which version is live (or "The built-in text" if nobody has changed it yet), and **Draft** says whether you have changes waiting.
-2. Click **Edit** next to the page. The form shows the text as it is now.
-3. Change what you want:
-   - **Short Summary** is the one sentence on the home page card.
-   - **Opening Sentence** sits under the page title.
-   - **Page Text** is the main text. Start a line with `## ` (two hash marks and a space) for a heading, start a line with `- ` (a dash and a space) for a bullet, and leave a blank line between paragraphs.
-   - **What Did You Change?** is optional. A few words here help whoever reads the history later.
-4. Press **Save Draft** to keep your work privately. You can come back to it later. Only one draft per page exists, so if a teammate saved one, you will see theirs when you open the page.
-5. Read **How the Text Will Look** at the bottom of the page. When you are happy, press **Publish**. The live page changes right away.
-
-**Do not type numbers about how many people were helped.** The numbers on the pages are calculated from approved field entries so they always carry a date; typing them here would put an old number on the website.
-
-**Go back to an older version:** click **History** next to the page, find the version, and press **Restore as Draft**. That copies it into the draft; it does not change the live page. Read it, then press **Publish** if you still want it.
-
-**Throw away your changes:** on the edit page press **Discard Draft**. The live page does not change.
-
-Every save, publish and restore appears in the Audit Log. Viewers can read the text and the history but cannot change anything.
-
 ## Coming Soon (Written When the Screens Exist)
 
 Before the project is handed over, a staff member with no developer's help must do these three things. Their steps will be added here, each with exact buttons:
 
-1. ~~Publish an update to a public page (draft, review, publish)~~ **Done: see section 14 above**
+1. ~~Publish an update to a public page (draft, review, publish)~~ **Removed in December 2026 at the team's request:** the Page Text editor is no longer in the staff area, and the pillar pages show their built-in words (`src/lib/content.js`).
 2. ~~Approve a field entry so it appears in the public results~~ **Done: see section 11 above**
 3. **Export the CRM** to a spreadsheet (admins only): see section 10 above
 
