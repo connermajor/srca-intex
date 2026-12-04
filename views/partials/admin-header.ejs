@@ -5,6 +5,8 @@
    partials/admin-footer.ejs. Variables: title (required).
    Projects and Field Review share one sidebar tab with sub-tabs; so do CRM contacts and Organizations, and Users and the Audit Log.
    Buttons for Users and the Audit Log exist in the page only for admins (the server checks again on every request).
+   "Records" holds the other maintainable tables (donations, subscribers, stories, pillars, ...). Its tabs come from `recordTabs`, set in
+   src/routes/admin.js from each table's `access`, so a role only sees the tables it may read (a viewer never sees Students or Donations).
    =================================================================================================== %>
 <%
   const here = (prefix, exact) => (exact ? path === prefix || path === prefix + '/' : path === prefix || path.startsWith(prefix + '/'));
@@ -22,6 +24,7 @@
       { href: '/admin/projects', label: 'Projects' },
       { href: '/admin/review', label: reviewLabel },
     ] },
+    records: { label: 'Records', tabs: locals.recordTabs || [] },
     team: { label: 'Users and audit log', tabs: user.role === 'admin' ? [
       { href: '/admin/users', label: 'Users' },
       { href: '/admin/audit', label: 'Audit Log' },
@@ -34,6 +37,9 @@
     { href: '/admin/insights', label: 'Insights', iconName: 'chart', on: here('/admin/insights') },
     { href: '/admin/crm', label: 'CRM', iconName: 'heart', on: inGroup(groups.crm), group: true },
     { href: '/admin/projects', label: 'Projects', count: locals.pendingReview, countNote: 'field entries to review', iconName: 'compass', on: inGroup(groups.projects), group: true },
+    ...(groups.records.tabs.length ? [
+      { href: groups.records.tabs[0].href, label: 'Records', iconName: 'clipboard', on: inGroup(groups.records), group: true },
+    ] : []),
     ...(user.role === 'admin' ? [
       { href: '/admin/users', label: 'Users & Audit', iconName: 'users', on: inGroup(groups.team), group: true },
     ] : []),
