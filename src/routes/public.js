@@ -132,7 +132,7 @@ function publicRoutes(pool, deps = {}) {
     res.render('where-we-work', {
       title: 'Our Work',
       description: 'Explore SR&C’s three pillars, field sites, community projects, local businesses and photos from the Solomon Islands.',
-      pillars: await livePillars(pool),               // the pillars section links to each pillar page (same words as Home)
+      pillars: PILLARS,                               // the pillars section links to each pillar page (same words as Home)
       ...(await mapLocals(pool)),
       businesses: await getBusinesses(pool),
       jobsFirst: JOBS_FIRST, pilots: PILOTS,
