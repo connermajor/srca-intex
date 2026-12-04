@@ -1,16 +1,31 @@
-<%# views/field-help.ejs: the field app how-to video, on its OWN page (not inside /field/, which must stay under 1 MB).
-   preload="none": nothing of the video downloads until the person presses play, so opening this page on a phone data plan
-   costs only the small poster picture. Captions are on by default (default track), and the full transcript is below for
-   anyone who cannot play sound. data-video-bytes is what tests read; the "MB" words are for people. %>
-<%- include('partials/header') %>
-<section class="page-head">
-  <div class="container narrow">
-    <h1>Field App How-to Video</h1>
-    <p class="section-lead">How to record your work with the SR&amp;C Field App, step by step, in about 2 minutes.</p>
-  </div>
-</section>
-<section class="section tight">
-  <div class="container narrow">
+<%# views/field-help.ejs: the field app how-to video, served at /field/help.
+   It is a page OF the field app: same header, styles and Back button as public/field/index.html, and its address is inside the app's
+   scope (/field/), so an installed app opens it in its own window and never sends the worker out to the public site.
+   It is still NOT part of the app's saved files: the service worker leaves /field/help alone (public/field/sw.js), so the video and this page
+   never count toward the app's 1 MB, and the app hides the link while offline.
+   preload="none": nothing of the video downloads until the person presses play, so opening this page costs only the small poster picture.
+   Captions are on by default (default track), and the full transcript is below for anyone who cannot play sound.
+   data-video-bytes is what tests read; the "MB" words are for people. %>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How-to Video - SR&amp;C Field App</title>
+  <meta name="description" content="A short video for SR&amp;C field officers on using the Field App, with captions and a written transcript.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="manifest" href="/field/manifest.webmanifest">
+  <link rel="icon" href="/field/srca-app-icon-192.png" type="image/png">
+  <link rel="stylesheet" href="/field/field.css">
+</head>
+<body data-current="help">
+  <header class="top">
+    <p class="app-name"><a href="/field/" class="brand"><img src="/field/logo-96.jpg" alt="SR&amp;C" width="44" height="44"> Field App</a></p>
+  </header>
+  <main>
+    <a href="/field/" class="back" data-field-home><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>Back</a>
+    <h1 class="page-title">How-to Video</h1>
+    <p class="hint">How to record your work with the Field App, step by step, in about 2 minutes.</p>
     <p data-video-bytes="<%= howto.bytes %>">Video size: about <%= megabytes %> MB. Please use Wi-Fi if you can.</p>
     <video class="howto-video" controls preload="none" playsinline width="360" height="640"
            poster="<%= howto.poster %>" aria-describedby="howto-transcript-h">
@@ -18,7 +33,7 @@
       <track kind="captions" src="<%= howto.captions %>" srclang="en" label="English" default>
       Your browser cannot play this video. The transcript below has every word.
     </video>
-    <p><a href="<%= howto.video %>" download>Download the video (<%= megabytes %> MB)</a> &middot; <a href="/field/">Open the Field App</a></p>
+    <a href="/field/" class="primary">Back to the Field App</a>
 
     <h2 id="howto-transcript-h">Transcript</h2>
     <ol class="howto-transcript" data-transcript-steps="<%= howto.transcript.length %>">
@@ -26,6 +41,6 @@
         <li><% if (part.step) { %><strong><%= part.step %></strong><br><% } %><%= part.said %></li>
       <% } %>
     </ol>
-  </div>
-</section>
-<%- include('partials/footer') %>
+  </main>
+</body>
+</html>

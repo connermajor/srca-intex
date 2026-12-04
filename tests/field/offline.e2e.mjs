@@ -46,7 +46,7 @@ try {
 
   await step('airplane mode: 10 entries with photos are saved on the phone, photos shrunk below 200 KB', async () => {
     for (let i = 1; i <= 10; i += 1) {
-      await recordEntry(page, { target: 'project:1', pillar: 'basic_human_needs', type: 'people_served', metrics: { people_served: i }, photo: true, consentNames: 'Mary and John' });
+      await recordEntry(page, { target: 'project:1', metrics: { people_served: i }, photo: true, consentNames: 'Mary and John' });
       await page.waitForFunction((n) => document.querySelectorAll('#entry-list li').length === n, i);
     }
     const stored = await page.evaluate(async () => {
@@ -77,6 +77,11 @@ try {
     assert.ok(stub.state.posts > 10, `retries happened (server saw ${stub.state.posts} POSTs for 10 entries)`);
     const ids = [...stub.state.entries.values()].map((e) => e.client_id);
     assert.equal(new Set(ids).size, 10);
+    // No type or pillar question: a people count on a project makes a "people_served" entry, and the pillar is the project's own.
+    for (const e of stub.state.entries.values()) {
+      assert.equal(e.entry_type, 'people_served'); assert.equal(e.pillar, 'basic_human_needs');
+      assert.equal(e.consent.recorded, true, 'photos still need consent');
+    }
   });
 
   // ------------------------------------------------------------------------------------------------
@@ -123,7 +128,7 @@ try {
     await p3.goto(`${stub.base}/field/`);
     await waitForProjects(p3);
     stub.state.signedOut = true;
-    await recordEntry(p3, { target: 'project:1', pillar: 'education', type: 'visit' });
+    await recordEntry(p3, { target: 'project:1' });
     await p3.evaluate(() => { window.location.hash = '#/sync'; });
     await p3.waitForSelector('#signin-link:not([hidden])', { timeout: 8000 });
     assert.equal(await p3.getAttribute('#signin-link', 'href'), '/login?next=/field/');

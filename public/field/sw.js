@@ -4,11 +4,11 @@
 //
 //   * On install it saves the "shell" (the page, scripts and styles listed below) into a cache.
 //   * For anything under /field/ it answers from that cache first and refreshes the copy in the background.
-//   * It never touches /api/ (entries and photos always go straight to the network, see sync.js).
+//   * It never touches /api/ (entries and photos always go straight to the network, see sync.js), nor the how-to page /field/help.
 //
 // When you change any file in the shell list: bump CACHE_VERSION so phones fetch the new copies.
 // =====================================================================================================
-const CACHE_VERSION = 'field-v8';
+const CACHE_VERSION = 'field-v9';
 const SHELL = [
   '/field/',
   '/field/app.js', '/field/db.js', '/field/image.js', '/field/sync.js',
@@ -31,6 +31,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith('/field/')) return;
+  // The how-to video page (/field/help) is part of the app's navigation but never saved on the phone: it is not needed offline and must not
+  // grow the app's saved files. Leaving it to the network also means the app never keeps an old copy of it.
+  if (url.pathname === '/field/help') return;
   // /field/index.html and /field/ are the same page.
   const key = url.pathname === '/field/index.html' ? '/field/' : url.pathname;
   event.respondWith((async () => {

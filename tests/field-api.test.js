@@ -20,6 +20,15 @@ const goodEntry = (extra = {}) => ({
 const JPEG = (size = 2000) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), crypto.randomBytes(size)]);
 
 // ------------------------------------------------------------------------------------------------------------------ the rules on their own
+test('validateEntry: the pillar is optional (the project decides it), but one that is sent must be real', () => {
+  const { pillar, ...noPillar } = goodEntry();
+  assert.equal(pillar, 'education');
+  assert.equal(validateEntry(noPillar, NOW).ok, true, 'the current app sends no pillar');
+  assert.equal(validateEntry(goodEntry({ pillar: '' }), NOW).ok, true);
+  assert.equal(validateEntry(goodEntry({ pillar: 'basic_human_needs' }), NOW).ok, true, 'an entry queued offline by the older app still syncs');
+  assert.equal(validateEntry(goodEntry({ pillar: 'fun' }), NOW).ok, false);
+});
+
 test('validateEntry: a good entry passes, and the values are cleaned', () => {
   const r = validateEntry(goodEntry({ client_id: 'ABCDEF12-3456-7890-ABCD-EF1234567890', note: '  hello  ' }), NOW);
   assert.equal(r.ok, true);
@@ -104,7 +113,7 @@ test('the field API is for signed-in staff only, and answers in JSON (never a re
 test('lookups: active projects and businesses (finished ones hidden), plus the token', { skip }, async () => {
   const r = await asJson(editor, 'GET', '/api/field/lookups', { token: null });
   assert.equal(r.status, 200); assert.match(r.json.csrf, /^[a-f0-9]{48}$/);
-  assert.deepEqual(r.json.projects, [{ id: schoolId, name: 'Test School Project' }]);
+  assert.deepEqual(r.json.projects, [{ id: schoolId, name: 'Test School Project', pillar: 'education' }], 'each project says its pillar, so the phone never asks');
   assert.deepEqual(r.json.businesses, [{ id: cafeId, name: 'Test Cafe' }]);
   assert.match(r.text, /^\{/); assert.doesNotMatch(r.text, /Finished Project/);
 });

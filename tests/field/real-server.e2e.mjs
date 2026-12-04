@@ -45,7 +45,7 @@ try {
 
   await step('airplane mode: 10 entries with photos are saved on the phone; the server has seen none', async () => {
     for (let i = 1; i <= 10; i += 1) {
-      await recordEntry(page, { target: `project:${projectId}`, pillar: 'education', type: 'people_served', metrics: { people_served: i }, photo: true, consentNames: 'Mary and John' });
+      await recordEntry(page, { target: `project:${projectId}`, metrics: { people_served: i }, photo: true, consentNames: 'Mary and John' });
       await page.waitForFunction((n) => document.querySelectorAll('#entry-list li').length === n, i);
     }
     assert.equal(await count('SELECT count(*)::int AS n FROM field_entries'), 0, 'nothing reached the database while offline');
@@ -82,20 +82,22 @@ try {
     await page.click('#np-pillars [data-np-pillar="job_creation"]'); await page.fill('#np-town', 'Gizo'); await page.click('#np-save');
     assert.match(await page.locator('#np-error').innerText(), /both the town and the province/);
     await page.fill('#np-province', 'Western'); await page.click('#np-save');
-    await page.waitForSelector('#h-type', { timeout: 8000 });                    // saved on the phone; the pillar was chosen, so the next step is the entry type
-    // Step back to check what was chosen: the pillar, then the new business itself (a temporary "local:" one until the server knows it).
-    await page.click('[data-screen="type"] [data-back]');
+    await page.waitForSelector('#h-photos', { timeout: 8000 });                  // saved on the phone; the next step after the project is photos
+    // Step back to check what was chosen: the new business itself (a temporary "local:" one until the server knows it), with its pillar.
+    await page.click('[data-screen="photos"] [data-back]');
     // Screens draw after the address changes, so WAIT for the chosen state instead of reading it at once (a fixed read was flaky in CI).
-    await page.waitForSelector('#pillar-list [data-pillar="job_creation"][aria-pressed="true"]', { timeout: 5000 });   // its pillar is chosen too
-    await page.click('[data-screen="pillar"] [data-back]');
     await page.waitForSelector('#project-list [aria-pressed="true"]', { timeout: 5000 });
     const chosen = page.locator('#project-list [aria-pressed="true"]');
     assert.match(await chosen.getAttribute('data-target'), /^local:[0-9a-f-]{36}$/, 'the new business is chosen for the next entry');
     assert.equal(await chosen.getAttribute('data-label'), 'Gizo Shave Ice');
+    assert.equal(await chosen.getAttribute('data-pillar'), 'job_creation', 'the pillar chosen when adding it goes with it');
     await chosen.click();
-    await page.click('#pillar-list [data-pillar="job_creation"]');
-    await page.click('#type-list [data-type="visit"]');
     await page.click('#photos-next');
+    // A business shows its three number boxes; leaving them empty records a visit.
+    // Screens draw after the address changes, so WAIT for the numbers screen instead of reading it at once (an instant read was flaky in CI).
+    await page.waitForSelector('#row-employees', { state: 'visible', timeout: 5000 });       // a business is asked for business numbers
+    assert.equal(await page.locator('#row-people_served').isVisible(), false);
+    await page.click('#numbers-form [type=submit]');
     await page.click('#save-entry'); await page.waitForSelector('#h-saved');
     await page.waitForFunction(() => document.querySelectorAll('#entry-list li').length === 11);
     assert.equal(await count(`SELECT count(*)::int AS n FROM projects WHERE project_name = 'Gizo Shave Ice'`), 0, 'nothing reached the server while offline');
@@ -119,7 +121,7 @@ try {
     // asking again with the same name, from the same phone, must not make a second one
     await goHome(page); await page.click('#go-new'); await page.click('a[href="#/add-project"]');
     await page.fill('#np-name', 'GIZO SHAVE ICE'); await page.click('#np-pillars [data-np-pillar="job_creation"]'); await page.click('#np-save');
-    await page.waitForSelector('#h-type', { timeout: 8000 });
+    await page.waitForSelector('#h-photos', { timeout: 8000 });
     for (let attempt = 0; attempt < 6; attempt += 1) { await sendNow(page); await page.waitForTimeout(400); }
     // Online, it reached the server at once, and the choice must carry over to the real business instead of being forgotten.
     await page.evaluate(() => { window.location.hash = '#/project'; });

@@ -41,7 +41,9 @@ function validateEntry(body, now = new Date()) {
   if (!target) return bad('Choose the project or business.');
   const projectId = Number(target[2]);
 
-  if (!PILLARS.includes(body.pillar)) return bad('Choose the pillar.');
+  // The pillar is optional and never stored: the entry's pillar is its project's pillar (projects.pillar_code). The phone stopped asking for it
+  // on 2026-12-03; entries saved offline before then still carry one, so a value that IS sent must still be a real pillar.
+  if (body.pillar != null && body.pillar !== '' && !PILLARS.includes(body.pillar)) return bad('Choose the pillar.');
   if (!ENTRY_TYPES.includes(body.entry_type)) return bad('Choose the entry type.');
   const type = body.entry_type;
 

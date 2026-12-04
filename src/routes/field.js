@@ -52,7 +52,8 @@ function fieldRoutes(pool, { photoStore }) {
     req.session.csrf ||= crypto.randomBytes(24).toString('hex');
     // SR&C's own businesses (the café, the farm) are projects in the job_creation pillar; the phone lists them separately.
     res.json({
-      projects: rows.filter((r) => r.pillar_code !== 'job_creation').map(({ id, name }) => ({ id, name })),
+      // Each project carries its pillar so the phone need not ask for it (a project belongs to exactly one pillar).
+      projects: rows.filter((r) => r.pillar_code !== 'job_creation').map(({ id, name, pillar_code: pillar }) => ({ id, name, pillar })),
       businesses: rows.filter((r) => r.pillar_code === 'job_creation').map(({ id, name }) => ({ id, name })),
       csrf: req.session.csrf,
     });

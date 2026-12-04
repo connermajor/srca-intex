@@ -14,7 +14,7 @@ body { margin: 0; font: 18px/1.45 system-ui, sans-serif; color: var(--ink); back
 
 /* ---- header: the logo, "Field App", and the Online / Offline tag ---- */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; background: var(--card); border-bottom: 4px solid var(--gold); }
-.top h1 { margin: 0; font-size: 1.35rem; }
+.top h1, .top .app-name { margin: 0; font-size: 1.35rem; font-weight: 700; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--brand-dark); text-decoration: none; min-height: 44px; }
 .net { margin: 0; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 1rem; color: #fff; background: var(--green); }
 .net .dot { width: 12px; height: 12px; border-radius: 50%; background: #9BE7AE; }
@@ -41,6 +41,10 @@ h2:focus { outline: none; }
 /* the small "How-to Video" link under the tiles: text only (see index.html for why it is not a video here) */
 .howto { margin: 20px 4px 0; color: var(--gray); font-size: 1rem; }
 .howto a { display: inline-block; min-height: 24px; padding: 4px 0; font-weight: 700; color: var(--brand-dark); }
+/* the how-to page (/field/help, views/field-help.ejs): same shell as the app, a tall phone video and its transcript */
+.page-title { font-size: 1.6rem; line-height: 1.2; margin: 4px 0 8px; }
+.howto-video { display: block; width: 100%; max-width: 360px; height: auto; max-height: 75vh; margin: 8px 0 0; background: #10305A; border-radius: 12px; }
+.howto-transcript li { margin-bottom: 10px; }
 
 /* ---- the big choice buttons (projects, pillars, entry types) ---- */
 .choices { display: grid; gap: 12px; }

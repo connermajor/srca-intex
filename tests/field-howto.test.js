@@ -1,7 +1,7 @@
 // =====================================================================================================
-// tests/field-howto.test.js: the field app how-to video stays OUT of the field app.
-// The field app must load in under 1 MB on slow 3G (the brief), so the video lives on its own page (/field-help) and the app
-// only links to it. These checks fail loudly if someone puts the video into the app shell, the service worker's saved files,
+// tests/field-howto.test.js: the how-to video is a sub page of the field app (/field/help) but never in its saved files.
+// The field app must load in under 1 MB on slow 3G (the brief), so the video lives on its own page and the app only links to it.
+// The page sits inside the app's scope so an installed app keeps it in its own window, and the service worker leaves it alone. These checks fail loudly if someone puts the video into the app shell, the service worker's saved files,
 // or the app's scripts, or drops the captions. The page itself is checked with the real app when TEST_DATABASE_URL is set.
 // =====================================================================================================
 const { test } = require('node:test');
@@ -25,13 +25,17 @@ test('no field app file (page, scripts, styles, service worker, manifest) loads 
   for (const p of shell) assert.ok(p.startsWith('/field/'), `${p} is outside /field/`);
 });
 
-test('the field app links to the how-to page, which is outside /field/ (so the service worker never handles it)', () => {
+test('the field app links to its how-to sub page, inside the app scope but never saved by the service worker', () => {
   const html = read('public/field/index.html');
   const link = html.match(/<a [^>]*data-howto-link[^>]*>/);
   assert.ok(link, 'the home screen has the how-to link');
   const href = link[0].match(/href="([^"]+)"/)[1];
-  assert.equal(href, '/field-help');
-  assert.ok(!href.startsWith('/field/'));
+  assert.equal(href, '/field/help');
+  const scope = JSON.parse(read('public/field/manifest.webmanifest')).scope;
+  assert.ok(href.startsWith(scope), 'an installed app opens the page in its own window');
+  const sw = read('public/field/sw.js');
+  assert.match(sw, /pathname === '\/field\/help'\) return;/, 'the service worker skips the how-to page');
+  assert.ok(!sw.match(/const SHELL = \[([\s\S]*?)\];/)[1].includes('/field/help'), 'the how-to page is not in the saved files');
 });
 
 test('the video files are small enough for the page and the captions file is valid WebVTT', () => {
@@ -43,11 +47,18 @@ test('the video files are small enough for the page and the captions file is val
   assert.doesNotMatch(vtt.replace(/&amp;|&lt;|&gt;/g, ''), /&/, 'a bare & breaks WebVTT');
 });
 
-test('/field-help: video waits for a tap (preload none), captions track on by default, transcript and size shown', { skip: !process.env.TEST_DATABASE_URL && 'set TEST_DATABASE_URL to run' }, async () => {
+test('/field/help: video waits for a tap (preload none), captions track on by default, transcript and size shown', { skip: !process.env.TEST_DATABASE_URL && 'set TEST_DATABASE_URL to run' }, async () => {
   const app = await startApp();
   try {
-    const res = await browser(app.base).get('/field-help');
+    const old = await browser(app.base).get('/field-help');
+    assert.equal(old.status, 301, 'the first address still works');
+    assert.match(old.location || '', /\/field\/help$/);
+    const res = await browser(app.base).get('/field/help');
     assert.equal(res.status, 200);
+    // It is a page of the field app: its own styles and a way back to the app, and nothing of the public site's navigation.
+    assert.match(res.text, /href="\/field\/field\.css"/);
+    assert.match(res.text, /<a [^>]*href="\/field\/"[^>]*data-field-home/);
+    assert.doesNotMatch(res.text, /href="\/css\/site\.css"/);
     const video = res.text.match(/<video[\s\S]*?<\/video>/);
     assert.ok(video, 'the page has a video');
     assert.match(video[0], /preload="none"/);

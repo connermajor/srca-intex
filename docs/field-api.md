@@ -2,7 +2,7 @@
 
 The field app (`public/field/`) talks to the real server routes in `src/routes/field.js` (checks in `src/lib/field-entry.js`, photo storage in `src/lib/photo-store.js`). They follow this contract, and `npm run test:field` (a stand-in server, for the flaky-connection cases) and `npm run test:field:real` (the real server and a real PostgreSQL) both prove it in a real browser.
 
-**Built and tested (2026-12-02):** all three routes below. Entries and photos are stored exactly once however many times they are sent (a UNIQUE column and `ON CONFLICT DO NOTHING`, tested with 20 simultaneous sends of 10 entries). Everything is re-checked on the server. Photos go to the private S3 bucket (`PHOTO_BUCKET`), never the server disk; locally and in tests they are kept in memory. Only `admin` and `editor` roles may record; a `viewer` gets 403. A photo is accepted only for an entry that has recorded consent. The `pillar` the phone sends is validated, but the pillar of record is the project's own.
+**Built and tested (2026-12-02):** all three routes below. Entries and photos are stored exactly once however many times they are sent (a UNIQUE column and `ON CONFLICT DO NOTHING`, tested with 20 simultaneous sends of 10 entries). Everything is re-checked on the server. Photos go to the private S3 bucket (`PHOTO_BUCKET`), never the server disk; locally and in tests they are kept in memory. Only `admin` and `editor` roles may record; a `viewer` gets 403. A photo is accepted only for an entry that has recorded consent. A project belongs to exactly one pillar (`projects.pillar_code`), so the pillar of record is always the project's own. Since 2026-12-03 the phone no longer asks for it on an entry and `pillar` is optional; when one is sent (entries queued by the older app) it must still be a real pillar, and it is not stored.
 
 All routes require a signed-in staff session (cookie). All `POST` and `PUT` calls carry `X-CSRF-Token`, the value returned by `GET /api/field/lookups`.
 
@@ -13,7 +13,7 @@ Every entry has a `client_id` (a UUID made on the phone). If the signal drops af
 ## Routes
 
 ### `GET /api/field/lookups`
-`200` `{ "projects": [{ "id": 1, "name": "..." }], "businesses": [{ "id": 1, "name": "..." }], "csrf": "<token>" }`
+`200` `{ "projects": [{ "id": 1, "name": "...", "pillar": "education" }], "businesses": [{ "id": 1, "name": "..." }], "csrf": "<token>" }`
 `401` when not signed in. The phone caches this for offline use.
 
 ### `POST /api/field/projects`
@@ -30,7 +30,7 @@ Body (JSON):
 {
   "client_id": "uuid",
   "target": "project:1",
-  "pillar": "education | basic_human_needs | job_creation",
+  "pillar": "education | basic_human_needs | job_creation   (optional; ignored, the project decides)",
   "entry_type": "visit | people_served | business_metrics | story",
   "entry_date": "2026-12-01",
   "location": { "lat": -9.4333, "lng": 159.95, "accuracy": 12 },
