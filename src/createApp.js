@@ -19,6 +19,7 @@ const { clip, fmtDate, titleCase } = require('./lib/format');
 const { photo } = require('./lib/photos');
 const { createPhotoStore } = require('./lib/photo-store');
 const { createAssetHelper } = require('./lib/assets');
+const { CONTACT } = require('./lib/contact');
 
 // Links shown in the footer and available to every template as `links`.
 const LINKS = {
@@ -61,6 +62,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.locals.fmtDate = fmtDate;
   app.locals.titleCase = titleCase;         // lets every template write Title Case names: titleCase('help article')
   app.locals.photo = photo;           // placeholder photos, see src/lib/photos.js
+  app.locals.contact = CONTACT;       // office, mailing address and phones for the footer: one copy, see src/lib/contact.js
 
   // Security headers. The Content-Security-Policy says exactly where a page may load things from.
   app.use(helmet({
