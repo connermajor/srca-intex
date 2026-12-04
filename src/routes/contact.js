@@ -34,7 +34,7 @@ const { saveInquiry } = require('../lib/crm');
 const { suggestForNewInquiry } = require('../lib/crm-triage');
 const { autoReply, staffNotification } = require('../lib/email-templates');
 const { audit } = require('../lib/audit');
-const { WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug } = require('../lib/content');
+const { WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug, CONTACT_PEOPLE } = require('../lib/content');
 const { photo } = require('../lib/photos');
 const { getHeadlineResults } = require('../lib/results');
 
@@ -83,6 +83,7 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter, triage
       title: 'Get Involved',
       results: await getHeadlineResults(pool),
       ways: WAYS_TO_HELP.map((w) => ({ ...w, photo: photoBySlug(w.photo) })),
+      contacts: CONTACT_PEOPLE,
       photos: Object.fromEntries(GET_INVOLVED_PHOTOS.map((ph) => [ph.slug, ph])),
       ...formLocals(req, state),
     });

@@ -42,7 +42,7 @@ Do **not** add the café or the farm as Active businesses: they are plans, not r
 | Do | Say |
 |---|---|
 | Open the **Home** page. Point at "Recorded in the Field" and its as-of date. | "These numbers are not typed into the page. They are calculated from entries our field team recorded and a second person approved." |
-| Click **Where We Work**. | "A map of the Solomon Islands. A place appears here only after an approved entry." |
+| Click **Our Work**. | "A map of the Solomon Islands. A place appears here only after an approved entry." |
 | Click **Our Businesses**. | "SR&C is planning a café and a farm. We show the plan and no invented numbers; a profile appears when a real business is opened and its figures are recorded." |
 | Click **Get Involved → Give**. Fill the prepared example (a made-up name, a real inbox you own, "Individual donor", a short message, tick the consent box) and send. | "Three paths, each ending at one form with the type already filled in. Spam traps and consent are built in." |
 | Resize the window to phone width, or show it on the phone. | "Same site, mobile first." |
@@ -61,7 +61,7 @@ Honest line: "Editing the same record on two phones, with a screen to choose bet
 |---|---|
 | In **Field Review**, open an entry. Check the photo and consent, press **Approve**. | "A second person approves. Only approved entries count." |
 | Switch to the Home tab and **refresh**. The "Recorded in the Field" number moves, with today's date. | "There it is: it went from the number we wrote down to a new one, calculated, not typed." |
-| Open **Where We Work**: the place and project card now show. | "And the map." |
+| Open **Our Work**: the place and project card now show. | "And the map." |
 | **Admin → CRM**: open the inquiry you sent in Demo 1. Show the suggestion panel ("Made by keyword rules"), press to accept, then **Copy Draft**. | "A suggested type, pillar, owner and priority, and a draft reply a person edits. Nothing is sent from here, by design. If an AI model were switched on, the same panel would say so. AWS limits our account's use of models, so it runs on rules today." |
 | **Admin → Audit Log**. | "Every sign-in and change is recorded." |
 | Optional, 30 seconds: **Admin → Page Text → Education**, change a sentence, **Publish**, open the live page. | "Staff update the website without a developer, with drafts and version history." |

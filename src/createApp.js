@@ -72,7 +72,7 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
         styleSrc: ["'self'"],
         fontSrc: ["'self'"],
         // images.unsplash.com: placeholder photos until SR&C's own arrive (src/lib/photos.js). Remove it then.
-        // tile.openstreetmap.org: the map background on /where-we-work (an outside service; the page still works without it).
+        // tile.openstreetmap.org: the map background on /our-work (an outside service; the page still works without it).
         // blob: lets the field app show the photos just taken, before they are saved (public/field/app.js). They never leave the phone that way.
         imgSrc: ["'self'", 'data:', 'blob:', 'https://images.unsplash.com', 'https://tile.openstreetmap.org'],
         connectSrc: ["'self'"],

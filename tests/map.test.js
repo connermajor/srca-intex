@@ -1,5 +1,5 @@
 // =====================================================================================================
-// tests/map.test.js: the public "Where We Work" map (/where-we-work, GET /api/map, and its photo route).
+// tests/map.test.js: the public "Our Work" map (/our-work, GET /api/map, and its photo route).
 // The privacy rules under test: only APPROVED entries count, only photos whose entry has CONSENT are shown, and no
 // personal information (consent names, notes, staff) ever reaches the public page or the JSON.
 // Needs TEST_DATABASE_URL (a throwaway database; it is wiped).
@@ -97,10 +97,10 @@ test('the photo route serves consented photos only, and only real JPEG bytes', a
     WHERE field_entry_id = (SELECT field_entry_id FROM field_entry_photos WHERE photo_id = $1)`, [ids.approvedConsent]);
 });
 
-test('the Where We Work page lists the places without JavaScript and shows no personal information', async () => {
-  const res = await browser(ctx.base).get('/where-we-work');
+test('the Our Work page lists the places without JavaScript and shows no personal information', async () => {
+  const res = await browser(ctx.base).get('/our-work');
   assert.equal(res.status, 200);
-  assert.match(res.text, /<h1\b[^>]*>Where We <em>Work<\/em><\/h1>/);
+  assert.match(res.text, /<h1\b[^>]*>Our <em>Work<\/em><\/h1>/);
   assert.match(res.text, /href="#site-\d+"/, 'the list links to each place');
   assert.match(res.text, /Tetere School Fees/);
   assert.match(plainText(res.text), /as of /i);
@@ -109,7 +109,7 @@ test('the Where We Work page lists the places without JavaScript and shows no pe
   assert.doesNotMatch(res.text, /Consent Person|Secret note|Mere Tome/);
   const mapSection = res.text.slice(res.text.indexOf('id="places-heading"'), res.text.indexOf('id="businesses-section"'));
   assert.doesNotMatch(mapSection, /Hidden Project/, 'a project without coordinates is not exposed on the map');
-  assert.match(res.text, /aria-current="page">Where We Work</, 'the main nav marks the page');
+  assert.match(res.text, /aria-current="page">Our Work</, 'the main nav marks the page');
   // The CSP lets the map tiles load from OpenStreetMap and nothing else new.
   assert.match(res.headers.get('content-security-policy'), /img-src[^;]*https:\/\/tile\.openstreetmap\.org/);
 });

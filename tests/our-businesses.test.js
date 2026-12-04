@@ -1,4 +1,4 @@
-// tests/our-businesses.test.js: the businesses section on Where We Work, plus the About additions, against a real PostgreSQL.
+// tests/our-businesses.test.js: the businesses section on Our Work, plus the About additions, against a real PostgreSQL.
 // What matters (strict): a business's figures come only from APPROVED entries and show their own date; pending and rejected figures and planned businesses never reach the
 // page; with no data the page still tells the truth (the pilot plan, no invented numbers); the page and About never print anything the client has not told us as a fact.
 // Wording and layout are NOT asserted: tests read data-* markers. Needs TEST_DATABASE_URL (wipes that database). Skipped otherwise.
@@ -25,7 +25,7 @@ before(async () => {
 after(async () => { if (app) await app.close(); });
 
 test('with no business published, the page still works and shows the pilot plan, with no invented numbers', { skip }, async () => {
-  const r = await visitor.get('/where-we-work');
+  const r = await visitor.get('/our-work');
   assert.equal(r.status, 200);
   assert.equal(attr(r.text, 'data-businesses'), '0'); assert.ok(r.text.includes('data-no-businesses'));
   assert.equal(count(r.text, 'data-business'), 0, 'no business cards');
@@ -41,7 +41,7 @@ test('SAFETY: a planned business, and any business with only pending or rejected
   await entry(planned, { metrics: { employees: 99 } });
   await entry(cafe, { status: 'pending', metrics: { employees: 77, monthly_revenue: 777777 } });
   await entry(cafe, { status: 'rejected', metrics: { employees: 88 } });
-  const r = await visitor.get('/where-we-work');
+  const r = await visitor.get('/our-work');
   assert.equal(attr(r.text, 'data-businesses'), '1', 'only the active café is listed');
   assert.ok(!r.text.includes('Secret Planned Idea'), 'a planned business is not public');
   const card = r.text.slice(r.text.indexOf(`data-business="${cafe}"`), r.text.indexOf('</article>', r.text.indexOf(`data-business="${cafe}"`)));
@@ -52,7 +52,7 @@ test('SAFETY: a planned business, and any business with only pending or rejected
 test('figures come from the latest APPROVED report, and each shows its own date', { skip }, async () => {
   await entry(cafe, { date: '2026-10-01', metrics: { employees: 4, monthly_revenue: 9000 } });
   await entry(cafe, { date: '2026-11-01', metrics: { employees: 6 } });
-  const r = await visitor.get('/where-we-work');
+  const r = await visitor.get('/our-work');
   const card = r.text.slice(r.text.indexOf(`data-business="${cafe}"`), r.text.indexOf('</article>', r.text.indexOf(`data-business="${cafe}"`)));
   assert.equal(attr(card, 'data-employees'), '6'); assert.equal(attr(card, 'data-revenue'), '9000');
   const words = plainText(card);
@@ -63,7 +63,7 @@ test('figures come from the latest APPROVED report, and each shows its own date'
 
 test('the nav and footer link to the page, and About shows legal status, leadership and partners with "to be confirmed" where SR&C has not told us', { skip }, async () => {
   const home = (await visitor.get('/')).text;
-  assert.ok(home.includes('href="/where-we-work"'));
+  assert.ok(home.includes('href="/our-work"'));
   const about = (await visitor.get('/about')).text;
   assert.ok(about.includes('data-about="legal"') && about.includes('data-about="leadership"'));
   assert.equal(attr(about, 'data-partners'), '4');
