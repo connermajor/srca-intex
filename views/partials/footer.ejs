@@ -25,6 +25,22 @@
         </ul>
       </nav>
     </div>
+    <%# SR&C's office, post box and phones (from src/lib/contact.js, so they live in one place). <address> marks them as the
+       organization's contact details for assistive technology; the phones are tel: links so a tap on a phone dials them. %>
+    <div class="container footer-reach" data-footer-contact>
+      <div>
+        <p class="footer-reach-h">Office</p>
+        <address class="footer-reach-v"><%= contact.office %></address>
+      </div>
+      <div>
+        <p class="footer-reach-h">Mailing address</p>
+        <address class="footer-reach-v"><%= contact.mailing %></address>
+      </div>
+      <div>
+        <p class="footer-reach-h">Phone</p>
+        <p class="footer-reach-v"><% contact.phones.forEach((phone, i) => { %><%= i ? ' or ' : '' %><a href="<%= phone.href %>"><%= phone.label %></a><% }) %></p>
+      </div>
+    </div>
     <div class="container footer-base">
       <span>&copy; <%= new Date().getFullYear() %> SR&C. Built by a BYU Information Systems student team. Placeholder photos from <a href="https://unsplash.com">Unsplash</a>.</span>
       <%# Bottom right: the admin sign in button. It opens the pop-up below (or goes to /login without JavaScript).

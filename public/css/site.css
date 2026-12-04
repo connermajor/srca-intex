@@ -867,6 +867,13 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .footer-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .footer-list a { color: var(--on-dark); text-decoration: none; font-size: 0.95rem; }
 .footer-list a:hover { text-decoration: underline; }
+/* Contact row (office, mailing address, phones): three columns under the footer grid, one column on phones. */
+.footer-reach { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 40px; margin-top: var(--space-8); }
+.footer-reach-h { font-weight: 700; font-size: 0.9rem; color: var(--on-dark-2); margin: 0 0 6px; }
+.footer-reach-v { font-style: normal; color: var(--on-dark); font-size: 0.95rem; margin: 0; max-width: 38ch; }
+/* Phone links: underlined so they read as links without relying on colour; the inline-block padding gives each a 24px+ tap target (WCAG 2.5.8). */
+.footer-reach-v a { display: inline-block; padding-block: 3px; color: var(--on-dark); text-underline-offset: 3px; }
+.footer-reach-v a:hover { color: var(--sun); }
 .footer-base { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: var(--space-8); padding-top: 20px; padding-bottom: 28px; border-top: 1px solid rgba(255,255,255,.2); color: var(--on-dark-2); font-size: 0.85rem; }
 .footer-base a { color: inherit; }
 .site-footer .btn-secondary { color: var(--on-dark); border-color: rgba(255, 255, 255, 0.85); }
@@ -1116,6 +1123,7 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
   .hero-actions .btn { width: 100%; }
   .band { padding: var(--space-8) 0; }
   .footer-grid { grid-template-columns: 1fr; }
+  .footer-reach { grid-template-columns: 1fr; gap: 20px; }
   .actions-col { white-space: normal; }
 }
 
