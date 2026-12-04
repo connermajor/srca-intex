@@ -6,6 +6,8 @@
 //   GET  /admin/projects/new              POST /admin/projects            add a project (editor, admin)
 //   GET  /admin/projects/:id/edit         POST /admin/projects/:id        change one (editor, admin)
 //   POST /admin/projects/:id/delete       remove one (admin only, and only when it has no field entries)
+//   GET  /admin/projects/places/suggest?q=  as-you-type suggestions from OUR data only: saved places and each province's main town
+//                                           (editor, admin; JSON). With no q it lists the main towns, shown when the search box is focused.
 //   GET  /admin/projects/places/search?q=   find a town: saved places first, then OpenStreetMap (editor, admin; JSON for the place picker)
 //   GET  /admin/projects/places/reverse?lat=&lng=   name the town at a pin dropped on the map (editor, admin; JSON)
 //
@@ -21,7 +23,7 @@ const express = require('express');
 const { PROJECT_ACCESS } = require('../lib/tables');
 const { audit } = require('../lib/audit');
 const { validateProject, PILLAR_OPTIONS, STATUS_OPTIONS } = require('../lib/project-form');
-const { createGeocoder, inBox } = require('../lib/geocode');
+const { createGeocoder, inBox, MAIN_PLACES } = require('../lib/geocode');
 
 const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';
@@ -120,6 +122,30 @@ function projectRoutes(pool, deps = {}) {
   const useSaved = (found, saved) => found.map((p) => {
     const s = saved.find((x) => x.town.toLowerCase() === p.town.toLowerCase());
     return s ? { ...p, town: s.town, province: s.province, label: `${s.town}, ${s.province}`, saved: true } : { ...p, saved: false };
+  });
+
+  // As-you-type suggestions. This NEVER calls OpenStreetMap: Nominatim's usage policy forbids autocomplete against its free service,
+  // so typing only searches our own saved places and the fixed list of main towns (src/lib/geocode.js MAIN_PLACES). OpenStreetMap is
+  // asked only when the person presses Search (/places/search above), at most once a second and cached.
+  router.get('/places/suggest', need('write'), async (req, res) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+    const words = q.toLowerCase();
+    const mainHits = MAIN_PLACES.filter((p) => !words || p.town.toLowerCase().includes(words) || p.province.toLowerCase().includes(words));
+    const { rows: mine } = words ? await pool.query(
+      `SELECT DISTINCT ON (lower(location_town), lower(location_province)) location_town AS town, location_province AS province,
+              location_latitude::float8 AS lat, location_longitude::float8 AS lng
+         FROM locations WHERE location_town ILIKE $1 OR location_province ILIKE $1
+        ORDER BY lower(location_town), lower(location_province), location_id LIMIT 8`, [`%${q.replace(/[\\%_]/g, '\\$&')}%`]) : { rows: [] };
+    // A main town we already use keeps our spelling and our position (so choosing it reuses that place).
+    const saved = useSaved(mainHits, await savedByTown(mainHits.map((p) => p.town)));
+    const places = [];
+    const add = (p) => { if (!places.some((x) => x.label.toLowerCase() === p.label.toLowerCase())) places.push(p); };
+    mine.forEach((m) => add({ town: m.town, province: m.province, lat: m.lat, lng: m.lng, label: `${m.town}, ${m.province}`, saved: true }));
+    saved.forEach((p) => {
+      const ours = p.saved && mine.find((m) => m.town.toLowerCase() === p.town.toLowerCase());
+      add(ours ? { ...p, lat: ours.lat ?? p.lat, lng: ours.lng ?? p.lng } : p);
+    });
+    res.json({ places: places.slice(0, 10), main: !words });
   });
 
   router.get('/places/search', need('write'), async (req, res) => {

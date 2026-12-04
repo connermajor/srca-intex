@@ -24,6 +24,22 @@ const MAX_TEXT = 80;                   // the same limit as the Town and Provinc
 const CACHE_MS = 24 * 60 * 60 * 1000;  // towns do not move: one day of caching spares the free service
 const CACHE_MAX = 300;
 
+// The main town of each province, shown as soon as someone clicks into the place search (GET /admin/projects/places/suggest) and
+// matched as they type, so the common places are one click away without asking OpenStreetMap anything. Honiara is listed under
+// Guadalcanal, the same spelling as the saved places (database/sample-data.sql). Positions are the town centres, to 5 decimals,
+// close enough for a starting pin that staff can drag. Every position is inside BOX (tests/place-picker.test.js checks).
+const MAIN_PLACES = [
+  { town: 'Honiara', province: 'Guadalcanal', lat: -9.4333, lng: 159.95 },
+  { town: 'Auki', province: 'Malaita', lat: -8.7676, lng: 160.7034 },
+  { town: 'Gizo', province: 'Western', lat: -8.103, lng: 156.8419 },
+  { town: 'Kirakira', province: 'Makira-Ulawa', lat: -10.454, lng: 161.92 },
+  { town: 'Buala', province: 'Isabel', lat: -8.1449, lng: 159.5921 },
+  { town: 'Tulagi', province: 'Central', lat: -9.1028, lng: 160.1497 },
+  { town: 'Lata', province: 'Temotu', lat: -10.738, lng: 165.8567 },
+  { town: 'Taro', province: 'Choiseul', lat: -6.7111, lng: 156.3969 },
+  { town: 'Tigoa', province: 'Rennell and Bellona', lat: -11.5527, lng: 160.064 },
+].map((p) => ({ ...p, label: `${p.town}, ${p.province}` }));
+
 const inBox = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) && lat >= BOX.latMin && lat <= BOX.latMax && lng >= BOX.lngMin && lng <= BOX.lngMax;
 const clean = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT) : '');
 const round5 = (n) => Math.round(n * 1e5) / 1e5;     // the database keeps 5 decimal places
@@ -90,4 +106,4 @@ function createGeocoder({ fetchImpl = globalThis.fetch, baseUrl = DEFAULT_URL, t
   };
 }
 
-module.exports = { createGeocoder, toPlace, provinceName, inBox, BOX };
+module.exports = { createGeocoder, toPlace, provinceName, inBox, BOX, MAIN_PLACES };

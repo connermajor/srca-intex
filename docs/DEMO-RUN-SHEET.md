@@ -64,7 +64,6 @@ Honest line: "Editing the same record on two phones, with a screen to choose bet
 | Open **Where We Work**: the place and project card now show. | "And the map." |
 | **Admin → CRM**: open the inquiry you sent in Demo 1. Show the suggestion panel ("Made by keyword rules"), press to accept, then **Copy Draft**. | "A suggested type, pillar, owner and priority, and a draft reply a person edits. Nothing is sent from here, by design. If an AI model were switched on, the same panel would say so. AWS limits our account's use of models, so it runs on rules today." |
 | **Admin → Audit Log**. | "Every sign-in and change is recorded." |
-| Optional, 30 seconds: **Admin → Page Text → Education**, change a sentence, **Publish**, open the live page. | "Staff update the website without a developer, with drafts and version history." |
 
 ## If something goes wrong
 | Problem | Do this |
