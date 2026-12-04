@@ -116,7 +116,15 @@ test('spam: honeypot, minimum time, signed token, and an old page', () => {
   const token = inquiry.issueFormToken(secret, t0);
   const body = (extra = {}) => ({ form_token: token, ...extra });
   assert.deepEqual(inquiry.checkSpam(body(), secret, t0 + 5000), { ok: true, reason: null });
-  assert.equal(inquiry.checkSpam(body({ website: 'http://spam.example' }), secret, t0 + 5000).reason, 'honeypot');
+  assert.equal(inquiry.checkSpam(body({ [inquiry.HONEYPOT_FIELD]: 'http://spam.example' }), secret, t0 + 5000).reason, 'honeypot');
+  assert.equal(inquiry.checkSpam(body({ [inquiry.HONEYPOT_FIELD]: '   ' }), secret, t0 + 5000).ok, true, 'only spaces is still empty');
+  assert.equal(inquiry.checkSpam(body({ website: 'https://ada.example' }), secret, t0 + 5000).ok, true, 'a field a browser might autofill is never the trap');
+  const links = (n) => Array.from({ length: n }, (_, i) => `https://l${i}.example`).join(' ');
+  assert.equal(inquiry.checkSpam(body({ message: links(inquiry.MAX_LINKS) }), secret, t0 + 5000).ok, true, 'a few links are fine');
+  assert.equal(inquiry.checkSpam(body({ message: links(inquiry.MAX_LINKS + 1) }), secret, t0 + 5000).reason, 'too_many_links');
+  assert.equal(inquiry.checkSpam(body({ org_website: 'https://org.example', message: links(inquiry.MAX_LINKS) }), secret, t0 + 5000).ok, true, 'the website box itself is not counted');
+  assert.equal(inquiry.checkSpam(body({ message: 'x'.repeat(inquiry.LIMITS.messageMax + 200) }), secret, t0 + 5000).ok, true, 'just over the limit is a person: they get the normal error');
+  assert.equal(inquiry.checkSpam(body({ message: 'x'.repeat(inquiry.LIMITS.messageMax * 2 + 1) }), secret, t0 + 5000).reason, 'too_long');
   assert.equal(inquiry.checkSpam(body(), secret, t0 + 1000).reason, 'too_fast');
   assert.equal(inquiry.checkSpam(body(), secret, t0 + 25 * 3600 * 1000).reason, 'expired');
   assert.equal(inquiry.checkSpam({}, secret, t0 + 5000).reason, 'bad_token');
