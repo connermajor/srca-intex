@@ -25,3 +25,9 @@ test('footer: the office and mailing address are shown inside <address>', async 
   assert.ok(addresses.some((a) => a.includes('Kukum Highway')), 'office address');
   assert.ok(addresses.some((a) => a.includes('PO Box 739')), 'mailing address');
 });
+
+test('footer: credits the map data with a link to OpenStreetMap\'s copyright page (its licence requires it)', async () => {
+  const html = await render();
+  assert.match(html, /href="https:\/\/www\.openstreetmap\.org\/copyright"/);
+  assert.doesNotMatch(html, /unsplash/i, 'the placeholder-photo credit is gone from the footer');
+});
