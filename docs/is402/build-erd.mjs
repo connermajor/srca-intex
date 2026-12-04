@@ -9,8 +9,8 @@
 //   ERD_DATABASE_URL=postgres://user@localhost:5432/srca_dev node docs/is402/build-erd.mjs
 //
 // Decisions:
-//   * `session` (sign-in sessions, owned by connect-pg-simple) and `audit_log` (no foreign keys on purpose) are left out:
-//     they are plumbing, not part of the 3NF data model.
+//   * `session` (sign-in sessions, owned by connect-pg-simple), `audit_log` (no foreign keys on purpose) and `rate_limits` (live request
+//     counts for the sign-in and form limits) are left out: they are plumbing, not part of the 3NF data model.
 //   * Relationship lines use crow's-foot notation. The parent side is "exactly one" when the foreign key column is NOT NULL,
 //     and "zero or one" when it may be empty. The child side is always "zero or many".
 //   * Rendering needs Mermaid and its ELK layout, loaded from the jsDelivr CDN at pinned versions.
@@ -28,7 +28,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const MERMAID = 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
 // ELK lays out a 19-table diagram with far fewer crossing lines than Mermaid's default layout.
 const ELK = 'https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@0.1.7/dist/mermaid-layout-elk.esm.min.mjs';
-const SKIP = new Set(['session', 'audit_log']);
+const SKIP = new Set(['session', 'audit_log', 'rate_limits']);
 // Short type names: Mermaid attribute types cannot contain spaces or brackets.
 const TYPE = { 'character varying': 'varchar', character: 'char', integer: 'int', bigint: 'bigint', numeric: 'numeric', boolean: 'bool',
   text: 'text', uuid: 'uuid', date: 'date', jsonb: 'jsonb', json: 'json', 'timestamp with time zone': 'timestamptz',

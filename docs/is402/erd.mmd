@@ -1,4 +1,18 @@
 erDiagram
+  contact_consents {
+    int consent_id PK
+    int contact_id FK
+    varchar consent_type
+    bool consent_given
+    varchar consent_method
+    varchar consent_note
+    timestamptz consent_recorded_at
+    int consent_recorded_by FK
+  }
+  contact_tags {
+    int contact_id PK, FK
+    varchar tag PK
+  }
   contacts {
     int contact_id PK
     int partner_org_id FK
@@ -9,6 +23,10 @@ erDiagram
     varchar contact_job_title
     varchar contact_country_or_state
     timestamptz created_at
+    varchar contact_type
+    varchar contact_stage
+    int contact_owner_id FK
+    timestamptz contact_updated_at
   }
   donations {
     int donation_id PK
@@ -80,12 +98,56 @@ erDiagram
     int inquiry_id PK, FK
     varchar support_type PK
   }
+  inquiry_triage {
+    int inquiry_id PK, FK
+    varchar suggested_type
+    varchar suggested_pillar
+    varchar suggested_owner
+    varchar suggested_priority
+    varchar suggested_reasoning
+    varchar suggested_source
+    varchar suggested_model
+    timestamptz suggested_at
+    varchar chosen_type
+    varchar chosen_pillar
+    varchar chosen_owner
+    varchar chosen_priority
+    varchar decision
+    int decided_by FK
+    timestamptz decided_at
+  }
+  interactions {
+    int interaction_id PK
+    int contact_id FK
+    varchar interaction_type
+    date interaction_date
+    int interaction_staff_id FK
+    text interaction_summary
+    date interaction_follow_up_date
+    bool interaction_follow_up_done
+    timestamptz created_at
+  }
   locations {
     int location_id PK
     varchar location_town
     varchar location_province
     numeric location_latitude
     numeric location_longitude
+  }
+  page_versions {
+    int page_version_id PK
+    varchar page_key
+    int version_number
+    varchar page_summary
+    varchar page_lead
+    text page_body
+    varchar version_status
+    varchar version_note
+    int created_by FK
+    timestamptz created_at
+    timestamptz updated_at
+    int published_by FK
+    timestamptz published_at
   }
   partner_orgs {
     int partner_org_id PK
@@ -110,6 +172,7 @@ erDiagram
     varchar project_status
     date project_start_date
     numeric project_budget_usd
+    varchar project_public_description
   }
   receipts {
     int receipt_id PK
@@ -167,12 +230,16 @@ erDiagram
     timestamptz subscriber_subscribed_at
     timestamptz subscriber_unsubscribed_at
   }
+  contacts ||--o{ contact_consents : "contact_id"
+  contacts ||--o{ contact_tags : "contact_id"
   contacts ||--o{ inquiries : "contact_id"
+  contacts ||--o{ interactions : "contact_id"
   field_entries ||--o{ field_entry_metrics : "field_entry_id"
   field_entries ||--o{ field_entry_photos : "field_entry_id"
   field_entries ||--o{ receipts : "field_entry_id"
   inquiries ||--o{ inquiry_pillars : "inquiry_id"
   inquiries ||--o{ inquiry_support_types : "inquiry_id"
+  inquiries ||--o{ inquiry_triage : "inquiry_id"
   locations |o--o{ field_entries : "location_id"
   locations |o--o{ projects : "location_id"
   locations |o--o{ schools : "location_id"
@@ -186,8 +253,14 @@ erDiagram
   roles ||--o{ users : "user_role"
   schools |o--o{ students : "school_id"
   students |o--o{ field_entries : "student_id"
+  users |o--o{ contact_consents : "consent_recorded_by"
+  users |o--o{ contacts : "contact_owner_id"
   users |o--o{ field_entries : "field_entry_recorded_by"
   users |o--o{ field_entries : "field_entry_reviewed_by"
   users |o--o{ inquiries : "inquiry_assigned_to"
   users |o--o{ inquiries : "inquiry_ai_reviewed_by"
+  users |o--o{ inquiry_triage : "decided_by"
+  users |o--o{ interactions : "interaction_staff_id"
+  users |o--o{ page_versions : "created_by"
+  users |o--o{ page_versions : "published_by"
   users |o--o{ stories : "story_author"
