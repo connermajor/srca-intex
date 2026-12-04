@@ -76,9 +76,12 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
   // ---- lookups used by several forms ------------------------------------------------------------------------------------
   const staffList = async () => (await pool.query(
     "SELECT user_id, trim(user_first_name || ' ' || user_last_name) AS name FROM users ORDER BY user_first_name, user_last_name")).rows;
+  // Two small helpers for the forms: the list of organizations for the "works at" picker, and a Set of the ids that really exist.
+  // A posted id is checked against that Set, so a made-up id from the browser can never reach the database.
   const orgList = async () => (await pool.query('SELECT partner_org_id, partner_org_name FROM partner_orgs ORDER BY partner_org_name')).rows;
   const idSet = (rows, key) => new Set(rows.map((r) => r[key]));
 
+  // One contact with their organization, owner's name and tags, or null if there is no such contact. Every single-contact page starts here.
   async function findContact(id) {
     const { rows: [row] } = await pool.query(
       `SELECT c.*, o.partner_org_name, nullif(trim(coalesce(u.user_first_name, '') || ' ' || coalesce(u.user_last_name, '')), '') AS owner_name,
@@ -103,6 +106,8 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
     for (const tag of tags) await client.query('INSERT INTO contact_tags (contact_id, tag) VALUES ($1, $2)', [contactId, tag]);
   }
 
+  // Run work(client) as ONE database transaction: its changes are all saved together, or (on any error) none of them are.
+  // Used where several tables must change at once, such as accepting an AI suggestion.
   async function inTransaction(work) {
     const client = await pool.connect();
     try {
@@ -168,6 +173,8 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
     res.render('admin/crm/form', { title: 'Add a Contact', mode: 'new', values, errors: {}, contact: null, staff: await staffList(), orgs: await orgList(), crm });
   });
 
+  // Add a contact. need('write') means editors and admins only; viewers can look but not change.
+  // Order: check the fields, refuse a duplicate email, then save and write an audit entry.
   router.post('/', need('write'), async (req, res) => {
     const [staff, orgs] = await Promise.all([staffList(), orgList()]);
     const { values, errors } = crm.validateContact(req.body, { isNew: true, orgIds: idSet(orgs, 'partner_org_id'), userIds: idSet(staff, 'user_id') });
@@ -215,6 +222,8 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
        ${triageLib.JOIN_SQL}
       WHERE q.contact_id = $1 ORDER BY q.inquiry_submitted_at DESC`, [contactId]);
 
+  // Draw one contact's page: details, timeline, inquiries (each with its AI suggestion), consent history and gifts.
+  // The database questions run together because none of them needs another's answer.
   async function renderDetail(req, res, extra = {}, status = 200) {
     const contact = await findContact(req.params.id);
     if (!contact) throw notFound();
@@ -279,6 +288,7 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
     res.render('admin/crm/form', { title: `Edit ${contact.name}`, mode: 'edit', values, errors: {}, contact, staff: await staffList(), orgs: await orgList(), crm });
   });
 
+  // Save changes to a contact's details. Same checks as adding one, except the contact's own email is not counted as a duplicate.
   router.post('/:id', need('write'), async (req, res) => {
     const contact = await findContact(req.params.id);
     if (!contact) throw notFound();
@@ -353,6 +363,7 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
     return res.redirect(`/admin/crm/${contact.contact_id}#timeline`);
   });
 
+  // Mark a follow-up done. Both ids are in the WHERE clause, so a timeline entry that belongs to a different contact cannot be touched.
   router.post('/:id/interactions/:iid/done', need('write'), async (req, res) => {
     const { rowCount } = await pool.query(
       'UPDATE interactions SET interaction_follow_up_done = TRUE WHERE interaction_id = $1 AND contact_id = $2 AND interaction_follow_up_date IS NOT NULL',
@@ -364,6 +375,7 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
     return res.redirect(req.body.back === 'dashboard' ? '/admin' : `/admin/crm/${req.params.id}#timeline`);
   });
 
+  // Remove a timeline entry. 'delete' is a stricter permission than 'write' (see CRM_ACCESS in src/lib/tables.js).
   router.post('/:id/interactions/:iid/delete', need('delete'), async (req, res) => {
     const { rowCount } = await pool.query('DELETE FROM interactions WHERE interaction_id = $1 AND contact_id = $2', [req.params.iid, req.params.id]);
     if (!rowCount) throw notFound();
@@ -432,6 +444,8 @@ function crmRoutes(pool, { triage = (input) => triageInquiry(input), log = conso
     return q;
   }
 
+  // A staff member decides on the AI's suggestion for one inquiry: accept it, or change it. A person always decides; nothing the AI suggests takes effect until this runs.
+  // The decision is saved with who made it, and whether they accepted or overrode the suggestion is written to the audit log.
   router.post('/:id/inquiries/:qid/triage', need('write'), async (req, res) => {
     const q = await findTriage(req);
     const stored = triageLib.fromRow(q);
