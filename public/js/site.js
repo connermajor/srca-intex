@@ -16,6 +16,8 @@
     toggle.addEventListener('click', function () {
       var open = nav.classList.toggle('is-open');
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      // The public menu covers the whole screen on a phone (site.css), so the page behind it must not scroll.
+      if (nav.id === 'site-nav') document.documentElement.classList.toggle('nav-open', open);
     });
   });
 
@@ -44,10 +46,23 @@
     if (!event.target.closest('.site-nav')) closeSectionMenus();
   });
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') {
+    if (event.key !== 'Escape') return;
+    // Escape closes the innermost thing first: an open Sections list (focus goes back to its button so it is not lost in a
+    // list that just disappeared), then on a second press the whole phone menu (focus goes back to the menu button).
+    var openItem = document.querySelector('.site-nav .nav-item.is-open');
+    if (openItem) {
+      var focusWasInside = openItem.contains(document.activeElement);
       closeSectionMenus();
-      var focusedToggle = document.activeElement;
-      if (focusedToggle && focusedToggle.classList.contains('nav-dropdown-toggle')) focusedToggle.focus();
+      if (focusWasInside) openItem.querySelector('.nav-dropdown-toggle').focus();
+      return;
+    }
+    var mainNav = document.getElementById('site-nav');
+    var mainToggle = document.querySelector('.nav-toggle[aria-controls="site-nav"]');
+    if (mainNav && mainToggle && mainNav.classList.contains('is-open')) {
+      mainNav.classList.remove('is-open');
+      mainToggle.setAttribute('aria-expanded', 'false');
+      document.documentElement.classList.remove('nav-open');
+      mainToggle.focus();
     }
   });
 
