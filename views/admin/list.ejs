@@ -3,7 +3,9 @@
    Add button at the top and the bottom. Delete asks for confirmation (see public/js/site.js).
    The search shows results as you type (public/js/live-search.js swaps in [data-live-results] and [data-live-count]); without
    JavaScript the Search button submits the same GET form.
+   A column with `ref` shows the linked row's name (from `refs`, the same lists the form's dropdowns use) instead of its id.
    =================================================================================================== %>
+<% const nameOf = (row) => (locals.labelOf ? labelOf(cfg, row) : row[cfg.labelField]); const choices = locals.refs || {}; %>
 <%- include('../partials/admin-header') %>
 
 <section class="page-head">
@@ -44,7 +46,8 @@
               <tr>
                 <% cfg.listColumns.forEach((c) => { %>
                   <td>
-                    <% if (c.type === 'date') { %><%= fmtDate(row[c.name]) %>
+                    <% if (c.ref) { %><%= ((choices[c.name] || []).find((o) => o.value === String(row[c.name])) || {}).label || '' %>
+                    <% } else if (c.type === 'date') { %><%= fmtDate(row[c.name]) %>
                     <% } else if (c.type === 'bool') { %><%= row[c.name] ? 'Yes' : 'No' %>
                     <% } else if (c.labels) { %><%= c.labels[row[c.name]] || row[c.name] %>
                     <% } else if (c.clip) { %><%= clip(row[c.name], c.clip) %>
@@ -52,12 +55,12 @@
                   </td>
                 <% }) %>
                 <% if (canWrite || canDelete) { %><td class="actions-col">
-                  <% if (canWrite) { %><a class="btn btn-secondary btn-sm" href="<%= cfg.base %>/<%= row[cfg.pk] %>/edit"><%- icon('pencil', 14) %> Edit<span class="sr-only"> <%= row[cfg.labelField] %></span></a><% } %>
+                  <% if (canWrite) { %><a class="btn btn-secondary btn-sm" href="<%= cfg.base %>/<%= row[cfg.pk] %>/edit"><%- icon('pencil', 14) %> Edit<span class="sr-only"> <%= nameOf(row) %></span></a><% } %>
                   <% if (canDelete) { %>
                   <%# Delete is a form POST (never a link), so a crawler or a stray click cannot remove data. %>
-                  <form class="inline-form" method="post" action="<%= cfg.base %>/<%= row[cfg.pk] %>/delete" data-confirm="Delete the <%= cfg.singular %> &quot;<%= row[cfg.labelField] %>&quot;? This cannot be undone.">
+                  <form class="inline-form" method="post" action="<%= cfg.base %>/<%= row[cfg.pk] %>/delete" data-confirm="Delete the <%= cfg.singular %> &quot;<%= nameOf(row) %>&quot;? This cannot be undone.">
                     <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
-                    <button class="btn btn-danger btn-sm" type="submit"><%- icon('trash', 14) %> Delete<span class="sr-only"> <%= row[cfg.labelField] %></span></button>
+                    <button class="btn btn-danger btn-sm" type="submit"><%- icon('trash', 14) %> Delete<span class="sr-only"> <%= nameOf(row) %></span></button>
                   </form>
                   <% } %>
                 </td><% } %>

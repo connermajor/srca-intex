@@ -13,12 +13,13 @@
 //   POST /admin/:table/:id/delete   DELETE  removes the row
 //   /admin/crm/...                  the lite CRM has its own screens (src/routes/crm.js), mounted before ":table"
 //
-// ":table" is any table described in tables.js. The same code serves every table.
+// ":table" is any table described in tables.js. The same code serves every table. Most tables are numbered (":id" is a whole
+// number); a table keyed by a code (pillars, roles) says what its codes look like with `pkPattern`, and ":id" is that code.
 // Every route here requires a signed-in user, and every POST is protected by the CSRF check in server setup.
 // =====================================================================================================
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { TABLES, accessFor } = require('../lib/tables');
+const { TABLES, accessFor, RECORD_TABLES } = require('../lib/tables');
 const { audit } = require('../lib/audit');
 const { titleCase } = require('../lib/format');
 const { getDashboardMetrics, getReviewBacklog, getWaitingBreakdown, getSyncHealth, getHistory, getInsights, HISTORY_WEEKS } = require('../lib/metrics');
@@ -37,9 +38,15 @@ const helpVideo = require('../lib/help-video');
 const notFound = () => Object.assign(new Error('That page could not be found.'), { status: 404 });
 const forbidden = () => Object.assign(new Error('Your role does not allow that. Ask an admin if you need it.'), { status: 403 });
 const UNIQUE_VIOLATION = '23505';   // the PostgreSQL error code for "this value must be unique"
-const FK_VIOLATION = '23503';       // "other rows still point at this one"
+const FK_VIOLATION = '23503';       // "other rows still point at this one" (on delete), or "the row you linked to is gone" (on save)
+const CHECK_VIOLATION = '23514';    // a CHECK rule in the schema refused the values
 /** The friendly message for a duplicate value, per table (users: email; organizations: name). */
 const uniqueErrors = (cfg) => cfg.uniqueMessage || { user_email: 'Someone already uses that email.' };
+/** The words that name one row in messages and the audit log: the table's own `rowLabel` (donations: amount and date), or one column. */
+const labelOf = (cfg, row) => String(cfg.rowLabel ? cfg.rowLabel(row) : row[cfg.labelField] ?? '');
+/** A DATE column as the YYYY-MM-DD a date box shows. pg reads a DATE as local midnight, so the local parts are the right day. */
+const dayText = (v) => (v instanceof Date
+  ? `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}` : (v ?? ''));
 
 /** @param {{ getUsdToSbd?: () => Promise<object|null> }} [deps]  the exchange-rate lookup can be swapped for a fake in tests, so tests never touch the internet */
 function adminRoutes(pool, deps = {}) {
@@ -57,6 +64,9 @@ function adminRoutes(pool, deps = {}) {
     }
     req.session.user.role = row.user_role;
     res.locals.user = req.session.user;
+    // The "Records" tabs in the sidebar: only the tables this person's role may read (so a viewer never sees a Students link).
+    res.locals.recordTabs = RECORD_TABLES.filter((key) => accessFor(TABLES[key]).read.includes(row.user_role))
+      .map((key) => ({ href: TABLES[key].base, label: TABLES[key].title }));
     // How many field entries are waiting for a decision, for the "Field Review (3)" link in the sidebar. One cheap count per admin page.
     res.locals.pendingReview = (await pool.query(`SELECT count(*)::int AS n FROM field_entries WHERE field_entry_review_status = 'pending'`)).rows[0].n;
     next();
@@ -81,10 +91,12 @@ function adminRoutes(pool, deps = {}) {
     res.locals.canDelete = req.canDelete;
     return next();
   });
-  // ":id" must be a plain whole number.
+  // ":id" must be a plain whole number, or for a table keyed by a code, a code in that table's own shape (checked before any SQL runs).
+  // Express runs the ":table" step first, so req.cfg is already known here.
   router.param('id', (req, res, next, id) => {
-    if (!/^\d{1,9}$/.test(id)) return next(notFound());
-    req.rowId = Number(id);
+    const coded = req.cfg && req.cfg.pkPattern;
+    if (!(coded || /^\d{1,9}$/).test(id)) return next(notFound());
+    req.rowId = coded ? id : Number(id);
     return next();
   });
 
@@ -95,6 +107,50 @@ function adminRoutes(pool, deps = {}) {
   async function findRow(cfg, id) {
     const { rows } = await pool.query(`SELECT ${selectList(cfg)} FROM ${cfg.table} WHERE ${cfg.pk} = $1`, [id]);
     return rows[0] || null;
+  }
+
+  /** The choices for every foreign-key dropdown on this table ({ column: [{ value, label }] }). Each query is a fixed string from
+   *  tables.js (`refs`), so nothing from the request reaches the SQL. Values are text so they compare directly with what a form sends. */
+  async function loadRefs(cfg) {
+    const entries = Object.entries(cfg.refs || {});
+    const results = await Promise.all(entries.map(([, sql]) => pool.query(sql)));
+    return Object.fromEntries(entries.map(([col], i) => [col, results[i].rows.map((r) => ({ value: String(r.value), label: r.label }))]));
+  }
+
+  /** A row from the database as the form shows it: dates as YYYY-MM-DD, stamps as ticked or not, ids as text. */
+  function formValues(cfg, row) {
+    const values = { ...row };
+    for (const f of cfg.fields) {
+      if (f.type === 'date') values[f.name] = dayText(row[f.name]);
+      else if (f.type === 'stamp') values[f.name] = Boolean(row[f.name]);
+      else if (f.type === 'ref' || f.type === 'number') values[f.name] = row[f.name] == null ? '' : String(row[f.name]);
+    }
+    return values;
+  }
+
+  /**
+   * Turn each "stamp" field (true or false from the form) into the timestamp the column stores. Ticking it records the time;
+   * it keeps the ORIGINAL time if it was already set (so "unsubscribed on Nov 2" stays true proof of when consent was withdrawn).
+   * A stamp that `follows` another field (a story's published time follows its status) is set when that field has the value;
+   * when it moves on (archived), the original time is kept as history. A plain stamp that is unticked is cleared.
+   */
+  function applyStamps(cfg, values, existing) {
+    for (const f of cfg.fields) {
+      if (f.type !== 'stamp') continue;
+      const before = existing ? existing[f.name] : null;
+      const on = f.follows ? values[f.follows.field] === f.follows.value : values[f.name] === true;
+      if (on) values[f.name] = before || new Date();
+      else if (f.follows && existing) delete values[f.name];
+      else values[f.name] = null;
+    }
+  }
+
+  /** A database rule refused a save: show it on the form instead of an error page. Returns null for any other error. */
+  function saveError(cfg, err) {
+    if (err.code === UNIQUE_VIOLATION) return uniqueErrors(cfg);
+    if (err.code === FK_VIOLATION) return { _form: 'Something you chose from a list no longer exists. Choose again.' };
+    if (err.code === CHECK_VIOLATION) return { _form: cfg.checkMessage || 'Those values are not allowed together. Check the form and try again.' };
+    return null;
   }
 
   // ---- dashboard: the first page after signing in -------------------------------------------------------------------
@@ -171,24 +227,31 @@ function adminRoutes(pool, deps = {}) {
     let where = '';
     if (q) {
       params.push(`%${q.replace(/[\\%_]/g, '\\$&')}%`);
-      where = `WHERE ${cfg.search.map((c) => `${c} ILIKE $1`).join(' OR ')}`;
+      // ::text lets the same search box find numbers and dates too (a donation by amount, a receipt by vendor or amount).
+      where = `WHERE ${cfg.search.map((c) => `${c}::text ILIKE $1`).join(' OR ')}`;
     }
-    const { rows } = await pool.query(`SELECT ${selectList(cfg)} FROM ${cfg.table} ${where} ORDER BY ${cfg.orderBy}`, params);
-    res.render('admin/list', { title: `Maintain ${cfg.title}`, cfg, rows, q });
+    const [{ rows }, refs] = await Promise.all([
+      pool.query(`SELECT ${selectList(cfg)} FROM ${cfg.table} ${where} ORDER BY ${cfg.orderBy}`, params), loadRefs(cfg)]);
+    res.render('admin/list', { title: `Maintain ${cfg.title}`, cfg, rows, q, refs, labelOf });
   });
 
   // ---- CREATE: blank form, then save ----------------------------------------------------------------
-  router.get('/:table/new', requireWrite, (req, res) => {
-    res.render('admin/form', { title: `Add a ${titleCase(req.cfg.singular)}`, cfg: req.cfg, mode: 'new', values: blankValues(req.cfg.fields), errors: {}, rowId: null });
+  router.get('/:table/new', requireWrite, async (req, res) => {
+    res.render('admin/form', { title: `Add a ${titleCase(req.cfg.singular)}`, cfg: req.cfg, mode: 'new', values: blankValues(req.cfg.fields), errors: {}, rowId: null,
+      refs: await loadRefs(req.cfg) });
   });
 
   router.post('/:table', requireWrite, async (req, res) => {
     const cfg = req.cfg;
-    const { values, errors } = validateForm(cfg.fields, req.body, false);
-    if (Object.keys(errors).length) return renderForm(res, cfg, 'new', req.body, errors, null, 422);
+    const refs = await loadRefs(cfg);
+    const { values, errors } = validateForm(cfg.fields, req.body, false, refs);
+    if (Object.keys(errors).length) return renderForm(res, cfg, 'new', req.body, errors, null, 422, { refs });
 
     const toSave = { ...values };
     if (cfg.key === 'users') toSave.user_password = await bcrypt.hash(values.user_password, BCRYPT_ROUNDS);   // never store the plain password
+    applyStamps(cfg, toSave, null);
+    // Who wrote it comes from the session, never from the form (a story's author).
+    if (cfg.createdBy) toSave[cfg.createdBy] = req.session.user.id;
 
     const cols = Object.keys(toSave);
     try {
@@ -196,19 +259,20 @@ function adminRoutes(pool, deps = {}) {
         `INSERT INTO ${cfg.table} (${cols.join(', ')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(', ')})`,
         cols.map((c) => toSave[c]));
     } catch (err) {
-      if (err.code === UNIQUE_VIOLATION) return renderForm(res, cfg, 'new', req.body, uniqueErrors(cfg), null, 422);
+      const shown = saveError(cfg, err);
+      if (shown) return renderForm(res, cfg, 'new', req.body, shown, null, 422, { refs });
       throw err;
     }
-    await audit(pool, req, `${cfg.key}_created`, `${values[cfg.labelField]}${cfg.key === 'users' ? ` (role ${values.user_role})` : ''}`);
-    req.flash('success', `Added the ${cfg.singular} "${values[cfg.labelField]}".`);
+    await audit(pool, req, `${cfg.key}_created`, `${labelOf(cfg, values)}${cfg.key === 'users' ? ` (role ${values.user_role})` : ''}`);
+    req.flash('success', `Added the ${cfg.singular} "${labelOf(cfg, values)}".`);
     return res.redirect(cfg.base);
   });
 
   // ---- UPDATE: form filled with the current values, then save ---------------------------------------
   router.get('/:table/:id/edit', requireWrite, async (req, res) => {
-    const row = await findRow(req.cfg, req.rowId);
+    const [row, refs] = await Promise.all([findRow(req.cfg, req.rowId), loadRefs(req.cfg)]);
     if (!row) throw notFound();
-    res.render('admin/form', { title: `Edit ${titleCase(req.cfg.singular)}`, cfg: req.cfg, mode: 'edit', values: row, errors: {}, rowId: req.rowId });
+    res.render('admin/form', { title: `Edit ${titleCase(req.cfg.singular)}`, cfg: req.cfg, mode: 'edit', values: formValues(req.cfg, row), errors: {}, rowId: req.rowId, refs });
   });
 
   router.post('/:table/:id', requireWrite, async (req, res) => {
@@ -216,16 +280,19 @@ function adminRoutes(pool, deps = {}) {
     const existing = await findRow(cfg, req.rowId);
     if (!existing) throw notFound();
 
-    const { values, errors } = validateForm(cfg.fields, req.body, true);
-    if (Object.keys(errors).length) return renderForm(res, cfg, 'edit', req.body, errors, req.rowId, 422);
+    const refs = await loadRefs(cfg);
+    const more = { refs, existing: formValues(cfg, existing) };
+    const { values, errors } = validateForm(cfg.fields, req.body, true, refs);
+    if (Object.keys(errors).length) return renderForm(res, cfg, 'edit', req.body, errors, req.rowId, 422, more);
 
     if (cfg.key === 'users' && existing.user_role === 'admin' && values.user_role !== 'admin') {
       const { rows: [{ n }] } = await pool.query("SELECT count(*)::int AS n FROM users WHERE user_role = 'admin'");
-      if (n <= 1) return renderForm(res, cfg, 'edit', req.body, { user_role: 'You cannot remove the last admin. Make someone else an admin first.' }, req.rowId, 422);
+      if (n <= 1) return renderForm(res, cfg, 'edit', req.body, { user_role: 'You cannot remove the last admin. Make someone else an admin first.' }, req.rowId, 422, more);
     }
 
     const toSave = { ...values };
     if (cfg.key === 'users' && values.user_password) toSave.user_password = await bcrypt.hash(values.user_password, BCRYPT_ROUNDS);
+    applyStamps(cfg, toSave, existing);
 
     const cols = Object.keys(toSave);
     const sets = cols.map((c, i) => `${c} = $${i + 1}`);
@@ -233,7 +300,8 @@ function adminRoutes(pool, deps = {}) {
     try {
       await pool.query(`UPDATE ${cfg.table} SET ${sets.join(', ')} WHERE ${cfg.pk} = $${cols.length + 1}`, [...cols.map((c) => toSave[c]), req.rowId]);
     } catch (err) {
-      if (err.code === UNIQUE_VIOLATION) return renderForm(res, cfg, 'edit', req.body, uniqueErrors(cfg), req.rowId, 422);
+      const shown = saveError(cfg, err);
+      if (shown) return renderForm(res, cfg, 'edit', req.body, shown, req.rowId, 422, more);
       throw err;
     }
     // If you edited your own account, keep the name/email shown in the page header up to date.
@@ -241,8 +309,10 @@ function adminRoutes(pool, deps = {}) {
       req.session.user = { ...req.session.user, email: values.user_email, name: `${values.user_first_name} ${values.user_last_name}`, role: values.user_role };
     }
     const roleNote = cfg.key === 'users' && existing.user_role !== values.user_role ? `, role ${existing.user_role} to ${values.user_role}` : '';
-    await audit(pool, req, `${cfg.key}_updated`, `${values[cfg.labelField]} (id ${req.rowId})${roleNote}`);
-    req.flash('success', `Saved the ${cfg.singular} "${values[cfg.labelField]}".`);
+    // A locked field (a pillar's code) is not in `values`, so the label falls back to the row as it was.
+    const label = labelOf(cfg, { ...existing, ...values });
+    await audit(pool, req, `${cfg.key}_updated`, `${label} (id ${req.rowId})${roleNote}`);
+    req.flash('success', `Saved the ${cfg.singular} "${label}".`);
     return res.redirect(cfg.base);
   });
 
@@ -281,16 +351,23 @@ function adminRoutes(pool, deps = {}) {
         }
       }
     }
+    // Rows the site's own code depends on (the three pillars the public pages and the field app are built around) are never deleted,
+    // even when nothing in the database points at them yet.
+    if (cfg.protectedKeys && cfg.protectedKeys.includes(req.rowId)) {
+      req.flash('error', cfg.protectedMessage || `The ${cfg.singular} "${labelOf(cfg, existing)}" is built into the site, so it cannot be deleted.`);
+      return res.redirect(cfg.base);
+    }
     try {
       await pool.query(`DELETE FROM ${cfg.table} WHERE ${cfg.pk} = $1`, [req.rowId]);
     } catch (err) {
-      // e.g. an organization that still has donations: say so instead of showing an error page.
+      // e.g. an organization that still has donations, or a town a project is in: the database refuses (a foreign key), and we say
+      // so instead of showing an error page. Nothing is deleted, so no history is lost by accident.
       if (err.code !== FK_VIOLATION) throw err;
-      req.flash('error', `The ${cfg.singular} "${existing[cfg.labelField]}" still has records linked to it (for example donations), so it was not deleted.`);
+      req.flash('error', `The ${cfg.singular} "${labelOf(cfg, existing)}" ${cfg.inUseMessage || 'still has records linked to it (for example donations)'}, so it was not deleted.`);
       return res.redirect(cfg.base);
     }
-    await audit(pool, req, `${cfg.key}_deleted`, `${existing[cfg.labelField]} (id ${req.rowId})`);
-    req.flash('success', `Deleted the ${cfg.singular} "${existing[cfg.labelField]}".`);
+    await audit(pool, req, `${cfg.key}_deleted`, `${labelOf(cfg, existing)} (id ${req.rowId})`);
+    req.flash('success', `Deleted the ${cfg.singular} "${labelOf(cfg, existing)}".`);
     return res.redirect(cfg.base);
   });
 
@@ -299,15 +376,17 @@ function adminRoutes(pool, deps = {}) {
 
 /**
  * Show the form again with error messages, keeping what the person typed.
- * (The password is never sent back to the page.)
+ * (The password is never sent back to the page.) `refs` are the dropdown choices; `existing` is the row as saved, for the fields
+ * the form shows but never sends (a locked code, a stamp that follows the status).
  */
-function renderForm(res, cfg, mode, submitted, errors, rowId, status) {
+function renderForm(res, cfg, mode, submitted, errors, rowId, status, { refs = {}, existing = {} } = {}) {
   const values = {};
   for (const f of cfg.fields) {
-    values[f.name] = f.type === 'checkbox' ? (submitted[f.name] === 'on' || submitted[f.name] === 'true')
-      : f.type === 'password' ? '' : (typeof submitted[f.name] === 'string' ? submitted[f.name] : '');
+    values[f.name] = (f.lockOnEdit && mode === 'edit') || (f.type === 'stamp' && f.follows) ? existing[f.name]
+      : f.type === 'checkbox' || f.type === 'stamp' ? (submitted[f.name] === 'on' || submitted[f.name] === 'true')
+        : f.type === 'password' ? '' : (typeof submitted[f.name] === 'string' ? submitted[f.name] : '');
   }
-  return res.status(status).render('admin/form', { title: mode === 'new' ? `Add a ${titleCase(cfg.singular)}` : `Edit ${titleCase(cfg.singular)}`, cfg, mode, values, errors, rowId });
+  return res.status(status).render('admin/form', { title: mode === 'new' ? `Add a ${titleCase(cfg.singular)}` : `Edit ${titleCase(cfg.singular)}`, cfg, mode, values, errors, rowId, refs });
 }
 
 module.exports = { adminRoutes };
