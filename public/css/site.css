@@ -639,6 +639,24 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .timeline-body { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .timeline-follow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; font-size: 0.9rem; }
 .timeline-delete { display: block; margin-top: 10px; }
+/* Contact page (views/admin/crm/show.ejs): the suggested next step and a New Interaction button that opens the form, with the suggestion in the same dashed gold "this is a suggestion" style as AI triage. The log below is plain cards with no buttons: it is a record. */
+.crm-composer { padding: 16px 18px; margin-bottom: 24px; }
+.crm-composer-form > summary { list-style: none; cursor: pointer; }
+.crm-composer-form > summary::-webkit-details-marker { display: none; }
+.crm-composer-form > summary .when-open, .crm-composer-form[open] > summary .when-closed { display: none; }
+.crm-composer-form[open] > summary .when-open { display: inline; }
+.crm-composer-form[open] > summary { background: transparent; color: var(--ocean); border-color: var(--ocean); }   /* styled like .btn-secondary once it reads Cancel */
+.crm-composer .next-step { margin: 0 0 14px; }
+.crm-composer-note { margin: 0; }
+.crm-composer .crm-form { margin: 12px 0 0; }
+.next-step { margin-top: 12px; padding: 12px 14px; border: 2px dashed var(--warn-line); border-radius: var(--radius-sm); background: var(--warn-bg); }
+.next-step p { margin: 0; }
+.next-step p + p { margin-top: 6px; }
+.next-step-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.next-step-head .crm-sub { display: inline; }
+.crm-waiting { margin-bottom: 24px; }
+.crm-waiting > h2, .crm-log > h2 { margin-bottom: 12px; }
+.crm-waiting .timeline-item + .timeline-item { margin-top: 14px; }
 /* AI triage panel (views/admin/crm/triage-panel.ejs): a dashed gold-edged box so it reads as "a suggestion", not as the record itself. */
 .badge-warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); }
 .crm-table .badge-warn { margin-top: 4px; }

@@ -1,0 +1,15 @@
+<%# views/admin/crm/inquiry-body.ejs: what a website inquiry said (the visitor's words, their form answers, pillars and help offered).
+    Read-only; used by the "Waiting for a Reply" cards and the Interaction Log on views/admin/crm/show.ejs. Locals: q. %>
+<% const L = crm.labelOf; %>
+<% if (q.own_message) { %><p class="timeline-body"><%= q.own_message %></p><% } %>
+<% if (q.answers.length) { %>
+  <dl class="crm-dl crm-answers" aria-label="Answers from the Get Involved form">
+    <% q.answers.forEach(([label, text]) => { %><dt><%= label %></dt><dd><%= text %></dd><% }) %>
+  </dl>
+<% } %>
+<p class="crm-sub">
+  <% if (q.pillars.length) { %>Pillars: <%= q.pillars.map((p) => L(crm.PILLARS, p)).join(', ') %>.<% } %>
+  <% if (q.supports.length) { %> Help offered: <%= q.supports.map((s) => L(SUPPORT_TYPES, s)).join(', ') %>.<% } %>
+  <% if (q.inquiry_giving_range) { %> Giving range: <%= L(GIVING_RANGES, q.inquiry_giving_range) %>.<% } %>
+  Newsletter: <%= q.inquiry_newsletter_opt_in ? 'yes' : 'no' %>.
+</p>

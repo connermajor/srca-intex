@@ -102,6 +102,17 @@ On a contact's page (`/admin/crm/:id`) every website inquiry has an **AI Suggest
 - **Down:** a helper that throws or returns nonsense falls back to the rules. If even storing fails, the panel says "No suggestion right now" and the rest of the CRM works as before.
 - **Needs triage:** the CRM list has a "Needs triage" filter, plus a badge for contacts with an inquiry nobody has decided on.
 
+## Second use of the same service: the suggested next interaction on a contact's page
+
+The contact page (`/admin/crm/:id`) opens with a **New Contact Interaction** box, pre-filled with a suggested next step (kind of contact, a one- or two-sentence summary, a follow-up date). Same service, same model, same keyword-rules fallback as triage. Code: `suggestNextInteraction` in `src/lib/triage.js`, `src/lib/crm-next-step.js`, `renderDetail` in `src/routes/crm.js`.
+
+- **What is sent:** codes and whole numbers only (`nextStepFacts`): contact type and stage, whether consent to contact is given, how many interactions, the kind of the last one and days since, days until an open follow-up, and for a website inquiry still waiting for a reply only its triage type, pillar and priority codes and how many days it has waited. **No** name, email, phone, organization, inquiry text or interaction summary, and nothing about beneficiaries, field entries or photos. That is less than triage sends.
+- **Human approval:** the suggestion only fills in the form. Nothing is saved until an editor or admin presses Save, after changing whatever they want. Viewers get no form, and the AI is not called for them. The audit line for the saved interaction (`crm_interaction_added`) says which engine suggested and whether the person kept it (`accepted`), changed the summary (`edited`), picked a different kind (`replaced`), or saw no suggestion; codes only, never the text.
+- **No contact without consent:** if the contact's consent to be contacted is withdrawn, the model is not asked; the rules suggest an internal note.
+- **Untrusted output:** the kind must be one of the five interaction kinds and the follow-up 1 to 60 days, or the whole answer is replaced by the rules. Links and angle brackets are removed from the summary; it is shown escaped.
+- **Down:** the keyword rules answer (the box says which engine made it). The page never waits more than the same 8-second cap.
+- **Cost:** about 400 input and 100 output tokens per call, at most one call per contact per day per web server (the answer is kept in memory until something on the contact changes), and only when an editor or admin opens the page. At 300 contact page views a month that is about 120,000 input and 30,000 output tokens: well under $1 a month on Claude Haiku 5.5.
+
 ## For the CRM screen (Heber): the one function to call
 
 ```js

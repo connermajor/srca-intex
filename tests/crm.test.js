@@ -265,20 +265,48 @@ describe('CRM end to end', { skip: !process.env.TEST_DATABASE_URL && 'set TEST_D
 
   test('ORGANIZATIONS: editors maintain them, only admins delete, and one with donations is kept', async () => {
     const editor = await signIn('editor');
-    const r = await editor.submit('/admin/partner_orgs/new', '/admin/partner_orgs',
+    const orgs = '/admin/crm/organizations';
+    const r = await editor.submit(`${orgs}/new`, orgs,
       { partner_org_name: 'Pacific Hope Foundation', partner_org_type: 'foundation', partner_org_status: 'prospect', partner_org_country: 'Australia', partner_org_website: '', partner_org_notes: '' });
-    assert.equal(r.status, 302);
-    const dup = await editor.submit('/admin/partner_orgs/new', '/admin/partner_orgs', { partner_org_name: 'Pacific Hope Foundation', partner_org_type: 'other', partner_org_status: 'active' });
+    assert.equal(r.status, 302); assert.equal(r.location, orgs, 'saving returns to the CRM address');
+    const dup = await editor.submit(`${orgs}/new`, orgs, { partner_org_name: 'Pacific Hope Foundation', partner_org_type: 'other', partner_org_status: 'active' });
     assert.equal(dup.status, 422); assert.match(dup.text, /already exists/);
     const id = (await ctx.pool.query("SELECT partner_org_id FROM partner_orgs WHERE partner_org_name = 'Pacific Hope Foundation'")).rows[0].partner_org_id;
-    assert.doesNotMatch((await editor.get('/admin/partner_orgs')).text, /Delete<span/, 'no delete button for editors');
-    assert.equal((await editor.submit('/admin/partner_orgs', `/admin/partner_orgs/${id}/delete`, {})).status, 403);
+    assert.doesNotMatch((await editor.get(orgs)).text, /Delete<span/, 'no delete button for editors');
+    assert.equal((await editor.submit(orgs, `${orgs}/${id}/delete`, {})).status, 403);
+    // The old address is closed to editors the same way (a form posted from an old open tab is still checked).
+    assert.equal((await editor.submit(orgs, `/admin/partner_orgs/${id}/delete`, {})).status, 403);
     await ctx.pool.query("INSERT INTO donations (partner_org_id, donation_amount_usd, donation_date) VALUES ($1, 100, '2026-11-01')", [id]);
     const admin = await signIn('admin');
-    const del = await admin.submit('/admin/partner_orgs', `/admin/partner_orgs/${id}/delete`, {});
+    const del = await admin.submit(orgs, `${orgs}/${id}/delete`, {});
     assert.equal(del.status, 302);
-    assert.match((await admin.get('/admin/partner_orgs')).text, /still has records linked to it/);
+    assert.match((await admin.get(orgs)).text, /still has records linked to it/);
     assert.equal(await count('SELECT count(*)::int AS n FROM partner_orgs WHERE partner_org_id = $1', [id]), 1);
+    // A viewer can read the list (the table's own rules) but not open the forms.
+    const viewer = await signIn('viewer');
+    assert.equal((await viewer.get(orgs)).status, 200);
+    assert.equal((await viewer.get(`${orgs}/new`)).status, 403);
+    assert.equal((await viewer.submit(orgs, orgs, { partner_org_name: 'Sneaky Org', partner_org_type: 'other', partner_org_status: 'active' })).status, 403);
+    assert.equal(await count("SELECT count(*)::int AS n FROM partner_orgs WHERE partner_org_name = 'Sneaky Org'"), 0);
+  });
+
+  test('ORGANIZATIONS: they sit in the CRM menu, not under Projects, and old links redirect', async () => {
+    const admin = await signIn('admin');
+    const id = (await ctx.pool.query("SELECT partner_org_id FROM partner_orgs WHERE partner_org_name = 'Pacific Hope Foundation'")).rows[0].partner_org_id;
+    for (const [old, now] of [['/admin/partner_orgs', '/admin/crm/organizations'], ['/admin/partner_orgs?q=Hope', '/admin/crm/organizations?q=Hope'],
+      ['/admin/partner_orgs/new', '/admin/crm/organizations/new'], [`/admin/partner_orgs/${id}/edit`, `/admin/crm/organizations/${id}/edit`]]) {
+      const r = await admin.get(old);
+      assert.equal(r.status, 301, old); assert.equal(r.location, now, old);
+    }
+    const page = (await admin.get('/admin/crm/organizations')).text;
+    assert.match(page, /href="\/admin\/crm\/organizations" aria-current="page"/, 'the Organizations tab is the current page');
+    assert.match(page, /href="\/admin\/crm" aria-current="true"/, 'inside the CRM section of the sidebar');
+    assert.match(page, /href="\/admin\/crm\/organizations\/new"/, 'its own links use the new address');
+    assert.doesNotMatch(page, /href="\/admin\/partner_orgs/, 'no links to the old address');
+    const contacts = (await admin.get('/admin/crm')).text;
+    assert.match(contacts, /href="\/admin\/crm" aria-current="page"/); assert.match(contacts, /href="\/admin\/crm\/organizations"/);
+    const projects = (await admin.get('/admin/projects')).text;
+    assert.doesNotMatch(projects, /href="\/admin\/(crm\/organizations|partner_orgs)"/, 'Organizations is no longer a Projects tab');
   });
 
   test('DASHBOARD: follow-ups due are listed and can be marked done from there', async () => {

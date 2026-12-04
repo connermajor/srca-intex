@@ -162,7 +162,18 @@ function adminRoutes(pool, deps = {}) {
   });
 
   // ---- the lite CRM (its own screens; registered before ":table" so "crm" is never looked up as a table) ----------------
-  router.use('/crm', crmRoutes(pool, { triage: deps.triage, mailer: deps.mailer, siteUrl: deps.siteUrl }));
+  // Organizations live inside the CRM (/admin/crm/organizations) but are still served by the generic table screens below. A
+  // path-less step rewrites the URL to /partner_orgs so ":table" handles it (a rewrite inside one router is not undone, unlike a mount path).
+  // Old links and bookmarks to /admin/partner_orgs... redirect to the new address (GET only; a form posted from an old page still saves).
+  router.use((req, res, next) => {
+    const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    const old = /^\/partner_orgs(\/.*)?$/.exec(req.path);
+    if (old && req.method === 'GET') return res.redirect(301, `${TABLES.partner_orgs.base}${old[1] || ''}${query}`);
+    const moved = /^\/crm\/organizations(\/.*)?$/.exec(req.path);
+    if (moved) req.url = `/partner_orgs${moved[1] || ''}${query}`;
+    return next();
+  });
+  router.use('/crm', crmRoutes(pool, { triage: deps.triage, nextStep: deps.nextStep, mailer: deps.mailer, siteUrl: deps.siteUrl }));
   // ---- the field review queue: approve or reject what the field app sent (also before ":table") ------------------------------
   router.use('/review', reviewRoutes(pool, { photoStore: deps.photoStore }));
   // ---- the projects the field app records against, and their places (also before ":table") ---------------------------------------
@@ -208,7 +219,7 @@ function adminRoutes(pool, deps = {}) {
     }
     await audit(pool, req, `${cfg.key}_created`, `${values[cfg.labelField]}${cfg.key === 'users' ? ` (role ${values.user_role})` : ''}`);
     req.flash('success', `Added the ${cfg.singular} "${values[cfg.labelField]}".`);
-    return res.redirect(`/admin/${cfg.key}`);
+    return res.redirect(cfg.base);
   });
 
   // ---- UPDATE: form filled with the current values, then save ---------------------------------------
@@ -250,7 +261,7 @@ function adminRoutes(pool, deps = {}) {
     const roleNote = cfg.key === 'users' && existing.user_role !== values.user_role ? `, role ${existing.user_role} to ${values.user_role}` : '';
     await audit(pool, req, `${cfg.key}_updated`, `${values[cfg.labelField]} (id ${req.rowId})${roleNote}`);
     req.flash('success', `Saved the ${cfg.singular} "${values[cfg.labelField]}".`);
-    return res.redirect(`/admin/${cfg.key}`);
+    return res.redirect(cfg.base);
   });
 
   // ---- reset someone's two-step verification (lost phone and no recovery codes) ---------------------------------
@@ -294,11 +305,11 @@ function adminRoutes(pool, deps = {}) {
       // e.g. an organization that still has donations: say so instead of showing an error page.
       if (err.code !== FK_VIOLATION) throw err;
       req.flash('error', `The ${cfg.singular} "${existing[cfg.labelField]}" still has records linked to it (for example donations), so it was not deleted.`);
-      return res.redirect(`/admin/${cfg.key}`);
+      return res.redirect(cfg.base);
     }
     await audit(pool, req, `${cfg.key}_deleted`, `${existing[cfg.labelField]} (id ${req.rowId})`);
     req.flash('success', `Deleted the ${cfg.singular} "${existing[cfg.labelField]}".`);
-    return res.redirect(`/admin/${cfg.key}`);
+    return res.redirect(cfg.base);
   });
 
   return router;

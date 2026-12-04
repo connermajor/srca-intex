@@ -93,6 +93,8 @@ const TABLES = {
   // Contacts link to these from the CRM screens. Deleting one keeps its people (their link is cleared), but is refused while
   // donations still point at it, so giving history is never lost by accident.
   partner_orgs: {
+    // Shown inside the CRM section: its pages live at /admin/crm/organizations (src/routes/admin.js rewrites that to this table).
+    base: '/admin/crm/organizations',
     key: 'partner_orgs', table: 'partner_orgs', labelField: 'partner_org_name', pk: 'partner_org_id', title: 'Organizations', singular: 'organization',
     blurb: 'Funders, partners, universities and businesses SR&C works with. People at each one are in the CRM.',
     fields: [
@@ -114,5 +116,7 @@ const TABLES = {
     access: { delete: ['admin'] },
   },
 };
+// Where each table's screens live. Most are /admin/<key>; a table shown inside another section says so with its own `base` above.
+for (const cfg of Object.values(TABLES)) if (!cfg.base) cfg.base = `/admin/${cfg.key}`;
 
 module.exports = { TABLES, ROLES, accessFor, CRM_ACCESS, REVIEW_ACCESS, PROJECT_ACCESS, PAGE_TEXT_ACCESS };
