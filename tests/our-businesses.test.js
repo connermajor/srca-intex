@@ -61,11 +61,11 @@ test('figures come from the latest APPROVED report, and each shows its own date'
   assert.doesNotMatch(words, /\d+\s?%/, 'no percentage toward self-sustaining is shown, because costs are not recorded');
 });
 
-test('the nav and footer link to the page, and About shows legal status, leadership and partners with "to be confirmed" where SR&C has not told us', { skip }, async () => {
+test('the nav and footer link to the page, and About shows legal status and partners with "to be confirmed" where SR&C has not told us', { skip }, async () => {
   const home = (await visitor.get('/')).text;
   assert.ok(home.includes('href="/our-work"'));
   const about = (await visitor.get('/about')).text;
-  assert.ok(about.includes('data-about="legal"') && about.includes('data-about="leadership"'));
+  assert.ok(about.includes('data-about="legal"'));
   assert.equal(attr(about, 'data-partners'), '4');
   assert.match(plainText(about), /to be confirmed by SR&C/i, 'what we do not know is marked, not invented');
   assert.match(plainText(about), /Orchard Charities/); assert.match(plainText(about), /Possible partner/, 'World Vision is shown as possible, not as a current partner');

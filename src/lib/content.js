@@ -230,12 +230,12 @@ const LEGAL = {
   summary: 'Solomon Rise & Care is a non-profit charitable association in the Solomon Islands. It was founded in 2025 by a couple who were serving a mission there, and a local team based in Honiara runs the work.',
   toConfirm: 'Registration details (registered name and number) are to be confirmed by SR&C.',
 };
+// icon: a name from src/lib/icons.js, shown as decoration (aria-hidden). possible: not yet agreed, so its card is drawn in a neutral tone.
 const PARTNERS = [
-  { name: 'Orchard Charities', role: 'Funder', detail: 'Has funded SR&C\'s work mainly to date. SR&C plans to widen its base of donors over time and to earn income from businesses it owns.' },
-  { name: 'The Church of Jesus Christ of Latter-day Saints', role: 'Local leaders and education funds', detail: 'Local Church leaders, Relief Society sisters and ministering visits help identify the families most in need. SR&C is an authorized provider of Church P-13 education funds.' },
-  { name: 'BYU Pathway', role: 'Education partner', detail: 'Helps equip and mentor students.' },
-  { name: 'World Vision', role: 'Possible partner', detail: 'A possible partner for the HER Project pilot. Not yet agreed.' },
+  { name: 'Orchard Charities', icon: 'heart', role: 'Funder', detail: 'Has funded SR&C\'s work mainly to date. SR&C plans to widen its base of donors over time and to earn income from businesses it owns.' },
+  { name: 'The Church of Jesus Christ of Latter-day Saints', icon: 'users', role: 'Local leaders and education funds', detail: 'Local Church leaders, Relief Society sisters and ministering visits help identify the families most in need. SR&C is an authorized provider of Church P-13 education funds.' },
+  { name: 'BYU Pathway', icon: 'book', role: 'Education partner', detail: 'Helps equip and mentor students.' },
+  { name: 'World Vision', icon: 'chat', possible: true, role: 'Possible partner', detail: 'A possible partner for the HER Project pilot. Not yet agreed.' },
 ];
-const LEADERSHIP_TO_CONFIRM = 'The names and roles of SR&C\'s board and leadership are to be confirmed by SR&C.';
 
-module.exports = { JOBS_FIRST, PILOTS, LEGAL, PARTNERS, LEADERSHIP_TO_CONFIRM, PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };
+module.exports = { JOBS_FIRST, PILOTS, LEGAL, PARTNERS, PILLARS, bySlug, CONTACT_PEOPLE, MESSENGER_URL, WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS };

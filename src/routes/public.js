@@ -14,7 +14,7 @@
 const express = require('express');
 const fs = require('node:fs');
 const path = require('node:path');
-const { PILLARS, JOBS_FIRST, PILOTS, LEGAL, PARTNERS, LEADERSHIP_TO_CONFIRM, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS } = require('../lib/content');
+const { PILLARS, JOBS_FIRST, PILOTS, LEGAL, PARTNERS, FOUNDERS, FOUNDERS_INTRO, FOUNDERS_FAMILY_NOTE, FIELD_PHOTOS } = require('../lib/content');
 const { getHeadlineResults } = require('../lib/results');
 const { getBusinesses } = require('../lib/businesses');
 const { renderBody } = require('../lib/format');
@@ -70,7 +70,7 @@ function publicRoutes(pool, deps = {}) {
       title: 'About',
       description: 'Who Solomon Rise & Care Association is, the family who founded it, who it serves, how it finds families in need, and how it is run.',
       pillars: PILLARS,
-      founders: FOUNDERS, legal: LEGAL, partners: PARTNERS, leadershipToConfirm: LEADERSHIP_TO_CONFIRM,
+      founders: FOUNDERS, legal: LEGAL, partners: PARTNERS,
       foundersIntro: FOUNDERS_INTRO,
       foundersFamilyNote: FOUNDERS_FAMILY_NOTE,
       fieldPhotos: FIELD_PHOTOS,
@@ -98,21 +98,6 @@ function publicRoutes(pool, deps = {}) {
       results,
       stats: results.items.filter((i) => pillar.statKeys.includes(i.key)),
       others: PILLARS.filter((p) => p.slug !== pillar.slug),
-      educationStory: pillar.slug === 'education' ? {
-        label: 'Fictional sample — replace with a verified story before publication',
-        title: 'A student’s path through school',
-        text: 'Imagine a student who is eager to keep learning, while school fees and the cost of uniforms, books and supplies are difficult for the family to manage. Education support can help address those costs, while mentoring encourages the student along the way. This example is fictional and does not describe an actual SR&C student or outcome.',
-      } : null,
-      pillarStory: pillar.slug === 'clean-water-and-shelter' ? {
-        label: 'Fictional sample — replace with a verified story before publication',
-        title: 'A family’s path to safer water and shelter',
-        text: 'Imagine a household that has had to travel for water and is living in a home that needs repairs. A household WASH station can bring a water tank, toilet, shower and sink closer to daily life, while home repairs can help make the house safer. This fictional example is based on the types of support described on this page; it does not describe a real family or a verified outcome.',
-      } : null,
-      jobsStory: pillar.slug === 'jobs' ? {
-        label: 'Fictional sample — replace with a verified story before publication',
-        title: 'A path from local work to steady income',
-        text: 'Imagine a local worker joining a crew that builds water and sanitation stations and repairs homes. Through that work, they could build practical skills and earn income while contributing to projects in their community. This fictional example reflects the kinds of work SR&C describes; it is not an account of a real employee or a verified outcome.',
-      } : null,
     });
   });
 
