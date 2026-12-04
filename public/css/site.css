@@ -495,6 +495,7 @@ html.js .stat-value-fallback { position: absolute; width: 1px; height: 1px; marg
 .filter-bar { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-top: 24px; }
 .filter-bar .field { margin: 0; min-width: 170px; }
 .filter-bar .field.grow { flex: 1 1 260px; }
+.filter-bar [hidden] { display: none; }   /* the live-search Clear button (public/js/live-search.js) is hidden until there is a search */
 
 /* ---------- Admin ---------- */
 .breadcrumb { font-size: 0.9rem; color: var(--ink-3); margin-bottom: 14px; }
@@ -1198,7 +1199,6 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
 @media (max-width: 640px) { .overview-lead { grid-column: auto; } }
 /* "Needs You Today": a checklist. An open item has an empty box (red when past its goal); a finished one has a checked box and folds into "Done". */
 .todo-box { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-top: 4px; border: 2px solid var(--ocean); border-radius: 6px; background: var(--surface); }
-.todo-item.is-late .todo-box { border-color: var(--err-ink); }
 .todo-box.is-checked { border-color: var(--ok-ink); background: var(--ok-ink); color: #fff; }
 .todo-clear { display: flex; align-items: center; gap: 12px; color: var(--ok-ink); font-weight: 600; }
 .todo-done { border-top: 1px solid var(--line); padding-top: var(--space-3); }
@@ -1232,7 +1232,8 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
 @media (max-width: 560px) {
   .todo-item { flex-wrap: wrap; align-items: flex-start; }
   .todo-text { flex-basis: calc(100% - 38px); }
-  .todo-go { margin-left: 38px; }
+  /* Open items have no checkbox in front (views/admin/dashboard.ejs), so their text and button use the full width. */
+  .todo-item:not(.is-done) .todo-text { flex-basis: 100%; }
 }
 
 

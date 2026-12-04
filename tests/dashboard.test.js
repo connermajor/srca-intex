@@ -113,20 +113,37 @@ test('both pages need a sign-in; the Insights page shows the headline, its as-of
   assert.match(audit, /Staff with two-step sign-in on/); assert.match(audit, /Failed sign-ins in the last 7 days/);
 });
 
-test('the dashboard: the to-do list leads with the review queue, a snapshot links to Insights, and a card per sidebar item', { skip }, async () => {
+test('the dashboard: the to-do list leads with the review queue, then follow-ups; no snapshot, no shortcut cards, no page text', { skip }, async () => {
   const admin = browser(app.base); await admin.login();
   const dash = (await admin.get('/admin')).text;
-  for (const id of ['today-h', 'todo-review', 'todo-overdue', 'todo-followups', 'todo-drafts', 'todo-twostep', 'todo-failed', 'snap-h',
-    'follow-h', 'glance-h', 'ov-insights', 'ov-crm', 'ov-projects', 'ov-pages', 'ov-team']) assert.match(dash, new RegExp(`id="${id}"`), id);
+  for (const id of ['today-h', 'todo-review', 'todo-overdue', 'todo-followups', 'todo-twostep', 'todo-failed', 'follow-h', 'glance-h'])
+    assert.match(dash, new RegExp(`id="${id}"`), id);
   assert.match(dash, /id="todo-review"[^]*?data-count="1"/, 'the first row is the headline number: one entry waiting');
   const doneAt = dash.indexOf('<details class="todo-done"');
   assert.ok(doneAt > 0, 'finished items fold into a Done dropdown');
   assert.ok(dash.indexOf('id="todo-review"') < doneAt, 'an item with work waiting stays open, above the dropdown');
   assert.ok(dash.indexOf('id="todo-overdue"') > doneAt, 'an item at zero (no inquiries yet) is checked off into the dropdown');
+  // An open item has no empty checkbox (it looked clickable); only finished items carry the check.
+  const openItems = dash.slice(dash.indexOf('id="todo-review"'), doneAt);
+  assert.doesNotMatch(openItems, /class="todo-box"/, 'no empty box in front of an open item');
+  assert.match(dash.slice(doneAt), /todo-box is-checked/, 'a finished item still shows its check');
+  // The totals live only on Insights, and the sidebar is the way to each section: the dashboard repeats neither.
+  assert.doesNotMatch(dash, /id="(snap-h|goto-h|ov-[a-z]+|todo-drafts)"/, 'no snapshot, no shortcut cards, no page text row');
+  assert.doesNotMatch(dash, /data-people-served/, 'the people-served total is on Insights only');
   assert.match(dash, /href="\/admin\/review\?status=pending"/);
   assert.match(dash, /href="\/admin\/insights"/);
   assert.doesNotMatch(dash, /Where the Waiting Entries Are|Field App Sync|Recent Activity/, 'the detailed panels live on the Insights page');
   assert.doesNotMatch(dash, /style="/);
+});
+
+test('Insights: the period links reload the page at the top (no #section), and there are no jump links that scroll down', { skip }, async () => {
+  const admin = browser(app.base); await admin.login();
+  const page = (await admin.get('/admin/insights?weeks=8')).text;
+  const periodLinks = page.match(/href="\/admin\/insights\?weeks=\d+[^"]*"/g) || [];
+  assert.equal(periodLinks.length, 3, 'one link per period (8, 12, 26 weeks)');
+  for (const l of periodLinks) assert.doesNotMatch(l, /#/, `${l} must not jump down the page`);
+  const head = page.slice(page.indexOf('<h1'), page.indexOf('id="today-h"'));
+  assert.doesNotMatch(head, /href="#/, 'no in-page jump links above the first section');
 });
 
 test('a viewer gets read-only pages with no admin cards or audit activity; an editor can act but sees no audit activity either', { skip }, async () => {
@@ -146,7 +163,8 @@ test('a viewer gets read-only pages with no admin cards or audit activity; an ed
   const editor = browser(app.base); await editor.login('editor@dash.test', 'Dash-test-pw-1');
   const e = (await editor.get('/admin/insights')).text;
   assert.match(e, /Review the Oldest First/); assert.doesNotMatch(e, /Recent Activity/);
-  assert.match((await editor.get('/admin')).text, /href="\/admin\/projects\/new"/, 'an editor can add from the dashboard');
+  const ed = (await editor.get('/admin')).text;
+  assert.match(ed, /id="todo-review"[^]*?Review the Oldest First/, 'an editor is offered the review action on the dashboard');
 });
 
 // Runs after the page tests above, which expect exactly one waiting entry.

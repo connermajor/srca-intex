@@ -34,7 +34,6 @@
     { href: '/admin/insights', label: 'Insights', iconName: 'chart', on: here('/admin/insights') },
     { href: '/admin/crm', label: 'CRM', iconName: 'heart', on: inGroup(groups.crm), group: true },
     { href: '/admin/projects', label: 'Projects', count: locals.pendingReview, countNote: 'field entries to review', iconName: 'compass', on: inGroup(groups.projects), group: true },
-    { href: '/admin/page-text', label: 'Page Text', iconName: 'pencil', on: here('/admin/page-text') },
     ...(user.role === 'admin' ? [
       { href: '/admin/users', label: 'Users & Audit', iconName: 'users', on: inGroup(groups.team), group: true },
     ] : []),

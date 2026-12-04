@@ -263,15 +263,12 @@ describe('CRM contact log end to end', { skip: !process.env.TEST_DATABASE_URL &&
     assert.match((await lastAudit()).detail, /closed \d+ open follow-up/);
   });
 
-  test('LIST: the Users and Organizations searches apply themselves too, with a Search button kept for no-JS', async () => {
+  test('LIST: the Organizations search (inside the CRM) also applies itself, with a Search button kept for no-JS', async () => {
     const admin = await signIn('admin');
-    for (const base of ['/admin/users', '/admin/crm/organizations']) {
-      const html = (await admin.get(`${base}?q=zzz-nobody`)).text;
-      assert.match(html, new RegExp(`<form[^>]*action="${base}"[^>]*data-live-filter`), base);
-      assert.match(html, /<button[^>]*type="submit"[^>]*data-filter-apply/, base);
-      assert.equal(attr(html, 'data-rows'), '0', base);
-      for (const part of ['results', 'clear']) assert.ok(html.includes(`data-live="${part}"`), `${base}: ${part}`);
-    }
+    const html = (await admin.get('/admin/crm/organizations?q=zzz-nobody')).text;
+    assert.match(html, /<form[^>]*method="get"[^>]*action="\/admin\/crm\/organizations"[^>]*data-live-search/);
+    assert.match(html, /<button[^>]*type="submit"/);
+    assert.match(html, /href="\/admin\/crm\/organizations" data-live-clear/, 'Clear goes back to the CRM address');
   });
 
   test('LIST: the filters keep a working Apply button for browsers without JavaScript', async () => {

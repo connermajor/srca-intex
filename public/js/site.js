@@ -213,7 +213,7 @@
     }
   }
 
-  // 2c. Filters that apply themselves (<form data-live-filter>: the CRM list, and the search on Users, Organizations and the other table lists). Changing a dropdown or tick box applies it at once; typing in
+  // 2c. Filters that apply themselves (the CRM list: <form data-live-filter>; the simpler table lists use public/js/live-search.js). Changing a dropdown or tick box applies it at once; typing in
   //     the search box applies it after a short pause. The page asks the server for the same GET URL the form would load and swaps in the
   //     parts marked data-live="..." (the results, the Clear link, the export link), so the cursor stays in the search box. The address bar
   //     follows, so a filtered view is still a link to share. Without JavaScript (or if a request fails) the Apply button submits as before.
