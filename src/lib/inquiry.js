@@ -318,10 +318,25 @@ function splitAnswers(stored = '') {
 }
 
 // ---- spam checks --------------------------------------------------------------------------------------------------------
-const HONEYPOT_FIELD = 'website';       // a box hidden from people (CSS and aria-hidden); bots fill every box they find
+// None of these needs a third-party CAPTCHA, and none asks a person to do anything: a puzzle would shut out some screen-reader and
+// keyboard users (WCAG 2.2 AA), and sending every visitor to an outside service would break our privacy promise.
+// A caught submission is NOT told it was caught: the route shows the normal "thank you", saves nothing, sends no email, and writes
+// one audit line with the reason (so staff can see how much is being stopped). A bot learns nothing to adjust to.
+//
+// The trap field. Hidden from people (moved off screen by CSS) AND from screen readers (aria-hidden), out of the tab order, with
+// autocomplete off. Its name is deliberately NOT one a browser or password manager would ever fill in (an earlier name, "website",
+// could be autofilled with a real person's web address, which would have silently thrown their message away).
+const HONEYPOT_FIELD = 'hp_leave_blank';
 const TOKEN_FIELD = 'form_token';
 const MIN_SECONDS = 3;                  // a person cannot read and fill this form in under 3 seconds
 const MAX_HOURS = 24;                   // a form page left open longer than this is asked to be reloaded
+const MAX_LINKS = 5;                    // six or more web links across the answers is link spam; a real partner might paste two or three
+// The message box has maxlength=4000, so a browser cannot send more than about that (line breaks are sent as two characters, so a bit
+// over 4000 is possible and gets the normal "at most 4000 characters" error a person can fix). Twice the limit only comes from a script.
+const SPAM_LENGTH = LIMITS.messageMax * 2;
+const LINK_PATTERN = /\bhttps?:\/\/|\bwww\./gi;
+// Fields that are allowed to hold a web address, or that are ours rather than the visitor's.
+const NOT_COUNTED = new Set([HONEYPOT_FIELD, TOKEN_FIELD, 'org_website', 'source_page', 'path', 'involvement']);
 
 const sign = (secret, text) => crypto.createHmac('sha256', secret).update(text).digest('hex').slice(0, 32);
 
@@ -330,8 +345,12 @@ function issueFormToken(secret, now = Date.now()) {
   return `${now}.${sign(secret, `inquiry:${now}`)}`;
 }
 
+/** Every piece of text the visitor sent (a ticked group of boxes arrives as an array). */
+const visitorText = (body) => Object.entries(body).filter(([k]) => !NOT_COUNTED.has(k))
+  .flatMap(([, v]) => (Array.isArray(v) ? v : [v])).filter((v) => typeof v === 'string');
+
 /**
- * @returns {{ ok: boolean, reason: null|'honeypot'|'bad_token'|'too_fast'|'expired' }}
+ * @returns {{ ok: boolean, reason: null|'honeypot'|'bad_token'|'too_fast'|'expired'|'too_many_links'|'too_long' }}
  *   'expired' is NOT spam (a person left the page open): the route should ask them to reload and try again.
  */
 function checkSpam(body, secret, now = Date.now()) {
@@ -344,6 +363,9 @@ function checkSpam(body, secret, now = Date.now()) {
   const age = now - Number(stamp);
   if (age < MIN_SECONDS * 1000) return { ok: false, reason: 'too_fast' };
   if (age > MAX_HOURS * 3600 * 1000) return { ok: false, reason: 'expired' };
+  const text = visitorText(body);
+  if (text.reduce((n, v) => n + (v.match(LINK_PATTERN) || []).length, 0) > MAX_LINKS) return { ok: false, reason: 'too_many_links' };
+  if (typeof body.message === 'string' && body.message.length > SPAM_LENGTH) return { ok: false, reason: 'too_long' };
   return { ok: true, reason: null };
 }
 
@@ -351,5 +373,5 @@ module.exports = {
   INQUIRY_TYPES, PILLARS, SUPPORT_TYPES, GIVING_RANGES, LOCATIONS, codes, labelOf,
   INVOLVEMENT_TYPES, INVOLVEMENT_ABOUT, CONTACT_TYPE_FROM_INVOLVEMENT, GIVING_FREQUENCIES, ORG_TYPES, GROUP_KINDS, VOLUNTEER_HELP,
   GET_INVOLVED_PATHS, pathByCode, applyPath, pathFromValues,
-  validateInquiry, answerLines, composeMessage, splitAnswers, ANSWERS_HEADING, cleanWebsite, issueFormToken, checkSpam, HONEYPOT_FIELD, TOKEN_FIELD, LIMITS,
+  validateInquiry, answerLines, composeMessage, splitAnswers, ANSWERS_HEADING, cleanWebsite, issueFormToken, checkSpam, HONEYPOT_FIELD, TOKEN_FIELD, LIMITS, MAX_LINKS,
 };

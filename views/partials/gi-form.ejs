@@ -58,9 +58,10 @@
         <h2 id="form-h" tabindex="-1"><%= chosenPath.heading %></h2>
         <p class="hint gi-required-note">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
 
-        <%# The trap field. People never see it; bots fill every box they find. %>
+        <%# The trap field. People never see it (off screen, aria-hidden, not in the tab order); bots fill every box they find.
+            Its name is one no browser autofills (src/lib/inquiry.js), so a real person's message is never thrown away by accident. %>
         <div class="hp-field" aria-hidden="true">
-          <label for="f-<%= honeypot %>">Leave this field empty</label>
+          <label for="f-<%= honeypot %>">Leave this field blank</label>
           <input id="f-<%= honeypot %>" name="<%= honeypot %>" type="text" tabindex="-1" autocomplete="off" value="">
         </div>
         <input type="hidden" name="<%= tokenField %>" value="<%= formToken %>">

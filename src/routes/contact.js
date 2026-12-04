@@ -17,11 +17,13 @@
 // There is deliberately NO donation here: SR&C told us visitors who want to give or partner go through this inquiry form and the CRM.
 //
 // PRIVACY PROMISES THIS FILE KEEPS (docs/privacy-policy.md):
-//   * The visitor's IP address is never saved with the inquiry. The only use of it is an in-memory rate limit that is gone when the server
-//     restarts. The audit entry for a new inquiry is written WITHOUT an address on purpose.
+//   * The visitor's IP address is never saved with the inquiry. The only use of it is the rate limit (5 an hour), which every server shares
+//     through PostgreSQL but which stores only an HMAC of the address (never the address) and deletes it after the hour
+//     (src/lib/rate-limit.js). The audit entries for a new inquiry, and for one caught as spam, are written WITHOUT an address on purpose.
 //   * No cookie is given to someone just reading or filling in the form (no session is created), which is why this form is not protected by
 //     the session-based CSRF token like the staff forms. Its protection is the signed, time-limited form token, the hidden trap field,
-//     the per-address limit, and the fact that the only thing a forged submission can do is create one more inquiry.
+//     the 3-second minimum, the link and length checks (checkSpam in src/lib/inquiry.js), the per-address limit, and the fact that the
+//     only thing a forged submission can do is create one more inquiry.
 //   * Consent to be contacted is required. Nothing is saved without it (validateInquiry, and again inside saveInquiry).
 // =====================================================================================================
 const express = require('express');
@@ -44,10 +46,12 @@ const PAGE = '/get-involved';
 const THANKS = '/get-involved/thanks';
 
 /**
+ * @param limit   (onLimit) => middleware: the shared per-address limit from createApp.js (src/lib/rate-limit.js). Optional, so a test can build
+ *                the routes alone; createApp always passes it.
  * @param triage  the AI triage helper (createApp passes src/lib/triage.js bound to its env; tests pass a fake). Optional: without it the
  *                suggestion is made later, when staff first open the contact in the CRM.
  */
-function contactRoutes(pool, { env = process.env, mailer = null, limiter, triage = null }) {
+function contactRoutes(pool, { env = process.env, mailer = null, limit = null, triage = null }) {
   const router = express.Router();
   const secret = env.SESSION_SECRET || 'development-only';
   const siteUrl = (env.SITE_URL || '').replace(/\/+$/, '');          // used in emails only; never taken from the visitor's request
@@ -107,26 +111,31 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter, triage
     res.set('Cache-Control', 'no-store').render('contact-thanks', { title: 'Thank You' });
   });
 
-  router.post(PAGE, async (req, res) => {
+  // 1) A limit per address (5 an hour), shared by every server. It runs FIRST, so a flood costs one small database write per request and
+  //    never reaches the checks, the save or the emails. Each attempt counts, so a person correcting a mistake still has several tries.
+  //    A limited visitor gets the form back with everything they typed and a plain explanation (429, with Retry-After).
+  const limited = (req, res) => {
+    const { path, body } = applyPath(req.body || {});
+    const { values } = validateInquiry(body);
+    return page(req, res, { values, path, source_page: values.source_page, notice: 'Too many messages were sent from this connection in the last hour. Your message has not been sent yet. Please try again later.' }, 429);
+  };
+  const perAddress = limit ? limit(limited) : (req, res, next) => next();
+
+  router.post(PAGE, perAddress, async (req, res) => {
     // The path (step 1's button) becomes the involvement and any preset answers before anything else looks at the form.
     const { path, body } = applyPath(req.body || {});
 
-    // 1) Spam first. A bot gets the same friendly "thank you" and nothing is saved, so it cannot learn what gave it away.
+    // 2) Spam. A bot gets the same friendly "thank you", nothing is saved and no email is sent, so it cannot learn what gave it away.
+    //    One audit line records the reason (never the address), so staff can see how much is being stopped.
     const spam = checkSpam(body, secret);
-    if (!spam.ok && spam.reason !== 'expired') return res.redirect(303, THANKS);
+    if (!spam.ok && spam.reason !== 'expired') {
+      await audit(pool, ANONYMOUS, 'inquiry_spam_blocked', `reason: ${spam.reason}`);
+      return res.redirect(303, THANKS);
+    }
     if (!spam.ok) {                                                    // a real person who left the page open for a day: ask them to send it again
       const { values } = validateInquiry(body);
       return page(req, res, { values, path, notice: 'This page was open for a long time. Please check your message and send it again.' });
     }
-
-    // 2) A limit per address, kept in memory only. Each attempt counts, so a person correcting a mistake still has several tries.
-    const key = String(req.ip || 'unknown');
-    if (limiter.blocked(key)) {
-      const { values } = validateInquiry(body);
-      res.set('Retry-After', '3600');
-      return page(req, res, { values, path, source_page: values.source_page, notice: 'Too many messages were sent from this connection in the last hour. Please try again later.' }, 429);
-    }
-    limiter.fail(key);
 
     // 3) Check everything again on the server (the browser's checks and hiding are a convenience, never the protection).
     //    Which questions are required depends on the first answer; answers to the other types' questions are ignored.
