@@ -4,7 +4,7 @@
 //   /about            who SR&C is and how it works
 //   /our-work         the Our Work page: the map, businesses and photos; /our-work/<pillar> is one page for each pillar
 //   /privacy          the privacy policy
-//   /field-help       the field app how-to video (kept OUT of the field app itself, see below)
+//   /field/help       the field app how-to video (a page of the field app, but never in its saved files; see below)
 //   /where-we-work    redirects to /our-work (the page's old name); the map is built from APPROVED field entries (src/lib/map-data.js)
 //   /api/map          the same map data as JSON
 //   /where-we-work/photos/:id   one consented field photo (checked on every request)
@@ -157,14 +157,13 @@ function publicRoutes(pool, deps = {}) {
     return res.send(bytes);
   });
 
-  router.get('/field-help', (req, res) => {
-    res.render('field-help', {
-      title: 'Field App How-to Video',
-      description: 'A short video for SR&C field officers on using the Field App, with captions and a written transcript.',
-      howto: HOWTO,
-      megabytes: (HOWTO.bytes / (1024 * 1024)).toFixed(1),
-    });
+  // The how-to video is a page OF the field app (its own header and Back button, inside the app's /field/ scope), so an installed app
+  // opens it in its own window instead of sending the worker to the public site. The service worker leaves it alone (public/field/sw.js),
+  // so the video never counts toward the app's 1 MB. /field-help was its first address; old links and bookmarks still arrive here.
+  router.get('/field/help', (req, res) => {
+    res.render('field-help', { howto: HOWTO, megabytes: (HOWTO.bytes / (1024 * 1024)).toFixed(1) });
   });
+  router.get('/field-help', (req, res) => res.redirect(301, '/field/help'));
 
   router.get('/privacy', (req, res) => {
     res.render('privacy', {

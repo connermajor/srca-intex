@@ -1,6 +1,7 @@
 // tests/field/ui.mjs: taps through the field app's screens the way a person would, for the browser tests.
 // It finds things by data-* attributes and ids (never by the words on the buttons), so changing a label or the layout does not break the tests.
-//   one step per screen: Home -> project -> pillar -> entry type -> numbers (some types) -> photos -> consent (photos or a story) -> Check and Save
+//   one step per screen: Home -> project -> photos -> numbers (empty = a visit) -> consent (with photos) -> Check and Save
+//   (no pillar or entry-type step: the project decides the pillar, and the numbers decide the type)
 
 /** Wait until the project and business buttons are there (the list loaded or came from the phone's cache). */
 export const waitForProjects = (page) => page.waitForFunction(() => document.querySelectorAll('#project-list [data-target]').length > 0);
@@ -30,18 +31,12 @@ export async function makeBigPhoto(page) {
 
 /**
  * Record one entry from Home to Saved.
- * @param {{target:string, pillar:string, type:string, metrics?:object, photo?:boolean, consentNames?:string}} entry
+ * @param {{target:string, metrics?:object, photo?:boolean, consentNames?:string}} entry
  */
-export async function recordEntry(page, { target, pillar, type, metrics = {}, photo = false, consentNames = '' }) {
+export async function recordEntry(page, { target, metrics = {}, photo = false, consentNames = '' }) {
   await goHome(page);
   await page.click('#go-new');
   await page.click(`#project-list [data-target="${target}"]`);
-  await page.click(`#pillar-list [data-pillar="${pillar}"]`);
-  await page.click(`#type-list [data-type="${type}"]`);
-  if (Object.keys(metrics).length) {
-    for (const [name, value] of Object.entries(metrics)) await page.fill(`#${name}`, String(value));
-    await page.click('#numbers-form [type=submit]');
-  }
   await page.waitForSelector('#photos-next');
   if (photo) {
     const before = await page.locator('#photo-list li').count();
@@ -53,6 +48,8 @@ export async function recordEntry(page, { target, pillar, type, metrics = {}, ph
     await page.waitForFunction((n) => document.querySelectorAll('#photo-list li').length > n, before);
   }
   await page.click('#photos-next');
+  for (const [name, value] of Object.entries(metrics)) await page.fill(`#${name}`, String(value));
+  await page.click('#numbers-form [type=submit]');
   if (consentNames) {
     await page.check('#consent'); await page.fill('#consent-names', consentNames);
     await page.click('#consent-form [type=submit]');

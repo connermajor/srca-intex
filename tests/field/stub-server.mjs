@@ -24,7 +24,7 @@ export function startStub() {
     const json = (status, body) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
 
     if (url.pathname === '/api/field/lookups') {
-      return json(200, { projects: [{ id: 1, name: 'WASH Station, Honiara' }], businesses: [{ id: 1, name: 'Cafe Pilot' }], csrf: 'test-token' });
+      return json(200, { projects: [{ id: 1, name: 'WASH Station, Honiara', pillar: 'basic_human_needs' }], businesses: [{ id: 1, name: 'Cafe Pilot' }], csrf: 'test-token' });
     }
     if (url.pathname.startsWith('/api/')) {
       if (req.headers['x-csrf-token'] !== 'test-token') return json(403, { error: 'bad token' });

@@ -3,7 +3,7 @@
      no signal. All behavior is in app.js.
 
      Design: ONE STEP PER SCREEN, big buttons with pictures, very few words. Many field staff do not read easily, so every choice has a
-     picture and a short label. Each screen is a <section data-screen="...">; app.js shows one at a time and the address (#/pillar) says
+     picture and a short label. Each screen is a <section data-screen="...">; app.js shows one at a time and the address (#/photos) says
      which, so the phone's Back button works. -->
 <html lang="en">
 <head>
@@ -54,10 +54,10 @@
         <a href="#/history" id="go-history" class="tile"><svg class="icon"><use href="#i-history"/></svg><span>Entry History</span></a>
         <a href="#/sync" id="go-sync" class="tile"><svg class="icon"><use href="#i-sync"/></svg><span>Sync Entries</span><span id="home-waiting" class="badge" data-waiting="0"></span></a>
       </div>
-      <!-- The how-to video is a plain link to its own page OUTSIDE /field/, never part of this app: the app must stay under 1 MB and
-           open on slow 3G, so it never loads, caches (sw.js) or plays video. The size is shown so people wait for Wi-Fi.
-           app.js hides the link while offline, when the page could not open anyway. -->
-      <p class="howto" id="howto"><a id="howto-link" href="/field-help" data-howto-link>How-to Video</a> <span>(about 3 MB, use Wi-Fi)</span></p>
+      <!-- The how-to video is a sub page of this app (/field/help: same header and Back button, inside the installed app's window), but it is
+           never in the app's saved files: the app must stay under 1 MB and open on slow 3G, so this page never loads, caches (sw.js) or plays
+           video itself. The size is shown so people wait for Wi-Fi. app.js hides the link while offline, when the page could not open anyway. -->
+      <p class="howto" id="howto"><a id="howto-link" href="/field/help" data-howto-link>How-to Video</a> <span>(about 3 MB, use Wi-Fi)</span></p>
     </section>
 
     <!-- STEP: project or business -->
@@ -101,36 +101,25 @@
       </form>
     </section>
 
-    <!-- STEP: pillar -->
-    <section data-screen="pillar" aria-labelledby="h-pillar" hidden>
+    <!-- STEP: photos -->
+    <section data-screen="photos" aria-labelledby="h-photos" hidden>
       <button type="button" class="back" data-back><svg class="icon"><use href="#i-back"/></svg>Back</button>
       <p class="step-count"></p>
-      <h2 id="h-pillar" tabindex="-1">Choose a Pillar</h2>
-      <div id="pillar-list" class="choices choices-pillar">
-        <button type="button" class="choice" data-pillar="education" aria-pressed="false"><img src="/field/pillar-education.jpg" alt="" width="64" height="64"><span class="choice-text"><span>Education</span><small>School, learning</small></span></button>
-        <button type="button" class="choice" data-pillar="basic_human_needs" aria-pressed="false"><img src="/field/pillar-basic-needs.jpg" alt="" width="64" height="64"><span class="choice-text"><span>Clean Water &amp; Shelter</span><small>Water, homes</small></span></button>
-        <button type="button" class="choice" data-pillar="job_creation" aria-pressed="false"><img src="/field/pillar-jobs.jpg" alt="" width="64" height="64"><span class="choice-text"><span>Small-Business Job Creation</span><small>A business</small></span></button>
-      </div>
+      <h2 id="h-photos" tabindex="-1">Photos</h2>
+      <input id="photos" class="sr-only" type="file" accept="image/*" multiple>
+      <label for="photos" class="big-button"><svg class="icon"><use href="#i-camera"/></svg>Take or Add a Photo</label>
+      <p id="photos-error" class="error" role="alert"></p>
+      <ul id="photo-list" class="photo-list"></ul>
+      <button type="button" id="photos-next" class="primary">Skip: No Photos</button>
     </section>
 
-    <!-- STEP: entry type -->
-    <section data-screen="type" aria-labelledby="h-type" hidden>
-      <button type="button" class="back" data-back><svg class="icon"><use href="#i-back"/></svg>Back</button>
-      <p class="step-count"></p>
-      <h2 id="h-type" tabindex="-1">Entry Type</h2>
-      <div id="type-list" class="choices">
-        <button type="button" class="choice" data-type="visit" aria-pressed="false"><svg class="icon"><use href="#i-visit"/></svg><span class="choice-text"><span>Visit</span><small>I went to the place</small></span></button>
-        <button type="button" class="choice" data-type="people_served" aria-pressed="false"><svg class="icon"><use href="#i-people"/></svg><span class="choice-text"><span>People Served</span><small>How many people</small></span></button>
-        <button type="button" class="choice" data-type="business_metrics" aria-pressed="false"><svg class="icon"><use href="#i-chart"/></svg><span class="choice-text"><span>Business Numbers</span><small>Workers, hours, money</small></span></button>
-        <button type="button" class="choice" data-type="story" aria-pressed="false"><svg class="icon"><use href="#i-story"/></svg><span class="choice-text"><span>Story</span><small>What someone said</small></span></button>
-      </div>
-    </section>
-
-    <!-- STEP: numbers (only for People Served and Business Numbers) -->
+    <!-- STEP: numbers. A business sees its three business numbers, any other project the people served (app.js boxesFor).
+         All boxes may be left empty: that records a plain visit. There is no separate "entry type" question. -->
     <section data-screen="numbers" aria-labelledby="h-numbers" hidden>
       <button type="button" class="back" data-back><svg class="icon"><use href="#i-back"/></svg>Back</button>
       <p class="step-count"></p>
       <h2 id="h-numbers" tabindex="-1">Numbers</h2>
+      <p class="hint">Leave empty if this was only a visit.</p>
       <form id="numbers-form" novalidate>
         <div class="row big-number" id="row-people_served" hidden>
           <label for="people_served"><svg class="icon"><use href="#i-people"/></svg>People Served</label>
@@ -151,18 +140,6 @@
         <p id="numbers-error" class="error" role="alert"></p>
         <button type="submit" class="primary">Next</button>
       </form>
-    </section>
-
-    <!-- STEP: photos -->
-    <section data-screen="photos" aria-labelledby="h-photos" hidden>
-      <button type="button" class="back" data-back><svg class="icon"><use href="#i-back"/></svg>Back</button>
-      <p class="step-count"></p>
-      <h2 id="h-photos" tabindex="-1">Photos</h2>
-      <input id="photos" class="sr-only" type="file" accept="image/*" multiple>
-      <label for="photos" class="big-button"><svg class="icon"><use href="#i-camera"/></svg>Take or Add a Photo</label>
-      <p id="photos-error" class="error" role="alert"></p>
-      <ul id="photo-list" class="photo-list"></ul>
-      <button type="button" id="photos-next" class="primary">Skip: No Photos</button>
     </section>
 
     <!-- STEP: consent (only when there are photos, or for a story) -->
@@ -204,7 +181,7 @@
           <input id="entry-date" type="date" required>
         </div>
         <div class="row">
-          <label for="note">Note (Optional)</label>
+          <label for="note">Note or What Someone Said (Optional)</label>
           <textarea id="note" rows="3" maxlength="1000"></textarea>
         </div>
         <div class="row location">

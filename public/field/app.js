@@ -2,9 +2,15 @@
 // public/field/app.js: the screens of the field app.
 //
 // Design: ONE STEP PER SCREEN. Home has three big buttons (New Entry, Entry History, Sync Entries). A new entry walks through
-//   project -> pillar -> entry type -> numbers (only if the type has any) -> photos -> consent (only with photos or a story) -> check and save.
+//   project -> photos -> numbers -> consent (only with photos) -> check and save.
+// There is no "entry type" question either (2026-12-03): field staff found the four types confusing. The type is worked out from what they
+// enter, and stored with the same codes as before, so admin review and the public counts work unchanged:
+//   a business with its three numbers -> business_metrics;  a project with a people count -> people_served;  no numbers -> visit.
+// ("story" is no longer offered: a quote goes in the note. Entries saved as a story by the older app still sync; the server still accepts it.)
+// There is no pillar question: a project belongs to exactly one pillar, so the project decides it. The pillar is asked only when a worker
+// adds a new project from the phone ("Add a New One"). Photos come right after the project because taking them is what people do on site.
 // Each choice is a big button with a picture and is taken the moment it is tapped, because many field staff do not read easily.
-// The screen shown is named in the address (#/pillar), so the phone's own Back button works. The entry being filled in lives in memory
+// The screen shown is named in the address (#/photos), so the phone's own Back button works. The entry being filled in lives in memory
 // (`draft`) until Save; only then is it written to the phone's database.
 //
 // Rules for this file:
@@ -18,7 +24,7 @@ import { syncAll, refreshLookups } from './sync.js';
 
 const $ = (id) => document.getElementById(id);
 
-// Which number boxes each entry type needs. (The brief: people served, employees, hours, monthly revenue.)
+// Which number boxes each stored entry type has. (The brief: people served, employees, hours, monthly revenue.)
 const METRICS_BY_TYPE = {
   visit: [],
   people_served: ['people_served'],
@@ -31,7 +37,12 @@ const PILLARS = { education: ['Education', '/field/pillar-education.jpg'], basic
 const TYPES = { visit: ['Visit', 'i-visit'], people_served: ['People Served', 'i-people'], business_metrics: ['Business Numbers', 'i-chart'], story: ['Story', 'i-story'] };
 
 // The steps of a new entry, in order. "numbers" and "consent" are skipped when they do not apply.
-const STEPS = ['project', 'pillar', 'type', 'numbers', 'photos', 'consent', 'review'];
+const STEPS = ['project', 'photos', 'numbers', 'consent', 'review'];
+
+/** The number boxes shown for the chosen project: a business reports its business numbers, any other project the people it served. */
+const boxesFor = () => (draft.targetKind === 'business' || draft.pillar === 'job_creation' ? METRICS_BY_TYPE.business_metrics : METRICS_BY_TYPE.people_served);
+/** The stored type, from the numbers given: all boxes filled means the numbers kind, none filled means a plain visit. */
+const typeFor = (metrics) => (Object.keys(metrics).length === 0 ? 'visit' : boxesFor() === METRICS_BY_TYPE.business_metrics ? 'business_metrics' : 'people_served');
 
 let gps = null;               // { lat, lng, accuracy } once the phone gives us a position
 let signedOut = false;        // true when the server said "sign in" the last time we asked
@@ -65,15 +76,13 @@ function updateOnlineLine() {
 
 // ---- moving between screens ---------------------------------------------------------------------------
 const needsNumbers = () => (METRICS_BY_TYPE[draft.type] || []).length > 0;
-const needsConsent = () => draft.photos.length > 0 || draft.type === 'story';
-const stepApplies = (step) => (step === 'numbers' ? needsNumbers() : step === 'consent' ? needsConsent() : true);
+const needsConsent = () => draft.photos.length > 0;
+const stepApplies = (step) => (step === 'consent' ? needsConsent() : true);
 
 function stepDone(step) {
   switch (step) {
     case 'project': return Boolean(draft.target);
-    case 'pillar': return Boolean(draft.pillar);
-    case 'type': return Boolean(draft.type);
-    case 'numbers': return metricsProblem() === null;
+    case 'numbers': return Boolean(draft.type);       // set when the numbers screen is passed (blank boxes make a visit)
     case 'photos': return draft.photosDone;
     case 'consent': return consentProblem() === null;
     default: return false;
@@ -111,10 +120,8 @@ function show() {
 
 const PREPARE = {
   project: () => fillLookups(),
-  pillar: () => markPressed('#pillar-list [data-pillar]', 'pillar', draft.pillar),
-  type: () => markPressed('#type-list [data-type]', 'type', draft.type),
   numbers: () => {
-    const needed = METRICS_BY_TYPE[draft.type] || [];
+    const needed = boxesFor();
     for (const name of ALL_METRICS) {
       $(`row-${name}`).hidden = !needed.includes(name);
       $(name).value = draft.metrics[name] ?? '';
@@ -154,10 +161,12 @@ async function fillLookups() {
   }
   const buttons = [];
   const known = new Set();
-  const add = (kind, name, value, note) => {
+  // pillar: the project's own pillar, which the entry takes. A list saved on the phone by an older version has no pillar; then the entry
+  // goes without one, which is fine, because the server always takes the pillar from the project itself (src/routes/field.js).
+  const add = (kind, name, value, note, pillar) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'choice';
-    Object.assign(b.dataset, { target: value, kind, label: name });
+    Object.assign(b.dataset, { target: value, kind, label: name, pillar: pillar || (kind === 'business' ? 'job_creation' : '') });
     b.setAttribute('aria-pressed', String(draft.target === value));
     const text = document.createElement('span'); text.className = 'choice-text';
     const strong = document.createElement('span'); strong.textContent = name;
@@ -166,13 +175,13 @@ async function fillLookups() {
     b.append(icon(kind === 'business' ? 'i-business' : 'i-project'), text);
     buttons.push(b); known.add(value);
   };
-  for (const p of lookups.projects) add('project', p.name, `project:${p.id}`);
-  for (const b of lookups.businesses) add('business', b.name, `business:${b.id}`);
+  for (const p of lookups.projects) add('project', p.name, `project:${p.id}`, '', p.pillar);
+  for (const b of lookups.businesses) add('business', b.name, `business:${b.id}`, '', 'job_creation');
   for (const p of projects) {
     if (p.status === 'synced' && p.server_id) {              // the server has it; show it even before the next list refresh brings it
-      if (!known.has(`${p.kind}:${p.server_id}`)) add(p.kind, p.name, `${p.kind}:${p.server_id}`);
+      if (!known.has(`${p.kind}:${p.server_id}`)) add(p.kind, p.name, `${p.kind}:${p.server_id}`, '', p.pillar);
     } else if (p.status === 'pending') {
-      add(p.kind, p.name, `local:${p.client_project_id}`, `${kindLabel(p.kind)}. New: added when you are online`);
+      add(p.kind, p.name, `local:${p.client_project_id}`, `${kindLabel(p.kind)}. New: added when you are online`, p.pillar);
     }
   }
   $('project-list').replaceChildren(...buttons);
@@ -187,9 +196,10 @@ async function fillLookups() {
 function onProjectChosen(event) {
   const b = event.target.closest('button[data-target]');
   if (!b) return;
+  if (draft.target !== b.dataset.target) { draft.type = ''; draft.metrics = {}; }   // other project, other number boxes: ask them again
   draft.target = b.dataset.target; draft.targetLabel = b.dataset.label; draft.targetKind = b.dataset.kind;
-  if (b.dataset.kind === 'business' && !draft.pillar) draft.pillar = 'job_creation';    // a business is always Small-Business Job Creation; it is shown already chosen
-  go('pillar');
+  draft.pillar = b.dataset.pillar;          // the project decides the pillar, so it is never asked here
+  go(nextStep('project'));
 }
 
 /** "Add a New One": saved on the phone at once; sync adds it to the server first, then the entries that use it. */
@@ -207,32 +217,17 @@ async function onAddProject(event) {
   try { await putProject(project); } catch { setText('np-error', 'This phone could not save it (storage may be full). Nothing was saved.'); return; }
   $('np-form').reset();
   markPressed('#np-pillars [data-np-pillar]', 'npPillar', '');
-  // Use it for the entry being recorded. The pillar was just chosen, so go straight to the entry type.
+  // Use it for the entry being recorded, and go on to the step after the project (replace: Back must not reopen this form).
+  draft.type = ''; draft.metrics = {};
   draft.target = `local:${project.client_project_id}`; draft.targetLabel = name; draft.targetKind = project.kind; draft.pillar = pillar;
-  window.location.replace('#/type');
+  window.location.replace(`#/${nextStep('project')}`);
   trySync();
 }
 
-// ---- steps 2 and 3: pillar and entry type ------------------------------------------------------------------
-function onPillarChosen(event) {
-  const b = event.target.closest('button[data-pillar]');
-  if (!b) return;
-  draft.pillar = b.dataset.pillar;
-  go('type');
-}
-
-function onTypeChosen(event) {
-  const b = event.target.closest('button[data-type]');
-  if (!b) return;
-  if (draft.type !== b.dataset.type) draft.metrics = {};
-  draft.type = b.dataset.type;
-  go(nextStep('type'));
-}
-
-// ---- step 4: numbers -------------------------------------------------------------------------------------
+// ---- numbers ----------------------------------------------------------------------------------------
 /** @returns {string|null} a message for the person, or null when every number this type needs is there */
-function metricsProblem(metrics = draft.metrics) {
-  for (const name of METRICS_BY_TYPE[draft.type] || []) {
+function metricsProblem(metrics = draft.metrics, type = draft.type) {
+  for (const name of METRICS_BY_TYPE[type] || []) {
     const value = metrics[name];
     if (typeof value !== 'number' || Number.isNaN(value) || value < 0) return `Enter a number for ${name.replaceAll('_', ' ')}.`;
   }
@@ -241,18 +236,20 @@ function metricsProblem(metrics = draft.metrics) {
 
 function onNumbersNext(event) {
   event.preventDefault();
+  const boxes = boxesFor();
+  const filled = boxes.filter((name) => $(name).value.trim() !== '');
+  // All blank is a visit. A business gives all three numbers or none, because a month's report is only useful whole.
+  if (filled.length > 0 && filled.length < boxes.length) { setText('numbers-error', 'Fill in all three numbers, or leave all three empty.'); return; }
   const metrics = {};
-  for (const name of METRICS_BY_TYPE[draft.type] || []) {
-    const raw = $(name).value.trim();
-    metrics[name] = raw === '' ? null : Number(raw);
-  }
-  const problem = metricsProblem(metrics);
+  for (const name of filled) metrics[name] = Number($(name).value.trim());
+  const type = typeFor(metrics);
+  const problem = metricsProblem(metrics, type);
   if (problem) { setText('numbers-error', problem); return; }
-  draft.metrics = metrics;
+  draft.metrics = metrics; draft.type = type;
   go(nextStep('numbers'));
 }
 
-// ---- step 5: photos ---------------------------------------------------------------------------------------
+// ---- photos (step 2) ---------------------------------------------------------------------------------------
 async function onPhotosChosen(event) {
   const files = [...event.target.files];
   event.target.value = '';
@@ -284,7 +281,7 @@ function renderPendingPhotos() {
   setText('photos-next', draft.photos.length ? 'Next' : 'Skip: No Photos');
 }
 
-// ---- step 6: consent ---------------------------------------------------------------------------------------
+// ---- consent ------------------------------------------------------------------------------------------
 function readConsent() {
   return { recorded: $('consent').checked, names: $('consent-names').value.trim(), includes_child: $('has-child').checked, guardian_consent: $('guardian').checked };
 }
@@ -307,7 +304,7 @@ function onConsentNext(event) {
   go('review');
 }
 
-// ---- step 7: check and save --------------------------------------------------------------------------------
+// ---- check and save --------------------------------------------------------------------------------
 function summaryRow(picture, text, step) {
   const li = document.createElement('li');
   const label = document.createElement('span'); label.textContent = text;
@@ -322,15 +319,13 @@ function summaryRow(picture, text, step) {
 function renderSummary() {
   const rows = [];
   rows.push(summaryRow(icon(draft.targetKind === 'business' ? 'i-business' : 'i-project'), draft.targetLabel, 'project'));
-  const [pillarName, pillarImage] = PILLARS[draft.pillar];
-  const img = document.createElement('img'); img.src = pillarImage; img.alt = ''; img.width = 32; img.height = 32;
-  rows.push(summaryRow(img, pillarName, 'pillar'));
-  const [typeName, typeIcon] = TYPES[draft.type];
-  rows.push(summaryRow(icon(typeIcon), typeName, 'type'));
-  if (needsNumbers()) {
-    const numbers = (METRICS_BY_TYPE[draft.type]).map((m) => `${METRIC_LABELS[m]}: ${draft.metrics[m]}`).join(', ');
-    rows.push(summaryRow(icon('i-chart'), numbers, 'numbers'));
+  if (PILLARS[draft.pillar]) {                    // shown so people can check it; it changes only with the project
+    const [pillarName, pillarImage] = PILLARS[draft.pillar];
+    const img = document.createElement('img'); img.src = pillarImage; img.alt = ''; img.width = 32; img.height = 32;
+    rows.push(summaryRow(img, pillarName, 'project'));
   }
+  const numbers = needsNumbers() ? METRICS_BY_TYPE[draft.type].map((m) => `${METRIC_LABELS[m]}: ${draft.metrics[m]}`).join(', ') : 'Visit, no numbers';
+  rows.push(summaryRow(icon(needsNumbers() ? 'i-chart' : 'i-visit'), numbers, 'numbers'));
   rows.push(summaryRow(icon('i-camera'), draft.photos.length ? `${draft.photos.length} photo${draft.photos.length === 1 ? '' : 's'}` : 'No photos', 'photos'));
   $('summary').replaceChildren(...rows);
   if (!$('entry-date').value) $('entry-date').value = todayLocal();
@@ -356,7 +351,7 @@ function entryData() {
   for (const name of METRICS_BY_TYPE[draft.type] || []) metrics[name] = draft.metrics[name];
   return {
     target: draft.target,
-    pillar: draft.pillar,
+    pillar: draft.pillar || undefined,            // informational only: the server takes the pillar from the project
     entry_type: draft.type,
     entry_date: $('entry-date').value,
     location: gps,
@@ -372,8 +367,7 @@ function entryData() {
 /** @returns {string|null} a message for the person, or null when the entry is fine to save */
 function problemWith(data) {
   if (!data.target) return 'Choose the project or business.';
-  if (!data.pillar) return 'Choose the pillar.';
-  if (!data.entry_type) return 'Choose the entry type.';
+  if (!data.entry_type) return 'Go back to the numbers step.';
   if (!data.entry_date) return 'Enter the date.';
   return metricsProblem() || consentProblem();
 }
@@ -484,8 +478,6 @@ async function start() {
   $('go-new').addEventListener('click', startNewEntry);
   $('again').addEventListener('click', startNewEntry);
   $('project-list').addEventListener('click', onProjectChosen);
-  $('pillar-list').addEventListener('click', onPillarChosen);
-  $('type-list').addEventListener('click', onTypeChosen);
   $('np-pillars').addEventListener('click', (event) => {
     const b = event.target.closest('button[data-np-pillar]');
     if (b) markPressed('#np-pillars [data-np-pillar]', 'npPillar', b.dataset.npPillar);
