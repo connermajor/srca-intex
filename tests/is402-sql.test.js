@@ -1,7 +1,7 @@
 // tests/is402-sql.test.js: the IS 402 deliverable, docs/is402/srca-create-and-populate.sql (made by scripts/build-is402-sql.js).
 // What matters, strictly: the committed file is exactly what the generator makes from the app's own schema, migrations and demo data
 // (so it cannot drift); it has nothing only psql understands, and no roles or passwords; on an EMPTY database it creates every table
-// and fills every table except the three left empty on purpose; and running it a second time adds no duplicate rows.
+// and fills every table except the four left empty on purpose; and running it a second time adds no duplicate rows.
 // "Runs in pgAdmin" is checked by sending the whole file as ONE query through node-postgres, which is what pgAdmin's query tool does.
 // The database parts need TEST_DATABASE_URL (a PostgreSQL where this test may create and drop scratch databases); the psql run also
 // needs `psql` on the PATH. They are skipped otherwise. The file checks always run.
@@ -26,7 +26,7 @@ async function onDb(name, fn) { const c = new Client({ connectionString: withDb(
 const SOURCES = ['database/schema.sql', ...migrationFiles().map((f) => `db/migrations/${f}`)];
 const TABLES = [...new Set(SOURCES.flatMap((f) => [...fs.readFileSync(path.join(root, f), 'utf8').matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/gi)].map((m) => m[1])))];
 // Left empty on purpose (the file's header says why). Everything else must have rows.
-const EMPTY_ON_PURPOSE = ['session', 'field_entry_photos', 'page_versions'];
+const EMPTY_ON_PURPOSE = ['session', 'field_entry_photos', 'page_versions', 'rate_limits'];
 
 async function counts(c) {
   const out = {};

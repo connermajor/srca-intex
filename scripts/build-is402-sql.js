@@ -53,7 +53,8 @@ const HEADER = `-- =============================================================
 --                                            used because it stops when any organization exists and its photo rows point at files
 --                                            on one developer's computer.
 --   Tables left empty on purpose: session (filled when someone signs in), field_entry_photos (photos live in S3 and no demo photo
---   is cleared for use), page_versions (kept in the database, no longer used by the app).
+--   is cleared for use), page_versions (kept in the database, no longer used by the app), rate_limits (live request counts for the
+--   sign-in and form limits; it fills itself while the site runs).
 --
 -- EVERY PERSON, EMAIL AND PHONE NUMBER IN THIS FILE IS MADE UP. Emails use example.org / example.com (reserved for examples),
 -- phones use the fictional 555-01xx range. The staff accounts have a password "hash" that matches no password, so nobody can
