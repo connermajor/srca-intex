@@ -176,7 +176,7 @@ const WAYS_TO_HELP = [
     photo: 'small-business-class', cta: 'Offer Your Time' },
   { path: null, icon: 'sparkles', title: 'Spread the Word',
     text: 'Share our work with your friends, congregation, class or company. Every figure on our site shows the date it is current as of, so what you share stays honest. Tick "Send me updates" on the form for occasional news.',
-    photo: 'coastal-village', links: [['/#home-pillars-h', 'See our pillars'], ['/#results-h', 'See our results']] },
+    photo: 'coastal-village', links: [['/our-work#pillars-h', 'See our pillars'], ['/#results-h', 'See our results']] },
   { path: 'question', icon: 'chat', title: 'Ask a Question',
     text: 'Not sure where you fit, or want to know more about the work in the Solomon Islands? Ask us anything. A person reads every message and writes back.',
     photo: 'field-officers', cta: 'Ask a Question' },

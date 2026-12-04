@@ -44,7 +44,7 @@ Deleting a contact cascades to tags, interactions and consents. Inquiries refere
 ## Where the SQL Differs From the Sheet, and Why
 
 - **Codes instead of labels.** Types and statuses are stored as lowercase codes checked by the database (`in_progress`, `people_served`). The lists are the same ones the form and the field app already use (`src/lib/inquiry.js`, `docs/field-api.md`), so the code, filters and exports agree.
-- **Real pillar names.** The sheet's sample pillars ("Water & Sanitation", "Livelihoods") are replaced by SR&C's three: Education, Clean Water and Shelter, Job Creation.
+- **Real pillar names.** The sheet's sample pillars ("Water & Sanitation", "Livelihoods") are replaced by SR&C's three: Education, Clean Water & Shelter, Job Creation.
 - **Roles.** The sheet's "Field Officer" is not a separate role. The sign-in code uses admin, editor and viewer, and editors record and review field entries.
 - **Integer ids.** The database creates the ids (`GENERATED ALWAYS AS IDENTITY`). The sheet's `U001`-style ids are only for the sample rows.
 - **Field-app consent and GPS.** The sheet's single photo-consent column became the consent fields the field app sends: recorded, names, includes a child, guardian consent. The database rejects a child without guardian consent. The entry also keeps the phone's own GPS reading.

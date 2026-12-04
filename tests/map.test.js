@@ -100,7 +100,8 @@ test('the photo route serves consented photos only, and only real JPEG bytes', a
 test('the Our Work page lists the places without JavaScript and shows no personal information', async () => {
   const res = await browser(ctx.base).get('/our-work');
   assert.equal(res.status, 200);
-  assert.match(res.text, /<h1\b[^>]*>Our <em>Work<\/em><\/h1>/);
+  assert.equal((res.text.match(/<h1\b/g) || []).length, 1, 'one main heading');
+  for (const slug of ['education', 'clean-water-and-shelter', 'jobs']) assert.match(res.text, new RegExp(`href="/our-work/${slug}"`), `links to the ${slug} pillar page`);
   assert.match(res.text, /href="#site-\d+"/, 'the list links to each place');
   assert.match(res.text, /Tetere School Fees/);
   assert.match(plainText(res.text), /as of /i);

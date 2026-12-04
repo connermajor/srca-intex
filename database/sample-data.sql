@@ -29,7 +29,7 @@ INSERT INTO locations (location_town, location_province, location_latitude, loca
   ('Honiara', 'Guadalcanal',      -9.43330, 159.95000),
   ('Auki',    'Malaita',          -8.76760, 160.70340),
   ('Gizo',    'Western Province', -8.10300, 156.84190),
-  -- More project sites for the "Where We Work" map (approximate town centres; staff correct them in admin).
+  -- More project sites for the "Our Work" map (approximate town centres; staff correct them in admin).
   ('Tetere',   'Guadalcanal',      -9.41670, 160.23330),
   ('Malu''u',  'Malaita',          -8.35500, 160.63900),
   ('Munda',    'Western Province', -8.32700, 157.26400),

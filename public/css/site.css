@@ -436,6 +436,21 @@ html:not(.js) .home-pillar-grid { transform: none; }
 .aside-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-5); }
 .aside-card h2, .aside-card h3 { font-family: var(--font); font-size: 1.05rem; font-weight: 600; letter-spacing: 0; }
 .aside-card ul { margin: 10px 0 0; padding-left: 20px; color: var(--ink-2); }
+/* .pillar-badge: a pillar's round icon (not .pillar-icon, which is the map's small inline icon), the same as on the home page's pillar cards (.home-pillar-icon), wherever it appears outside them:
+   the pillar pages' "Other Pillars" links and Our Work's pillars section. Each pillar keeps its home-card colors. */
+.pillar-badge { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; background: rgba(0,81,186,.1); color: var(--color-primary); }
+.pillar-badge-clean-water-and-shelter { background: rgba(33,91,51,.1); color: var(--color-secondary); }
+.pillar-badge-jobs { background: rgba(252,209,22,.23); color: var(--color-secondary-dark); }
+/* "Our Other Pillars" on a pillar page: icon links, one per row, the whole row clickable (at least 44px tall). */
+.aside-card ul.pillar-links { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.pillar-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--ink); font-weight: 600; text-decoration: none; transition: border-color .15s, background-color .15s; }
+.pillar-link-text { flex: 1; }
+.pillar-link > .icon { flex: none; color: var(--ocean); }
+.pillar-link:hover { border-color: var(--ocean); background: var(--color-bg); }
+.pillar-link:hover .pillar-link-text { text-decoration: underline; }
+.pillar-link:focus-visible { outline: 3px solid var(--ocean); outline-offset: 2px; }
+.pillar-links-all { display: inline-flex; margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { .pillar-link { transition: none; } }
 
 /* ---------- Results ---------- */
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); margin-top: var(--space-5); }
@@ -610,12 +625,13 @@ fieldset.field legend { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px
 .gi-change { text-transform: none; letter-spacing: 0; font-weight: 600; }
 .gi-intro { color: var(--ink-2); margin: 0 0 var(--space-5); }
 .gi-required-note { margin: 0 0 var(--space-5); }
-/* Step 1: six large buttons (links) with a photo each, two across, one column on a phone. */
+/* Step 1: six large icon cards (links), two across, one column on a phone. */
 .gi-paths { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .gi-path { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
-.gi-path-photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--sand); }
-.gi-path-body { display: flex; align-items: flex-start; gap: 12px; padding: 16px; flex: 1; }
+.gi-path-body { display: flex; align-items: center; gap: 16px; padding: 18px; flex: 1; }
+.gi-path-icon { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--ocean-soft); color: var(--ocean); }
+.gi-path:hover .gi-path-icon { background: var(--ocean); color: #fff; }
 @media (max-width: 640px) { .gi-paths { grid-template-columns: 1fr; } }
 .gi-path:hover { border-color: var(--ocean); box-shadow: var(--shadow-1, 0 4px 14px rgba(11, 45, 84, 0.1)); transform: translateY(-1px); }
 .gi-path:focus-visible { outline: 3px solid var(--ocean); outline-offset: 2px; }
@@ -1429,3 +1445,22 @@ html.map-fullscreen-open, html.map-fullscreen-open body { overflow: hidden; }
 .help-chapters { max-width: 70ch; padding-left: 1.4rem; display: grid; gap: var(--space-4); }
 .help-chapter-title { font-size: 1.1rem; margin: 0 0 .25rem; }
 .help-chapters p { margin: 0 0 .5rem; }
+
+/* ---- About-style hero on Our Work and Get Involved (views/where-we-work.ejs, views/contact.ejs) ------------------------------------------
+   The same dark band, words on the left and one photo on the right, as the About page (.about-hero). These pages show one still photo,
+   not About's carousel, so the photo and its caption are styled here. */
+.page-hero h1 { max-width: 14ch; }
+.page-hero .eyebrow span { color: var(--on-dark); }
+.page-hero .lead { color: var(--on-dark); max-width: 52ch; }
+.page-hero-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.page-hero-photo figcaption { position: absolute; inset: auto 0 0; padding: 44px 20px 16px; color: #fff; font-size: var(--text-small); line-height: 1.4;
+  background: linear-gradient(transparent, rgba(11,45,84,.72) 45%, rgba(11,45,84,.94)); text-shadow: 0 1px 5px rgba(0,0,0,.35); }
+
+/* ---- Our Work: the three pillars, each linking to its page ---------------------------------------------------------------------------- */
+.our-pillars { list-style: none; padding: 0; margin: 0; }
+.our-pillar-card { display: flex; flex-direction: column; gap: 10px; padding: clamp(22px, 3vw, 30px); }
+.our-pillar-card h3 { margin: 6px 0 0; }
+.our-pillar-card h3 a { color: var(--ink); text-decoration: none; }
+.our-pillar-card h3 a:hover { text-decoration: underline; }
+.our-pillar-card p { margin: 0; color: var(--ink-2); }
+.our-pillar-card .text-link { margin-top: auto; padding-top: 6px; }

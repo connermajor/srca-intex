@@ -165,7 +165,7 @@ The field app can only record a visit **against a project or business**, so the 
 
 ## 14. Page Text (Change the Words on a Page)
 
-Use this to change what the three pillar pages say (Education, Clean Water and Shelter, Job Creation). You write your changes as a **draft** first. Visitors see nothing new until you press **Publish**, and every version is kept so you can go back.
+Use this to change what the three pillar pages say (Education, Clean Water & Shelter, Job Creation). You write your changes as a **draft** first. Visitors see nothing new until you press **Publish**, and every version is kept so you can go back.
 
 1. Sign in and click **Page Text** in the menu. You see the three pages. The column **What Visitors See** says which version is live (or "The built-in text" if nobody has changed it yet), and **Draft** says whether you have changes waiting.
 2. Click **Edit** next to the page. The form shows the text as it is now.

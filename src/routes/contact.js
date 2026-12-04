@@ -34,8 +34,7 @@ const { saveInquiry } = require('../lib/crm');
 const { suggestForNewInquiry } = require('../lib/crm-triage');
 const { autoReply, staffNotification } = require('../lib/email-templates');
 const { audit } = require('../lib/audit');
-const { WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug, CONTACT_PEOPLE } = require('../lib/content');
-const { photo } = require('../lib/photos');
+const { WAYS_TO_HELP, GET_INVOLVED_PHOTOS, photoBySlug } = require('../lib/content');
 const { getHeadlineResults } = require('../lib/results');
 
 // An audit entry with NO address and no signed-in person: the visitor is anonymous, and the privacy policy says we do not keep their address.
@@ -69,7 +68,7 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter, triage
     const fromQ = source !== '/' ? `from=${encodeURIComponent(source)}` : '';
     const giHref = (code) => (code ? `${PAGE}?path=${code}${fromQ ? `&${fromQ}` : ''}` : `${PAGE}${fromQ ? `?${fromQ}` : ''}`) + '#inquiry-form';
     return {
-      lists: LISTS, paths: GET_INVOLVED_PATHS.map((p) => ({ ...p, photo: photo(`gi-${p.code}`) })), chosenPath: path, giHref,   // photos: Unsplash placeholders, src/lib/photos.js
+      lists: LISTS, paths: GET_INVOLVED_PATHS, chosenPath: path, giHref,   // step 1's buttons are icon cards (each path's icon), no photos
       values, errors, notice: state.notice || null,
       formToken: issueFormToken(secret), sourcePage: source, honeypot: HONEYPOT_FIELD, tokenField: TOKEN_FIELD,
     };
@@ -83,7 +82,6 @@ function contactRoutes(pool, { env = process.env, mailer = null, limiter, triage
       title: 'Get Involved',
       results: await getHeadlineResults(pool),
       ways: WAYS_TO_HELP.map((w) => ({ ...w, photo: photoBySlug(w.photo) })),
-      contacts: CONTACT_PEOPLE,
       photos: Object.fromEntries(GET_INVOLVED_PHOTOS.map((ph) => [ph.slug, ph])),
       ...formLocals(req, state),
     });
