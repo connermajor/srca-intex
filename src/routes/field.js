@@ -94,6 +94,8 @@ function fieldRoutes(pool, { photoStore }) {
     }
   });
 
+  // Save one field entry. The steps: (1) check the fields, (2) insert the entry, and ON CONFLICT on the phone-made id means a retry inserts nothing,
+  // (3) if it was new, save its numbers in the same transaction so an entry never exists without them, (4) answer 201 for new and 200 for "already had it".
   router.post('/entries', express.json({ limit: '100kb' }), async (req, res) => {
     const checked = validateEntry(req.body);
     if (!checked.ok) return fail(res, 422, checked.error);
@@ -137,6 +139,8 @@ function fieldRoutes(pool, { photoStore }) {
     }
   });
 
+  // Save one photo for an entry. The checks run cheapest and most important first: valid ids, then a real JPEG under the size limit (checkPhoto), then the entry
+  // must exist and belong to this person (or an admin), and must have recorded consent. Only after all of that is the file written to S3 and its row saved.
   router.put('/entries/:clientId/photos/:photoId', express.raw({ type: 'image/jpeg', limit: '1mb' }), async (req, res) => {
     const { clientId, photoId } = req.params;
     if (!UUID.test(clientId) || !UUID.test(photoId)) return fail(res, 400, 'The entry or photo id is not valid.');
