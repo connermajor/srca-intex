@@ -3,6 +3,9 @@
 // form always had (town, province, latitude, longitude), so the server checks and saves exactly what it did before, and the form still
 // works with no JavaScript or when the map tiles cannot load.
 // Searches go to OUR server (/admin/projects/places/...), which asks OpenStreetMap and checks the answer (src/lib/geocode.js).
+// Suggestions: clicking into the search box lists each province's main town, and typing narrows the list (debounced) to the places
+// SR&C already uses and the main towns that match. Those suggestions come from our own data only (/places/suggest): OpenStreetMap's
+// free service does not allow autocomplete, so it is asked only when the person presses Search or Enter.
 (function () {
   'use strict';
   var root = document.querySelector('[data-place-picker]');
@@ -95,7 +98,49 @@
       .then(function (r) { return r.json().then(function (body) { return { ok: r.ok, body: body }; }); });
   }
 
+  // ---- suggestions as you type (our own data only; see the note at the top) ----
+  var SUGGEST_MS = 250;
+  var suggestTimer = null;
+  var suggestTurn = 0;            // a reply to an older keystroke that arrives late is ignored
+  var mainCache = null;           // the main-towns list never changes while the page is open
+  var lastSuggested = null;
+
+  function showSuggestions(list, q) {
+    results.innerHTML = '';
+    list.forEach(function (p) { results.appendChild(placeButton(p)); });
+    results.hidden = list.length === 0;
+    if (!q) say('Main towns of each province. Type to narrow the list, or press Search to look on OpenStreetMap.');
+    else if (list.length) say(list.length + (list.length === 1 ? ' suggestion' : ' suggestions') + '. Choose one below, or press Search to look further on OpenStreetMap.');
+    else say('No suggestions. Press Search to look on OpenStreetMap, or click the map to drop a pin.');
+  }
+
+  function suggest() {
+    var q = search.value.trim();
+    if (q === lastSuggested && !results.hidden) return;
+    lastSuggested = q;
+    if (!q && mainCache) { showSuggestions(mainCache, ''); return; }
+    var mine = ++suggestTurn;
+    getJson('/admin/projects/places/suggest' + (q ? '?q=' + encodeURIComponent(q) : '')).then(function (res) {
+      if (mine !== suggestTurn || !res.ok) return;          // a newer keystroke, or an error: say nothing; Search still works
+      var list = res.body.places || [];
+      if (!q) mainCache = list;
+      showSuggestions(list, q);
+    }).catch(function () {});
+  }
+
+  search.addEventListener('focus', function () { if (!search.value.trim()) suggest(); });
+  search.addEventListener('input', function () {
+    clearTimeout(suggestTimer);
+    suggestTimer = setTimeout(suggest, SUGGEST_MS);
+  });
+  search.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !results.hidden) { e.preventDefault(); results.hidden = true; results.innerHTML = ''; lastSuggested = null; }
+  });
+
   function runSearch() {
+    clearTimeout(suggestTimer);
+    suggestTurn += 1;                                         // a suggestion still on its way must not replace these results
+    lastSuggested = null;
     var q = search.value.trim();
     if (q.length < 2) { say('Type at least two letters of the town or village.'); search.focus(); return; }
     say('Searching...');

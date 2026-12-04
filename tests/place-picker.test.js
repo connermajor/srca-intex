@@ -6,7 +6,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const bcrypt = require('bcryptjs');
-const { toPlace, provinceName, createGeocoder } = require('../src/lib/geocode');
+const { toPlace, provinceName, createGeocoder, MAIN_PLACES, inBox } = require('../src/lib/geocode');
 
 // ------------------------------------------------------------------------------------------------------------------ the rules on their own
 test('toPlace: a village result becomes town, short province and a 5-decimal position', () => {
@@ -34,6 +34,12 @@ test('the geocoder: a timeout or an error answer is "not ok" (never thrown), and
   const counting = createGeocoder({ minGapMs: 0, fetchImpl: async () => { calls += 1; return { ok: true, json: async () => [{ lat: '-8.77', lon: '160.7', address: { town: 'Auki', state: 'Malaita Province' } }] }; } });
   await counting.search('Auki'); await counting.search('Auki');
   assert.equal(calls, 1, 'the second identical search did not call the service');
+});
+
+test('the main towns shown on focus: one per province at most, each with a position inside the Solomon Islands', () => {
+  assert.ok(MAIN_PLACES.length >= 8);
+  for (const p of MAIN_PLACES) assert.ok(inBox(p.lat, p.lng), p.label);
+  assert.equal(new Set(MAIN_PLACES.map((p) => p.province)).size, MAIN_PLACES.length, 'no province twice');
 });
 
 // ------------------------------------------------------------------------------------------------------------------ through the real app
@@ -108,6 +114,26 @@ test('only editors and admins can search; a viewer is refused and a signed-out v
   assert.equal((await viewer.get('/admin/projects/places/reverse?lat=-8.1&lng=156.84')).status, 403);
   assert.equal((await browser(app.base).get('/admin/projects/places/search?q=Auki')).status, 302);
   assert.equal((await json(editor, '/admin/projects/places/search?q=a')).status, 400);
+});
+
+test('suggestions as you type come from OUR data only (never OpenStreetMap): main towns on focus, saved places first when typing', { skip }, async () => {
+  lastQuery = null;
+  const focus = await json(editor, '/admin/projects/places/suggest');
+  assert.equal(focus.status, 200);
+  assert.deepEqual(focus.body.places.map((p) => p.town).sort(), MAIN_PLACES.map((p) => p.town).sort(), 'an empty box lists the main towns');
+  const auki = focus.body.places.find((p) => p.town === 'Auki');
+  assert.equal(auki.saved, true, 'a main town SR&C already uses is marked, in our spelling');
+  const typed = await json(editor, '/admin/projects/places/suggest?q=auk');
+  assert.equal(typed.body.places[0].label, 'Auki, Malaita');
+  assert.equal(typed.body.places.filter((p) => p.town === 'Auki').length, 1, 'not listed twice');
+  assert.ok((await json(editor, '/admin/projects/places/suggest?q=gizo')).body.places.some((p) => p.town === 'Gizo'), 'a main town matches by name');
+  assert.ok((await json(editor, '/admin/projects/places/suggest?q=temotu')).body.places.some((p) => p.town === 'Lata'), 'or by its province');
+  assert.deepEqual((await json(editor, '/admin/projects/places/suggest?q=%25_%27%3B')).body.places, [], 'LIKE wildcards and quotes match nothing');
+  assert.equal(lastQuery, null, 'typing never called the map service (its policy forbids autocomplete)');
+  // Same roles as search.
+  assert.equal((await viewer.get('/admin/projects/places/suggest')).status, 403);
+  const { browser } = require('./helpers');
+  assert.equal((await browser(app.base).get('/admin/projects/places/suggest?q=Auki')).status, 302);
 });
 
 test('the project form carries the picker and still has the four plain boxes it fills, so it works without JavaScript', { skip }, async () => {
