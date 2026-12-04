@@ -13,7 +13,7 @@ The live site starts empty. Sign in at `https://www.solomonrise-care.org/login` 
 | Box | Project 1 | Project 2 |
 |---|---|---|
 | Project Name | `Honiara School Fees` | `Honiara Clean Water Stations` |
-| Pillar | Education | Clean Water and Shelter |
+| Pillar | Education | Clean Water & Shelter |
 | Status | Active | Active |
 | Start Date | leave blank | leave blank |
 | Budget | leave blank | leave blank |

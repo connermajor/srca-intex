@@ -117,7 +117,7 @@ function rulesTriage({ message = '', name = '', involvement = '', giving_range =
 
 // ---- draft replies --------------------------------------------------------------------------------------------------------------
 const TEMPLATE_BODY = {
-  donor: 'Thank you for thinking about giving to SR&C. We would be glad to tell you how gifts are used and what has been recorded in the field so far. Could you tell us a little about what matters most to you (education, clean water and shelter, or job creation)? A member of our team will follow up personally.',
+  donor: 'Thank you for thinking about giving to SR&C. We would be glad to tell you how gifts are used and what has been recorded in the field so far. Could you tell us a little about what matters most to you (Education, Clean Water & Shelter, or Small-Business Job Creation)? A member of our team will follow up personally.',
   funder: 'Thank you for reaching out to SR&C. We would welcome a conversation about how your work and ours fit together. We will share our accountability reporting, which is calculated from approved field entries, and a member of our team will be in touch to find a time to talk.',
   university: 'Thank you for your interest in working with SR&C. We would like to hear more about your students and your timeline, and to talk about which projects could use their skills. A member of our team will be in touch.',
   business: 'Thank you for offering to work with SR&C. We would like to understand what you have in mind and whether it fits a need in the communities we serve. A member of our team will be in touch to talk it through.',
