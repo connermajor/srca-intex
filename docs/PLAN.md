@@ -1,6 +1,6 @@
 # Team Plan: SR&C INTEX
 
-The working plan for the team (Sharon, Carlos, Heber, Conner). It lives in the repo so everyone sees the same version. Update it when something changes; do not keep a private copy.
+The working plan for the team (Sharon, Carlos, Heber, Conner). Carlos was never able to take part, so the tasks listed under his name below were done by the rest of the team; Heber is the Scrum Master. It lives in the repo so everyone sees the same version. Update it when something changes; do not keep a private copy.
 
 *Last updated: Wed 2026-12-02, afternoon.*
 
