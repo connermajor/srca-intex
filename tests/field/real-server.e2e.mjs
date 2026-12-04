@@ -94,7 +94,8 @@ try {
     await chosen.click();
     await page.click('#photos-next');
     // A business shows its three number boxes; leaving them empty records a visit.
-    assert.equal(await page.locator('#row-employees').isVisible(), true, 'a business is asked for business numbers');
+    // Screens draw after the address changes, so WAIT for the numbers screen instead of reading it at once (an instant read was flaky in CI).
+    await page.waitForSelector('#row-employees', { state: 'visible', timeout: 5000 });       // a business is asked for business numbers
     assert.equal(await page.locator('#row-people_served').isVisible(), false);
     await page.click('#numbers-form [type=submit]');
     await page.click('#save-entry'); await page.waitForSelector('#h-saved');
