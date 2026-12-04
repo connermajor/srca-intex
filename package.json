@@ -12,7 +12,8 @@
     "test:a11y": "node tests/a11y/public-pages.e2e.mjs",
     "db:bundle": "node scripts/build-db-bundle.js",
     "test:field:real": "node tests/field/real-server.e2e.mjs",
-    "submission-zip": "node scripts/make-submission-zip.js"
+    "submission-zip": "node scripts/make-submission-zip.js",
+    "db:is402": "node scripts/build-is402-sql.js"
   },
   "engines": {
     "node": "22.x"
