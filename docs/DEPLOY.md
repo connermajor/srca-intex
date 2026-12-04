@@ -98,7 +98,7 @@ Both files are safe to run twice, and each is one transaction (if anything fails
 psql "host=<database address> port=5432 dbname=srca user=srca_app_role sslmode=require" -v ON_ERROR_STOP=1 -f mock-data.sql
 ```
 
-It ends with `COMMIT`. Open the site's Where We Work page to check. To take it out again, run the same command with `-f mock-data-remove.sql` (it keeps any demo project, organization or place that real records now point to, so real work is never lost). Delete the files from S3 afterwards: `aws s3 rm s3://<photo-bucket>/setup/ --recursive`. Both runs leave a row in the audit log (`mock_data_load`, `mock_data_remove`).
+It ends with `COMMIT`. Open the site's Our Work page to check. To take it out again, run the same command with `-f mock-data-remove.sql` (it keeps any demo project, organization or place that real records now point to, so real work is never lost). Delete the files from S3 afterwards: `aws s3 rm s3://<photo-bucket>/setup/ --recursive`. Both runs leave a row in the audit log (`mock_data_load`, `mock_data_remove`).
 
 On your own computer instead: `node --env-file=.env scripts/mock-data.js load` (or `remove`).
 
