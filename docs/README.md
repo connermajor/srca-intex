@@ -9,16 +9,16 @@
 | [PLAN.md](PLAN.md) | The team plan: dates, roles, status, next tasks, day-by-day |
 | [build-vs-buy.md](build-vs-buy.md) | Build, configure, or buy for the CRM, site management, and email, with a recommendation |
 | [threat-model.md](threat-model.md) | What we protect, who might attack, what we did, and what is still open |
-| [privacy-policy.md](privacy-policy.md) | Draft privacy policy for the public site, with the promises the code must keep |
+| [privacy-policy.md](privacy-policy.md) | The privacy promises the code must keep, and how each is kept. The public text visitors read is `../content/privacy-policy.txt`, shown at `/privacy` |
 | [pitch/PITCH-OUTLINE.md](pitch/PITCH-OUTLINE.md) | The 20-minute Friday pitch: slide-by-slide outline, timing, speaker notes, demo scripts. The deck is `pitch/srca-intex-pitch-skeleton.pptx` |
 | [pitch/QA-PREP.md](pitch/QA-PREP.md) | The questions judges are likely to ask, with honest answers and what to re-check Thursday night |
-| [is404/handoff.md](is404/handoff.md) | **The IS 404 PDF**, pre-written from our design with red blanks to fill from the real environment. Build with `node docs/is404/build-handoff-pdf.mjs` (`--final` to submit). Includes the labeled architecture diagram |
+| [is404/handoff.md](is404/handoff.md) | **The IS 404 handoff document** (built into `handoff.pdf`): live address, the saved Beanstalk configuration, CloudShell output, database screenshots, the merged pull request, security, reliability and scalability, traffic flow, health checks, database roles, and the cost estimate. Build with `node docs/is404/build-handoff-pdf.mjs --final` |
 | [is404/email-setup-guide.md](is404/email-setup-guide.md) | **Email from our own domain:** Amazon SES with DKIM, SPF (custom MAIL FROM) and DMARC, click-by-click including the Squarespace DNS records, the sandbox warning, a header test, and what to do if AWS is slow |
-| [STAFF-SIGNOFF-TEST.md](STAFF-SIGNOFF-TEST.md) | **The brief's sign-off test, for a non-developer stand-in:** setup, the three tasks (publish an update, approve an entry, export the CRM), what to write down, and how to report it honestly |
+| [STAFF-SIGNOFF-TEST.md](STAFF-SIGNOFF-TEST.md) | **The brief's sign-off test, for a non-developer stand-in:** setup, the tasks (approve an entry, export the CRM; the page-editing task was removed), what to write down, and the first result (2026-12-03) |
 | [DEMO-RUN-SHEET.md](DEMO-RUN-SHEET.md) | **Friday's live demo, click by click:** the data to enter on the live site, a pre-flight checklist, the three demos with what to say, and what to do if something breaks |
 | [SUBMISSION.md](SUBMISSION.md) | **Thursday's hand-in:** the six things to submit, where each file is and how it is made, and a last-minute checklist |
 | [ai/ai-services.md](ai/ai-services.md) | **The AI inquiry helper:** service (the Anthropic API, with Amazon Bedrock as an alternative), exactly what data is sent, cost, behavior when down, the 30-inquiry accuracy test, how to turn it on, and the one function the CRM screen calls |
-| [ai-disclosure-statement.md](ai-disclosure-statement.md) | Draft of the AI disclosure statement due Thursday, built from the log. Each teammate completes their own parts |
+| [ai-disclosure-statement.md](ai-disclosure-statement.md) | **The AI disclosure statement** handed in Thursday: what AI did, what we did ourselves, where the AI was wrong, data safeguards, and each person's own statement |
 | [admin-guide.md](admin-guide.md) | **For SR&C staff:** signing in, two-step verification, adding people, roles, lost phones, the audit log |
 | [runbook.md](runbook.md) | **For the technical maintainer:** health checks, deploying, database changes, secrets, restores, email problems |
 | [inquiry-and-email.md](inquiry-and-email.md) | The inquiry form and email pieces, and exactly how the route and CRM must use them |
@@ -31,6 +31,6 @@
 | [is404/cost-and-region.md](is404/cost-and-region.md) | **Monthly cost estimate and hosting region choice:** exact prices (read from AWS on 2026-12-02), what we measured, why us-west-2 and not Sydney, what would change that |
 | [is404/aws-setup-guide.md](is404/aws-setup-guide.md) | Click-by-click AWS setup: network, database, secrets, Beanstalk, HTTPS, email, backups, cost |
 
-The `is402` and `is404` folders are where the course deliverables will be collected.
+The `is401`, `is402` and `is404` folders hold the course deliverables: the problem/solution matrix notes, the data model, ERD and workbook, and the AWS handoff material.
 
 Also at the top of the repository: `README.md` (how to run it), `CLAUDE.md` (rules for everyone's AI assistant), `AI-DISCLOSURE.md` (the running log behind Thursday's statement).
