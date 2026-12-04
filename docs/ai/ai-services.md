@@ -57,12 +57,14 @@ node scripts/triage-eval.js              # the keyword rules (the fallback)
 ANTHROPIC_API_KEY=<key> node scripts/triage-eval.js --ai     # the real model on the Anthropic API, costs under a cent
 ```
 
-Results (only the keyword rules could be run):
+Results:
 
 | Engine | Inquiry type | Pillar | Priority | All three |
 |---|---|---|---|---|
+| Claude Haiku 5.5 on the Anthropic API (run 2026-12-03; all 30 answered by the model, none fell back) | 27/30 | 28/30 | 18/30 | 16/30 |
 | Keyword rules (run 2026-12-03) | 30/30 | 24/30 | 29/30 | 23/30 |
-| Model | not run: model access is blocked by a daily token limit | | | |
+
+**What the model missed:** priority is its weak spot. 12 of its 14 misses include priority, six rated one step higher than our label and six one step lower (four of the six higher ones were messages we labeled low that it called medium), so our idea of urgency and the model's do not match yet. A person approves every suggestion, so a wrong priority is corrected before anything happens. Pillar is better than the rules (28 vs. 24), because the model handles messages that mention two pillars or none. Its three inquiry-type misses are close calls: two people we labeled donors it called a business (#23) and a funder (#30), and one we labeled other it called a university (#21). The misses are listed by `node scripts/triage-eval.js --ai`.
 
 **Read the rules row with care:** one person wrote both the 30 messages and the keywords, so 30/30 on type mostly shows the rules and the examples agree. It is not evidence about real visitors. **A fair test needs messages written by other people.** We did not get that done in time. When a model is switched on, SR&C (or a teammate) should add 10 or more inquiries written in other people's own words to the fixture file with the right answers, run both engines, and report the misses, not only the score. The tests also guard a floor (`tests/triage.test.js`): the rules must stay at or above 80% on inquiry type.
 
