@@ -1,4 +1,4 @@
-// tests/map-cards.test.js: the project cards on the Where We Work map, and the public description behind them.
+// tests/map-cards.test.js: the project cards on the Our Work map, and the public description behind them.
 // What must hold:
 //   - a card is a PROJECT with approved work at a place on the map; its numbers are calculated from its approved entries only;
 //   - its cover photo is from an approved entry with consent, never from an unapproved entry or one without consent;
@@ -91,7 +91,7 @@ test('the cover and the swipe-through photos are the ones the public may see, an
   assert.equal(water.photo.id, ids.newerPhoto, 'newest CONSENTED photo (the newer entry without consent is skipped)');
   assert.equal(water.photoCount, 2);
   assert.deepEqual(water.photos.map((ph) => ph.id), [ids.newerPhoto, ids.olderPhoto], 'the viewer swipes through consented, approved photos only, newest first');
-  const page = await getText('/where-we-work');
+  const page = await getText('/our-work');
   for (const out of [text, page]) {
     assert.doesNotMatch(out, /Joseph|Kele|Private note|Tetere Typed-In School|Unplaced School/, 'no notes, consent names, or projects without approved work on the map');
     assert.doesNotMatch(out, /2026-11-28|2026-10-05|2026-11-30/, 'no exact day');
@@ -112,6 +112,6 @@ test('the public description is written on the Projects form by an editor, shows
   const saved = await editor.submit(editPage, `/admin/projects/${ids.water}`, form('Rain tanks and taps at the school, so <b>families</b> have clean water.'));
   assert.equal(saved.status, 302);
   assert.equal((await mapJson()).map.projects.find((p) => p.id === ids.water).description, 'Rain tanks and taps at the school, so <b>families</b> have clean water.');
-  assert.ok((await getText('/where-we-work')).includes('so &lt;b&gt;families&lt;/b&gt; have'), 'shown as text, never as markup');
+  assert.ok((await getText('/our-work')).includes('so &lt;b&gt;families&lt;/b&gt; have'), 'shown as text, never as markup');
   assert.match((await editor.get(editPage)).text, /Rain tanks and taps/, 'the form shows the saved description');
 });

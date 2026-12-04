@@ -1,5 +1,5 @@
 // =====================================================================================================
-// src/lib/map-data.js: the data behind the public "Where We Work" map (/where-we-work and GET /api/map).
+// src/lib/map-data.js: the data behind the public "Our Work" map (/our-work and GET /api/map).
 //
 // THE RULES this file enforces (from the brief and the privacy policy):
 //   1. Every number is CALCULATED from APPROVED field entries, never typed in. Pending, rejected and "not_required"

@@ -82,8 +82,8 @@ How it was produced: Elastic Beanstalk, application `srca-intex`, **Saved config
 
 ```yaml
 EnvironmentConfigurationMetadata:
-  DateCreated: '1796289927000'
-  DateModified: '1796289927000'
+  DateCreated: '1796336977000'
+  DateModified: '1796336977000'
 Platform:
   PlatformArn: arn:aws:elasticbeanstalk:us-west-2::platform/Node.js 22 running on
     64bit Amazon Linux 2023/6.12.4
@@ -95,17 +95,20 @@ OptionSettings:
   aws:ec2:instances:
     InstanceTypes: t3.micro
   aws:elasticbeanstalk:application:environment:
-    EMAIL_TRANSPORT: console
+    EMAIL_TRANSPORT: ses
     AWS_REGION: us-west-2
     DATABASE_NAME: srca
     DATABASE_TLS_MODE: verify-full
     DATABASE_HOST: srca-db.c5qi0mogmz19.us-west-2.rds.amazonaws.com
     DATABASE_PORT: '5432'
+    EMAIL_REPLY_TO: ctmajor@byu.edu
+    EMAIL_FROM: SR&C <no-reply@solomonrise-care.org>
+    INQUIRY_NOTIFY_EMAIL: ctmajor@byu.edu
+    MFA_REQUIRED: true
+    SITE_URL: https://www.solomonrise-care.org
     PHOTO_BUCKET: srca-photos-065340792708-us-west-2
     NODE_ENV: production
     DATABASE_INIT: 'off'
-    MFA_REQUIRED: true
-    SITE_URL: https://www.solomonrise-care.org
   aws:elasticbeanstalk:cloudwatch:logs:
     RetentionInDays: '7'
     StreamLogs: true
@@ -127,17 +130,18 @@ OptionSettings:
     SSLCertificateArns: arn:aws:acm:us-west-2:065340792708:certificate/53687c1a-87a7-484d-8f0e-d12c41d1aa77
     DefaultProcess: default
     Protocol: HTTPS
-  aws:autoscaling:launchconfiguration:
-    SecurityGroups: sg-014bc1e815f6850ef
-    DisableIMDSv1: true
-    IamInstanceProfile: srca-eb-ec2-profile
   aws:elasticbeanstalk:application:environmentsecrets:
     ADMIN_PASSWORD: arn:aws:secretsmanager:us-west-2:065340792708:secret:srca/app/settings-yYmCZj:ADMIN_PASSWORD
     SESSION_SECRET: arn:aws:secretsmanager:us-west-2:065340792708:secret:srca/app/settings-yYmCZj:SESSION_SECRET
     ADMIN_EMAIL: arn:aws:secretsmanager:us-west-2:065340792708:secret:srca/app/settings-yYmCZj:ADMIN_EMAIL
     MFA_ENCRYPTION_KEY: arn:aws:secretsmanager:us-west-2:065340792708:secret:srca/app/settings-yYmCZj:MFA_ENCRYPTION_KEY
+    ANTHROPIC_API_KEY: arn:aws:secretsmanager:us-west-2:065340792708:secret:srca/app/settings-yYmCZj:ANTHROPIC_API_KEY
     DATABASE_USER: arn:aws:secretsmanager:us-west-2:065340792708:secret:srca/database/app-role-Vg9o1X:username
     DATABASE_PASSWORD: arn:aws:secretsmanager:us-west-2:065340792708:secret:srca/database/app-role-Vg9o1X:password
+  aws:autoscaling:launchconfiguration:
+    SecurityGroups: sg-014bc1e815f6850ef
+    DisableIMDSv1: true
+    IamInstanceProfile: srca-eb-ec2-profile
   aws:elasticbeanstalk:environment:process:default:
     HealthCheckPath: /health/live
   aws:autoscaling:asg:
@@ -152,7 +156,7 @@ Tags:
   Application: SRCA
 ```
 
-Saved as `srca-final` on 2026-12-03 at 09:25 UTC. Every secret is a Secrets Manager reference (an ARN), never a value. Email was switched on in a later deploy the same day, which changes `EMAIL_TRANSPORT` to `ses` and adds `EMAIL_FROM`, `EMAIL_REPLY_TO` and `INQUIRY_NOTIFY_EMAIL`; nothing else in the configuration changed.
+Saved as `srca-final` on 2026-12-03 at 22:29 UTC, from the running environment after the final deploy (application version `1.0.0-20261203-151641`). Every secret is a Secrets Manager reference (an ARN), never a value, including `ANTHROPIC_API_KEY`, which points at a field of the same secret as the site's other keys. Email is on (`EMAIL_TRANSPORT: ses`, sent from our own domain); the AI inquiry helper's key is passed to the servers by reference.
 
 ## 3. CloudShell Output
 
