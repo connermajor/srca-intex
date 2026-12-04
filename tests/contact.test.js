@@ -7,8 +7,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startApp, browser, ADMIN, plainText } = require('./helpers');
 const { createMailer, memoryTransport } = require('../src/lib/mailer');
-const { createLoginLimiter } = require('../src/middleware');
-const { issueFormToken } = require('../src/lib/inquiry');
+const { MAX_LINKS, issueFormToken } = require('../src/lib/inquiry');
 
 const skip = process.env.TEST_DATABASE_URL ? false : 'TEST_DATABASE_URL is not set';
 const SECRET = 'test-secret';                       // the same SESSION_SECRET tests/helpers.js gives the app
@@ -48,7 +47,7 @@ before(async () => {
   if (skip) return;
   transport = memoryTransport();
   mailer = createMailer({ transport, from: 'Solomon Rise & Care <no-reply@example.org>', replyTo: 'team@example.org' });
-  app = await startApp({ mailer, env: { SITE_URL: 'https://srca.example.org', EMAIL_REPLY_TO: 'team@example.org' }, inquiryLimiter: createLoginLimiter({ max: 100, windowMs: 3600_000 }) });
+  app = await startApp({ mailer, env: { SITE_URL: 'https://srca.example.org', EMAIL_REPLY_TO: 'team@example.org' }, rateLimits: { inquiry: { max: 100 } } });
 });
 after(async () => { if (app) await app.close(); });
 
@@ -72,7 +71,7 @@ test('the Get Involved page: ways to help, a hidden trap field, a signed token, 
   // Step 1 is all the form there is until a choice is made. The form's own protections are on step 2.
   const form = await (await fetch(`${app.base}/get-involved?path=donor`)).text();
   assert.match(form, /name="form_token" value="\d+\.[0-9a-f]{32}"/);
-  assert.match(form, /class="hp-field" aria-hidden="true"/); assert.match(form, /name="website"[^>]*tabindex="-1"[^>]*autocomplete="off"/);
+  assert.match(form, /class="hp-field" aria-hidden="true"/); assert.match(form, /name="hp_leave_blank"[^>]*tabindex="-1"[^>]*autocomplete="off"/);
   assert.match(form, /name="consent_to_contact"[^>]*required/); assert.doesNotMatch(form, /name="consent_to_contact"[^>]*checked/);
   assert.match(form, /href="\/privacy"/);
   assert.match(plainText(html), /no online donation page/i, 'the page still says there is no donation here');
@@ -173,7 +172,7 @@ test('the old /contact address: GET is moved for good (301, query kept), the tha
 
 test('a good donor inquiry: saved once with its choices, the contact becomes a donor, the visitor is thanked by redirect, two emails go out, and no cookie or address is kept', { skip }, async () => {
   transport.sent.length = 0;
-  const r = await post(good({ website: '' }));
+  const r = await post(good({ hp_leave_blank: '' }));
   assert.equal(r.status, 303); assert.equal(r.location, '/get-involved/thanks'); assert.equal(r.cookies.length, 0, 'no cookie on the way out either');
   const thanks = await fetch(`${app.base}/get-involved/thanks`); assert.equal(thanks.status, 200); assert.match(await thanks.text(), /Thank You/);
 
@@ -281,20 +280,39 @@ test('the staff CRM shows the new contact, and the type-specific answers as a la
   assert.doesNotMatch(page.text, /Answers from the Get Involved form:\n/, 'the raw block is not shown as text');
 });
 
-test('bots: the trap field, a missing or forged token, and a too-fast submit all get the normal thank-you and save NOTHING', { skip }, async () => {
+test('bots: the trap field, a missing or forged token, a too-fast submit, link spam and a huge body all get the normal thank-you and save NOTHING', { skip }, async () => {
   const before = await counts(); transport.sent.length = 0;
+  const auditBefore = (await q(`SELECT count(*)::int AS n FROM audit_log WHERE action = 'inquiry_spam_blocked'`)).rows[0].n;
   const cases = {
-    'trap field filled': good({ website: 'http://spam.example', email: 'bot1@example.com' }),
+    'trap field filled': good({ hp_leave_blank: 'http://spam.example', email: 'bot1@example.com' }),
     'no token': (({ form_token, ...rest }) => ({ ...rest, email: 'bot2@example.com' }))(good()),
     'forged token': good({ form_token: `${Date.now() - 10_000}.${'0'.repeat(32)}`, email: 'bot3@example.com' }),
     'token signed with another secret': good({ form_token: issueFormToken('some other secret', Date.now() - 10_000), email: 'bot4@example.com' }),
     'sent in under 3 seconds': good({ form_token: issueFormToken(SECRET, Date.now()), email: 'bot5@example.com' }),
+    'too many links': good({ email: 'bot6@example.com', message: Array.from({ length: MAX_LINKS + 1 }, (_, i) => `http://cheap-pills-${i}.example`).join(' ') }),
+    'links hidden in other boxes': good({ email: 'bot7@example.com', name: 'www.spam.example', message: Array.from({ length: MAX_LINKS }, (_, i) => `https://s${i}.example`).join(' ') }),
+    'a body far over the length limit': good({ email: 'bot8@example.com', message: 'buy now '.repeat(1200) }),
   };
   for (const [name, fields] of Object.entries(cases)) {
     const r = await post(fields);
     assert.equal(r.status, 303, name); assert.equal(r.location, '/get-involved/thanks', `${name}: the bot is told it worked`);
   }
   assert.deepEqual(await counts(), before, 'nothing was saved'); assert.equal(transport.sent.length, 0, 'and no email was sent');
+  const caught = await q(`SELECT detail, ip FROM audit_log WHERE action = 'inquiry_spam_blocked' ORDER BY audit_id`);
+  assert.equal(caught.rows.length - auditBefore, Object.keys(cases).length, 'each one is counted in the audit log');
+  assert.ok(caught.rows.every((row) => !row.ip), 'without the address');
+});
+
+test('real people are never caught: a browser autofilling the old "website" name, a couple of links, and a message just over the box limit', { skip }, async () => {
+  transport.sent.length = 0;
+  // A browser or password manager may fill a box called "website". The trap no longer has that name, so this is just ignored.
+  assert.equal((await post(good({ email: 'autofill@example.com', website: 'https://ada.example' }))).status, 303);
+  assert.ok(await saved('autofill@example.com'), 'an autofilled field never throws a real message away');
+  assert.equal((await post(good({ email: 'links@example.com', message: 'Our report is at https://a.example/report and the budget at www.b.example/budget.' }))).status, 303);
+  assert.ok(await saved('links@example.com'));
+  // Just over 4000 (line breaks are sent as two characters): the person is told, not silently dropped.
+  const r = await post(good({ email: 'long@example.com', message: 'a'.repeat(4100) }));
+  assert.equal(r.status, 422); assert.equal(await saved('long@example.com'), null);
 });
 
 test('a page left open for more than a day asks the person to send again, and keeps what they wrote', { skip }, async () => {
@@ -312,7 +330,7 @@ test('mistakes: each problem is named in an error summary that links to the fiel
   assert.match(r.text, /id="error-summary"/); assert.match(r.text, /href="#f-email"/); assert.match(r.text, /href="#f-pillars-education"/); assert.match(r.text, /href="#f-consent"/);
   assert.match(r.text, /aria-invalid="true"/);
   assert.match(r.text, /id="f-school_program"[^>]*aria-invalid="true"[^>]*aria-describedby="f-school_program-hint f-school_program-error"/, 'the error is tied to its field');
-  assert.match(r.text, /value="not-an-email"/, 'what they typed is still there'); assert.doesNotMatch(r.text, /name="website"[^>]*value="[^"]/);
+  assert.match(r.text, /value="not-an-email"/, 'what they typed is still there'); assert.doesNotMatch(r.text, /name="hp_leave_blank"[^>]*value="[^"]/);
   assert.match(r.text, /name="path" value="university"/, 'a student group comes back on its own form'); assert.match(r.text, /value="Winter 2027"/);
   assert.deepEqual(await counts(), before);
 });
@@ -357,14 +375,16 @@ test('with no email set up at all the inquiry is still saved, and staff can see 
 });
 
 test('the sixth message from one connection in an hour is turned away politely, and the form keeps their words', { skip }, async () => {
-  const limited = await startApp({ mailer, inquiryLimiter: createLoginLimiter({ max: 5, windowMs: 3600_000 }) });
+  const limited = await startApp({ mailer, rateLimits: { inquiry: { max: 5 } } });
   try {
     for (let i = 1; i <= 5; i += 1) assert.equal((await post(good({ email: `limit${i}@example.com` }), limited.base)).status, 303);
     const sixth = await post(good({ email: 'limit6@example.com', message: 'Please keep this message for me.' }), limited.base);
     assert.equal(sixth.status, 429); assert.match(sixth.text, /Too many messages/); assert.match(sixth.text, /Please keep this message for me\./);
     assert.equal((await limited.pool.query(`SELECT count(*)::int AS n FROM contacts WHERE contact_email = 'limit6@example.com'`)).rows[0].n, 0);
     const audit = await limited.pool.query('SELECT ip FROM audit_log');
-    assert.ok(audit.rows.every((row) => !row.ip || row.ip === ''), 'the limit lives in memory: no address reached the database');
+    assert.ok(audit.rows.every((row) => !row.ip || row.ip === ''), 'no address reached the audit log');
+    const counts = (await limited.pool.query('SELECT rl_key FROM rate_limits')).rows.map((row) => row.rl_key);
+    assert.ok(counts.length >= 1 && counts.every((key) => !key.includes('127.0.0.1') && !key.includes('::1')), 'the shared limit stores a hash, never the address');
   } finally { await limited.close(); }
 });
 

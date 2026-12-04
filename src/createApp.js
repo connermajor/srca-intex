@@ -5,7 +5,7 @@
 const path = require('node:path');
 const express = require('express');
 const helmet = require('helmet');
-const { sessionMiddleware, locals, verifyCsrf, createLoginLimiter } = require('./middleware');
+const { sessionMiddleware, locals, verifyCsrf } = require('./middleware');
 const { publicRoutes } = require('./routes/public');
 const { authRoutes } = require('./routes/auth');
 const { adminRoutes } = require('./routes/admin');
@@ -19,6 +19,23 @@ const { clip, fmtDate, titleCase } = require('./lib/format');
 const { photo } = require('./lib/photos');
 const { createPhotoStore } = require('./lib/photo-store');
 const { createAssetHelper } = require('./lib/assets');
+const { createRateLimit, createPgLoginLimiter, trustProxySetting, byUserOrAddress } = require('./lib/rate-limit');
+
+// The request limits (src/lib/rate-limit.js), all kept in PostgreSQL so every instance shares them. Tests pass their own (createApp's rateLimits).
+//   auth     the sign-in, two-step code and two-step setup forms, per address. Strict: on top of this, wrong passwords and wrong codes
+//            lock that email (or person) after 10 failures (the failures-only limiter). 30 lets a person mistype a lot; a password
+//            sprayer trying many emails from one address is stopped.
+//   inquiry  the public Get Involved form, per address: 5 an hour (the same promise the form has always made).
+//   field    the field app's API, per signed-in person. GENEROUS ON PURPOSE: a phone coming back from a day offline sends every queued
+//            entry and up to 20 photos each at once (the acceptance test is 10 entries with photos, each possibly sent twice). 2,000 in
+//            15 minutes still stops a runaway loop, and the app retries a 429 later (public/field/app.js treats it like being offline).
+//   admin    saves in the staff area (any POST under /admin), per person. Only a script or a stuck key would reach it.
+const RATE_LIMITS = {
+  auth: { max: 30, windowMs: 15 * 60 * 1000 },
+  inquiry: { max: 5, windowMs: 60 * 60 * 1000 },
+  field: { max: 2000, windowMs: 15 * 60 * 1000 },
+  admin: { max: 600, windowMs: 15 * 60 * 1000 },
+};
 
 // Links shown in the footer and available to every template as `links`.
 const LINKS = {
@@ -28,7 +45,9 @@ const LINKS = {
 /**
  * @param pool     the PostgreSQL connection pool
  * @param env      environment variables (a parameter so tests can pass their own)
- * @param mailer  sends the inquiry emails (tests pass one that remembers them); @param inquiryLimiter  5 inquiries per address per hour, in memory only
+ * @param mailer  sends the inquiry emails (tests pass one that remembers them)
+ * @param limiter  the failures-only sign-in lockout (default: kept in PostgreSQL; tests may pass the in-memory one from middleware.js)
+ * @param rateLimits  overrides for RATE_LIMITS above, for example { inquiry: { max: 100 } } in a test that sends many inquiries
  * @param photoStore  where field photos are kept, read and written (S3 on AWS; in tests a fake or memory); see src/lib/photo-store.js
  * @param getUsdToSbd  optional replacement for the exchange-rate lookup (tests pass a fake so they never use the internet)
  * @param triage   optional replacement for the AI triage helper the CRM calls (tests pass a fake that fails, to prove the fallback);
@@ -45,15 +64,17 @@ function defaultMailer(env) {
   try { return createMailer(transportFromEnv(env)); } catch (err) { console.error('Email is not set up, so no emails will be sent:', err.message); return null; }
 }
 
-function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter, getUsdToSbd, photoStore = createPhotoStore(env), mailer = defaultMailer(env),
-  inquiryLimiter = createLoginLimiter({ max: 5, windowMs: 60 * 60 * 1000 }), triage = (input) => triageInquiry(input, { env }), nextStep = (facts) => suggestNextInteraction(facts, { env }),
+function createApp({ pool, env = process.env, ensureReady = async () => {}, limiter, rateLimits = {}, getUsdToSbd, photoStore = createPhotoStore(env), mailer = defaultMailer(env),
+  triage = (input) => triageInquiry(input, { env }), nextStep = (facts) => suggestNextInteraction(facts, { env }),
   geocode = createGeocoder(env.GEOCODER_URL ? { baseUrl: env.GEOCODER_URL, minGapMs: 0 } : {}) }) {
   const app = express();
   const production = env.NODE_ENV === 'production';
 
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
-  app.set('trust proxy', 1);          // we sit behind one proxy on AWS (the load balancer), so trust its X-Forwarded-* headers
+  // Which X-Forwarded-For entries to believe, so req.ip is the visitor's real address and a forged header cannot change it.
+  // Behind the load balancer AND nginx on AWS; the reasoning is in trustProxySetting (src/lib/rate-limit.js).
+  app.set('trust proxy', trustProxySetting(env));
   app.disable('x-powered-by');
   app.locals.asset = createAssetHelper(path.join(__dirname, '..', 'public'));   // asset('/css/site.css') -> '/css/site.css?v=<fingerprint>': see src/lib/assets.js
   app.locals.icon = icon;             // lets every template call icon('shield')
@@ -143,6 +164,21 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
     }
   });
 
+  // ---- request limits (RATE_LIMITS above) ----
+  // They sit here, after the database is ready and BEFORE the body is read or any upload is accepted, so a flood is turned away cheaply.
+  const secret = env.SESSION_SECRET || 'development-only';
+  const limits = Object.fromEntries(Object.entries(RATE_LIMITS).map(([name, base]) => [name, { ...base, ...(rateLimits[name] || {}) }]));
+  const tooMany = (title, message) => (req, res) => res.status(429).render('error', { status: 429, title, message });
+  app.post(['/login', '/login/mfa', '/account/mfa/setup'], createRateLimit(pool, { name: 'auth', ...limits.auth, secret,
+    onLimit: tooMany('Too Many Attempts', 'Too many sign-in attempts came from this connection. For your security, please wait 15 minutes and try again.') }));
+  // The field app reads JSON. A 429 is something the phone already treats as "try again later": nothing queued is lost.
+  app.use('/api/field', createRateLimit(pool, { name: 'field', ...limits.field, secret, keyBy: byUserOrAddress,
+    onLimit: (req, res, seconds) => res.status(429).json({ error: 'The server is busy. Your entries are safe on this phone and will be sent again shortly.', retry_after: seconds }) }));
+  app.use('/admin', createRateLimit(pool, { name: 'admin', ...limits.admin, secret, keyBy: byUserOrAddress, skip: (req) => req.method === 'GET' || req.method === 'HEAD',
+    onLimit: tooMany('Please Slow Down', 'Too many changes were saved in a short time. Please wait a few minutes and try again. Nothing you already saved was lost.') }));
+  // The public form's limit is made here but drawn by contactRoutes (onLimit), so a limited visitor gets the form back with their words in it.
+  const inquiryLimit = (onLimit) => createRateLimit(pool, { name: 'inquiry', ...limits.inquiry, secret, onLimit });
+
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));   // reads <form> submissions into req.body
   app.use(sessionMiddleware(pool, env));                               // who is signed in
   // The field app talks JSON and sends its CSRF token in a header, so it sits BEFORE the form-token check below and does its own check.
@@ -151,8 +187,8 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   app.use(verifyCsrf);                                                 // every POST must carry the form token
 
   app.use('/', publicRoutes(pool, { photoStore: photoStore || createPhotoStore(env) }));
-  app.use('/', contactRoutes(pool, { env, mailer, limiter: inquiryLimiter, triage }));
-  app.use('/', authRoutes(pool, limiter, env));
+  app.use('/', contactRoutes(pool, { env, mailer, limit: inquiryLimit, triage }));
+  app.use('/', authRoutes(pool, limiter || createPgLoginLimiter(pool, { secret }), env));
   app.use('/admin', adminRoutes(pool, { getUsdToSbd, photoStore, triage, nextStep, geocode, mailer, siteUrl: (env.SITE_URL || '').replace(/\/+$/, '') }));
 
   // Anything that did not match above is a 404.
@@ -172,4 +208,4 @@ function createApp({ pool, env = process.env, ensureReady = async () => {}, limi
   return app;
 }
 
-module.exports = { createApp, LINKS };
+module.exports = { createApp, LINKS, RATE_LIMITS };

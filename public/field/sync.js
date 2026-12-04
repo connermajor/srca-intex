@@ -97,6 +97,7 @@ async function sendProject(project) {
   }
   if (response.status === 401) { drain(response); return 'signin'; }
   if (response.status === 403) { drain(response); try { await refreshLookups(); } catch { /* still offline or signed out */ } return 'offline'; }
+  if (response.status === 429) { drain(response); return 'offline'; }        // the server's rate limit: keep it queued and try again later
   if (response.status >= 400 && response.status < 500) {
     const detail = await response.json().catch(() => ({}));
     await putProject({ ...project, status: 'rejected', error: detail.error || `The server refused this project (${response.status}).` });
@@ -154,6 +155,7 @@ async function sendEntry(entry) {
     try { await refreshLookups(); } catch { /* still offline or signed out */ }
     return 'offline';
   }
+  if (response.status === 429) { drain(response); return 'offline'; }        // the server's rate limit, never a refusal: keep it queued, try later
   if (response.status === 409) {
     drain(response);
     await putEntry({ ...entry, status: 'conflict', error: 'The server has a different version of this record.' });
@@ -190,7 +192,7 @@ async function sendPhotos(entry) {
       result.stopped = 'signin';
       return result;
     } else {
-      result.stopped = 'offline';                           // 403, 404 (entry not synced yet), 5xx: try again next run
+      result.stopped = 'offline';                           // 403, 404 (entry not synced yet), 429 (rate limit), 5xx: try again next run
       return result;
     }
   }

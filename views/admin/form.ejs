@@ -1,7 +1,10 @@
 <%# ===================================================================================================
    views/admin/form.ejs: CREATE and UPDATE share this one form. "mode" is "new" or "edit".
-   The fields are drawn from the table description in src/lib/tables.js.
+   The fields are drawn from the table description in src/lib/tables.js. Field types (src/lib/validate.js explains each):
+   text, email, url, password, textarea, select, checkbox, number, date, ref (a dropdown of another table's rows, from `refs`),
+   and stamp (a tick box that records when; a stamp that follows another field has no box). A `lockOnEdit` field is shown, not sent, on edit.
    =================================================================================================== %>
+<% const choices = locals.refs || {}; %>
 <%- include('../partials/admin-header') %>
 
 <section class="page-head">
@@ -25,9 +28,18 @@
 
       <% cfg.fields.forEach((f) => { %>
         <% const err = errors[f.name]; const val = values[f.name]; const hint = [f.help ? `${f.name}-help` : '', err ? `${f.name}-error` : ''].filter(Boolean).join(' '); %>
-        <% if (f.type === 'checkbox') { %>
+        <% if (f.type === 'stamp' && f.follows) { return; } %>
+        <% if (f.lockOnEdit && mode === 'edit') { %>
+          <%# Locked after it is added: shown so staff can read it, but the input has no name, so the browser never sends it (and the server ignores it anyway). %>
+          <div class="field">
+            <label for="<%= f.name %>"><%= f.label %></label>
+            <input id="<%= f.name %>" type="text" value="<%= val %>" readonly aria-describedby="<%= f.name %>-locked">
+            <p class="hint" id="<%= f.name %>-locked"><%= f.lockedHelp || 'This is set when it is added and cannot be changed.' %></p>
+          </div>
+        <% } else if (f.type === 'checkbox' || f.type === 'stamp') { %>
           <div class="field check">
-            <label><input type="checkbox" name="<%= f.name %>" <%= val ? 'checked' : '' %>> <%= f.label %></label>
+            <label><input type="checkbox" name="<%= f.name %>" <%= val ? 'checked' : '' %> <%- f.help ? `aria-describedby="${f.name}-help"` : '' %>> <%= f.label %></label>
+            <% if (f.help) { %><p class="hint" id="<%= f.name %>-help"><%= f.help %></p><% } %>
           </div>
         <% } else { %>
           <div class="field <%= err ? 'has-error' : '' %>">
@@ -39,6 +51,15 @@
                 <option value="">Choose one</option>
                 <% f.options.forEach((o) => { %><option value="<%= o %>" <%= o === val ? 'selected' : '' %>><%= f.labels ? f.labels[o] : o %></option><% }) %>
               </select>
+            <% } else if (f.type === 'ref') { %>
+              <select id="<%= f.name %>" name="<%= f.name %>" <%= f.required ? 'required' : '' %> <%- err ? 'aria-invalid="true"' : '' %> <%- hint ? `aria-describedby="${hint}"` : '' %>>
+                <option value=""><%= f.required ? 'Choose one' : (f.emptyLabel || 'None') %></option>
+                <% (choices[f.name] || []).forEach((o) => { %><option value="<%= o.value %>" <%= o.value === String(val ?? '') ? 'selected' : '' %>><%= o.label %></option><% }) %>
+              </select>
+            <% } else if (f.type === 'number') { %>
+              <input id="<%= f.name %>" name="<%= f.name %>" type="number" value="<%= val %>" step="<%= f.step || 'any' %>"
+                     <%- f.minValue !== undefined ? `min="${f.minValue}"` : '' %> <%- f.maxValue !== undefined ? `max="${f.maxValue}"` : '' %>
+                     <%= f.required ? 'required' : '' %> <%- err ? 'aria-invalid="true"' : '' %> <%- hint ? `aria-describedby="${hint}"` : '' %>>
             <% } else { %>
               <input id="<%= f.name %>" name="<%= f.name %>" type="<%= f.type === 'text' ? 'text' : f.type %>" value="<%= f.type === 'password' ? '' : val %>"
                      <%- f.max ? `maxlength="${f.max}"` : '' %> <%= f.required && !(mode === 'edit' && f.type === 'password') ? 'required' : '' %>

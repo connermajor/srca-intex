@@ -46,6 +46,9 @@ function pendingOf(req) {
   return pending;
 }
 
+/** @param limiter  the failures-only lockout: { blocked, fail, clear }, each awaited. createApp passes the PostgreSQL one (src/lib/rate-limit.js)
+ *                  so every instance shares it; tests may pass the in-memory one. Every request to these forms is ALSO counted per address by
+ *                  the 'auth' request limit in createApp.js, which stops one address trying many emails. */
 function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
   const router = express.Router();
   const mfaRequired = env.MFA_REQUIRED !== 'false';
@@ -72,7 +75,7 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
     const password = typeof req.body.user_password === 'string' ? req.body.user_password.slice(0, 200) : '';
     const key = `${req.ip}|${email}`;
 
-    if (limiter.blocked(key)) {
+    if (await limiter.blocked(key)) {
       req.flash('error', 'Too many sign-in attempts. Please wait 15 minutes and try again.');
       return res.redirect('/login');
     }
@@ -83,13 +86,13 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
     const passwordOk = await bcrypt.compare(password, user ? user.user_password : DUMMY_HASH);
 
     if (!user || !passwordOk) {
-      limiter.fail(key);
+      await limiter.fail(key);
       await audit(pool, req, 'login_failed', `email ${email.slice(0, 100)}`, { email });
       req.flash('error', 'Incorrect email or password.');   // the same message for both cases, on purpose
       return res.redirect('/login');
     }
 
-    limiter.clear(key);
+    await limiter.clear(key);
     const next = req.session.nextAfterLogin || null;    // read BEFORE the new session replaces this one
     // Start a brand-new session id at login, so an id someone planted earlier is useless (session fixation).
     await regenerate(req);
@@ -114,7 +117,7 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
     const pending = pendingOf(req);
     if (!pending || pending.stage !== 'verify') return res.redirect('/login');
     const key = `mfa|${pending.id}|${req.ip}`;
-    if (limiter.blocked(key)) {
+    if (await limiter.blocked(key)) {
       req.flash('error', 'Too many wrong codes. Please wait 15 minutes and try again.');
       return res.redirect('/login/mfa');
     }
@@ -126,7 +129,7 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
         const step = totp.verifyTotp(secretbox.decrypt(user.mfa_secret_enc, env), code, { lastStep: user.mfa_last_step });
         if (step !== null) {
           await pool.query('UPDATE users SET mfa_last_step = $1 WHERE user_id = $2', [step, pending.id]);
-          limiter.clear(key);
+          await limiter.clear(key);
           await finishLogin(req, pending);
           return res.redirect(pending.next || '/admin');
         }
@@ -135,14 +138,14 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
         const hashes = Array.isArray(user.mfa_recovery_hashes) ? user.mfa_recovery_hashes : [];
         if (hashes.includes(hash)) {
           await pool.query('UPDATE users SET mfa_recovery_hashes = $1 WHERE user_id = $2', [JSON.stringify(hashes.filter((h) => h !== hash)), pending.id]);
-          limiter.clear(key);
+          await limiter.clear(key);
           await audit(pool, req, 'mfa_recovery_used', `${hashes.length - 1} recovery codes left`);
           await finishLogin(req, pending);
           return res.redirect(pending.next || '/admin');
         }
       }
     }
-    limiter.fail(key);
+    await limiter.fail(key);
     await audit(pool, req, 'mfa_failed', 'wrong code');
     req.flash('error', 'That code did not work. Check the app and try again.');
     return res.redirect('/login/mfa');
@@ -167,14 +170,14 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
     const pending = pendingOf(req);
     if (!pending || pending.stage !== 'enroll' || !pending.newSecret) return res.redirect('/login');
     const key = `mfa|${pending.id}|${req.ip}`;
-    if (limiter.blocked(key)) {
+    if (await limiter.blocked(key)) {
       req.flash('error', 'Too many wrong codes. Please wait 15 minutes and try again.');
       return res.redirect('/account/mfa/setup');
     }
     const code = typeof req.body.code === 'string' ? req.body.code.trim().slice(0, 10) : '';
     const step = totp.verifyTotp(pending.newSecret, code);
     if (step === null) {
-      limiter.fail(key);
+      await limiter.fail(key);
       req.flash('error', 'That code did not match. Make sure the app shows the SR&C account, then type the new code.');
       return res.redirect('/account/mfa/setup');
     }
@@ -182,7 +185,7 @@ function authRoutes(pool, limiter = createLoginLimiter(), env = process.env) {
     await pool.query(
       'UPDATE users SET mfa_enabled = TRUE, mfa_secret_enc = $1, mfa_last_step = $2, mfa_recovery_hashes = $3 WHERE user_id = $4',
       [secretbox.encrypt(pending.newSecret, env), step, JSON.stringify(codes.map(totp.hashRecovery)), pending.id]);
-    limiter.clear(key);
+    await limiter.clear(key);
     await audit(pool, req, 'mfa_enrolled', 'two-step verification turned on');
     await finishLogin(req, pending);
     return res.render('mfa-recovery', { title: 'Save Your Recovery Codes', noindex: true, codes, continueUrl: pending.next || '/admin' });

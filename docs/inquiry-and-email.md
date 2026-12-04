@@ -15,9 +15,9 @@ The pieces for the public inquiry form, the CRM, and the emails are written and 
 
 In this order. Each step has a reason; please do not skip or reorder.
 
-1. **Spam check first**: `checkSpam(req.body, secret)`. If `reason` is `honeypot`, `too_fast`, or `bad_token`, answer as if it worked (a normal "thank you" page) and **save nothing**; a bot should not learn what tripped. If `expired`, show the form again with "This page was open a long time. Please send it again."
-2. **Validate**: `validateInquiry(req.body)`. If `errors` is not empty, show the form again with the errors and what they typed (never the honeypot).
-3. **Rate limit by address in memory only** (reuse `createLoginLimiter` from `src/middleware.js`, for example 5 per hour per address). **Never write the address to the database or the log**; the privacy policy promises we do not store it with the inquiry.
+1. **Rate limit by address first** (5 per hour; `createRateLimit` in `src/lib/rate-limit.js`, wired in `src/createApp.js`). It is shared by every server through the `rate_limits` table, which stores only an HMAC of the address, never the address. A limited visitor gets the form back with what they typed (429). **Never write the address itself to the database or the log**; the privacy policy promises we do not store it with the inquiry. (Updated 2026-12-03: this used to be step 3 and in memory, which did not work across two servers; see `docs/threat-model.md`, Rate Limits and Spam Protection.)
+2. **Spam check**: `checkSpam(req.body, secret)`. If `reason` is `honeypot`, `too_fast`, `bad_token`, `too_many_links` or `too_long`, answer as if it worked (a normal "thank you" page), **save nothing**, send no email, and write one `inquiry_spam_blocked` audit line with the reason and no address; a bot should not learn what tripped. If `expired`, show the form again with "This page was open a long time. Please send it again."
+3. **Validate**: `validateInquiry(req.body)`. If `errors` is not empty, show the form again with the errors and what they typed (never the honeypot).
 4. **Match repeat submitters by email**: look up a contact by `values.email`. If one exists, attach this inquiry to it; otherwise create the contact. (Needs the schema.)
 5. **Save the inquiry** (status `New`, `received_at = now()`), using parameters for every value.
 
