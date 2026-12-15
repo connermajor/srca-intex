@@ -31,7 +31,7 @@ $ErrorActionPreference = 'Stop'
 Initialize-Aws -Region $Region -AwsProfile $AwsProfile
 $budgetName = 'srca-project-cap'
 
-Say 'SRCA AWS setup: the spending alarm' 'White'
+Say 'SR&C AWS setup: the spending alarm' 'White'
 $identity = Test-AwsReady
 $account = $identity.Account
 

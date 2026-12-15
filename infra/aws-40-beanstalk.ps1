@@ -40,7 +40,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/common.ps1')
 Initialize-Aws -Region $Region -AwsProfile $AwsProfile
 
-Say 'SRCA AWS setup, step 4: the web servers' 'White'
+Say 'SR&C AWS setup, step 4: the web servers' 'White'
 $identity = Test-AwsReady
 
 Step "Looking for an environment named '$EnvName'"
@@ -177,7 +177,7 @@ Say ("  s3://$bucket/$key") 'Green'
 Step 'Registering the application and this version'
 $apps = Invoke-AwsOrFail 'Looking for the application' @('elasticbeanstalk', 'describe-applications', '--application-names', $AppName, '--output', 'json')
 if (@(($apps.Text | ConvertFrom-Json).Applications).Count -eq 0) {
-  [void](Invoke-AwsOrFail 'Creating the application' (@('elasticbeanstalk', 'create-application', '--application-name', $AppName, '--description', 'SRCA INTEX website (BYU IS 404)', '--tags') + $script:Tags))
+  [void](Invoke-AwsOrFail 'Creating the application' (@('elasticbeanstalk', 'create-application', '--application-name', $AppName, '--description', 'SR&C INTEX website (BYU IS 404)', '--tags') + $script:Tags))
   Say "  Created application '$AppName'." 'Green'
 } else { Say "  Application '$AppName' already exists." 'Gray' }
 $version = "$((Get-Content -LiteralPath (Join-Path $PSScriptRoot '../package.json') -Raw | ConvertFrom-Json).version)-$stamp"

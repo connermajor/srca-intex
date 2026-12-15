@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/common.ps1')
 Initialize-Aws -Region $Region -AwsProfile $AwsProfile
 
-Say 'SRCA AWS: finding what already exists' 'White'
+Say 'SR&C AWS: finding what already exists' 'White'
 $identity = Test-AwsReady
 $found = @{ account = $identity.Account; region = $Region; siteUrl = $SiteUrl.TrimEnd('/') }
 $missing = @()
@@ -56,7 +56,7 @@ if ($envs.ExitCode -eq 0) {
 
 if ($missing.Count) {
   Say ''; Say 'Could not find:' 'Red'; $missing | ForEach-Object { Say "  - $_" 'Red' }
-  Fail 'Some parts of the AWS environment are missing, or this sign-in is in a different account or Region. Check "aws sts get-caller-identity" shows the SRCA account. Nothing was saved.'
+  Fail 'Some parts of the AWS environment are missing, or this sign-in is in a different account or Region. Check "aws sts get-caller-identity" shows the SR&C account. Nothing was saved.'
 }
 Save-Resources $found
 Say ''
