@@ -24,7 +24,7 @@ $ErrorActionPreference = 'Stop'
 Initialize-Aws -Region $Region -AwsProfile $AwsProfile
 
 $ec2Role = 'srca-eb-ec2-role'; $profileName = 'srca-eb-ec2-profile'; $serviceRole = 'aws-elasticbeanstalk-service-role'
-Say 'SRCA AWS setup, step 1: permissions (IAM)' 'White'
+Say 'SR&C AWS setup, step 1: permissions (IAM)' 'White'
 $identity = Test-AwsReady
 $account = $identity.Account
 $bucket = "srca-photos-$account-$Region"
@@ -61,7 +61,7 @@ function New-RoleIfMissing([string]$Name, [string]$Trust, [string]$Description) 
 }
 
 Step 'The web servers'
-if (-not $hasEc2Role) { New-RoleIfMissing $ec2Role $ec2Trust 'SRCA web servers (Elastic Beanstalk instances)'; Say "Created $ec2Role" 'Green' }
+if (-not $hasEc2Role) { New-RoleIfMissing $ec2Role $ec2Trust 'SR&C web servers (Elastic Beanstalk instances)'; Say "Created $ec2Role" 'Green' }
 foreach ($arn in @('arn:aws:iam::aws:policy/AWSElasticBeanstalkWebTier', 'arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore')) {
   [void](Invoke-AwsOrFail "Attaching $arn" @('iam', 'attach-role-policy', '--role-name', $ec2Role, '--policy-arn', $arn))
 }
@@ -76,7 +76,7 @@ if (-not $hasProfile) {
 
 Step 'Elastic Beanstalk service role'
 if (-not $hasServiceRole) {
-  New-RoleIfMissing $serviceRole $svcTrust 'Lets Elastic Beanstalk manage SRCA environments'
+  New-RoleIfMissing $serviceRole $svcTrust 'Lets Elastic Beanstalk manage SR&C environments'
   foreach ($arn in @('arn:aws:iam::aws:policy/service-role/AWSElasticBeanstalkEnhancedHealth', 'arn:aws:iam::aws:policy/AWSElasticBeanstalkManagedUpdatesCustomerRolePolicy')) {
     [void](Invoke-AwsOrFail "Attaching $arn" @('iam', 'attach-role-policy', '--role-name', $serviceRole, '--policy-arn', $arn))
   }

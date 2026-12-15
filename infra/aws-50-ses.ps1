@@ -48,7 +48,7 @@ if ($TestTo -and $TestTo -notmatch '^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$') 
 $mailFrom = "$MailFromSubdomain.$Domain"
 $fromAddress = "SR&C <no-reply@$Domain>"
 
-Say 'SRCA AWS setup: email from our own domain (Amazon SES)' 'White'
+Say 'SR&C AWS setup: email from our own domain (Amazon SES)' 'White'
 [void](Test-AwsReady)
 
 # ---- where things stand --------------------------------------------------------------------------------------------------------------------------

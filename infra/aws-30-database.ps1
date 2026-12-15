@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/common.ps1')
 Initialize-Aws -Region $Region -AwsProfile $AwsProfile
 
-Say 'SRCA AWS setup, step 3: the database' 'White'
+Say 'SR&C AWS setup, step 3: the database' 'White'
 $identity = Test-AwsReady
 
 Step "Looking for a database named '$DbIdentifier'"

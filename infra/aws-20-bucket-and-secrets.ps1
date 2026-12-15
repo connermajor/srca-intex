@@ -27,7 +27,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/common.ps1')
 Initialize-Aws -Region $Region -AwsProfile $AwsProfile
 
-Say 'SRCA AWS setup, step 2: photo bucket and secrets' 'White'
+Say 'SR&C AWS setup, step 2: photo bucket and secrets' 'White'
 $identity = Test-AwsReady
 $account = $identity.Account
 $bucket = "srca-photos-$account-$Region"
@@ -90,12 +90,12 @@ Step 'The secrets'
 $dbArn = $null; $appArn = $null
 if (-not $hasDbSecret) {
   $dbJson = ([ordered]@{ username = 'srca_app_role'; password = (New-RandomText 40) } | ConvertTo-Json -Compress)
-  $dbArn = New-Secret $dbSecretName 'Login for the SRCA website to its database (least-privilege role srca_app_role)' $dbJson
+  $dbArn = New-Secret $dbSecretName 'Login for the SR&C website to its database (least-privilege role srca_app_role)' $dbJson
   Say "Created $dbSecretName (a 40-character random password, not shown)." 'Green'
 }
 if (-not $hasAppSecret) {
   $appJson = ([ordered]@{ SESSION_SECRET = (New-RandomText 64 '0123456789abcdef'); MFA_ENCRYPTION_KEY = (New-RandomText 64 '0123456789abcdef'); ADMIN_EMAIL = $AdminEmail; ADMIN_PASSWORD = $adminPlain } | ConvertTo-Json -Compress)
-  $appArn = New-Secret $appSecretName 'SRCA website settings: session key, two-step encryption key, first admin' $appJson
+  $appArn = New-Secret $appSecretName 'SR&C website settings: session key, two-step encryption key, first admin' $appJson
   Say "Created $appSecretName (keys made here and not shown; first admin: $AdminEmail)." 'Green'
 }
 if (-not $dbArn) { $dbArn = ((Invoke-AwsOrFail 'Reading the database secret' @('secretsmanager', 'describe-secret', '--secret-id', $dbSecretName, '--output', 'json')).Text | ConvertFrom-Json).ARN }

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Creates (or updates, or removes) the SRCA network in AWS from infra/srca-network.yaml, safely, with one command.
+  Creates (or updates, or removes) the SR&C network in AWS from infra/srca-network.yaml, safely, with one command.
 
 .DESCRIPTION
   Does these steps, and tells you what it is doing at each one:
@@ -78,7 +78,7 @@ function Confirm-Typed([string]$Prompt, [string]$Expected) {
   return ($answer.Trim() -eq $Expected)
 }
 
-Say 'SRCA network deploy' 'White'
+Say 'SR&C network deploy' 'White'
 Say 'This script never reads, prints, or saves your AWS keys. It only touches the one CloudFormation stack named below.'
 
 # ---- 1. is the AWS tool there, and are you signed in? ----------------------------------------------------------------------------------------
