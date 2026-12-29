@@ -87,6 +87,7 @@ The database named in `TEST_DATABASE_URL` is **wiped** at the start of the tests
 | Security and privacy: threats and what we did; the privacy policy | [`docs/threat-model.md`](docs/threat-model.md), [`docs/privacy-policy.md`](docs/privacy-policy.md) (public text: `content/privacy-policy.txt`) |
 | The field app and its server contract (offline, nothing lost or doubled) | [`docs/field-api.md`](docs/field-api.md) |
 | Brand: logo files (color, black, white; SVG, PNG, PDF), colors, type | [`brand/BRAND.md`](brand/BRAND.md) |
+| Screenshots of the platform: public site, admin site, field app and emails (fictional demo data) | [`docs/screenshots/README.md`](docs/screenshots/README.md) |
 | Accessibility (WCAG 2.2 AA): automated checks, the manual pass, known limits | [`docs/accessibility.md`](docs/accessibility.md) |
 | The staff sign-off test and its first result | [`docs/STAFF-SIGNOFF-TEST.md`](docs/STAFF-SIGNOFF-TEST.md) |
 
